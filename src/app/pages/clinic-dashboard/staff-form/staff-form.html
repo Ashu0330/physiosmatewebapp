@@ -106,6 +106,46 @@
           <h2 class="section-title">[2] Member Identity &amp; Contact</h2>
         </div>
 
+        <!-- Profile Image Upload -->
+        <div class="form-group staff-photo-section">
+          <label class="form-label">PROFILE IMAGE <span class="form-label-hint">(optional)</span></label>
+          <div class="staff-upload-row">
+            <div class="staff-avatar-wrap" (click)="triggerProfileImageUpload()">
+              @if (profileImagePreview()) {
+              <img [src]="profileImagePreview()" alt="Staff profile preview" class="staff-avatar-img" />
+              } @else {
+              <div class="staff-avatar-placeholder">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              }
+              <div class="staff-avatar-overlay">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
+            </div>
+
+            <div class="staff-upload-info">
+              <div class="staff-upload-actions">
+                <button type="button" class="upload-btn" (click)="triggerProfileImageUpload()">
+                  {{ profileImagePreview() ? 'Change Photo' : 'Upload Photo' }}
+                </button>
+                @if (profileImagePreview()) {
+                <button type="button" class="remove-photo-btn" (click)="removeProfileImage()">Remove</button>
+                }
+              </div>
+              <span class="upload-hint">Square portrait image — JPG, PNG, WebP up to 5 MB</span>
+            </div>
+
+            <input #profileImageInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file-input"
+              (change)="onProfileImageChange($event)" />
+          </div>
+        </div>
+
         <div class="form-row-3">
           <!-- Full Name -->
           <div class="form-group">

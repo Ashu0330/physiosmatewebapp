@@ -144,16 +144,18 @@
 
           <!-- Right: Active Treatment Plan Retrieval -->
           <div class="pt-plan-block">
-            @if (patientActivePlan(); as plan) {
+            @if (activePlanDetails(); as planInfo) {
             <div class="plan-chip-active">
               <div class="pca-header">
                 <span class="pca-label">Active Plan:</span>
-                <strong class="pca-title">{{ plan.title }}</strong>
-                <span class="pca-code">({{ plan.planCode }})</span>
+                <strong class="pca-title">{{ planInfo.planName }}</strong>
+                @if (patientActivePlan()?.planCode) {
+                <span class="pca-code">({{ patientActivePlan()?.planCode }})</span>
+                }
               </div>
               <div class="pca-meta">
-                <span>{{ plan.completedSessions }} of {{ plan.totalSessions }} Sessions Done</span>
-                <span class="pca-rem">({{ remainingSessions() }} Remaining)</span>
+                <span>{{ planInfo.completedSessions }} of {{ planInfo.totalSessions }} Sessions Done</span>
+                <span class="pca-rem">({{ planInfo.remainingSessions }} Remaining)</span>
                 <button type="button" class="btn-pca-link" (click)="activeTab.set('weekly')">
                   Weekly Schedule &rarr;
                 </button>
@@ -186,7 +188,11 @@
           <div class="section-title-bar">
             <h4 class="card-heading">Schedule Daily Treatment</h4>
             <span class="card-subheading">
-              {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, available slot, and payment details.' : 'Select booking date, visit mode, available slot, and payment details.' }}
+              @if (activePlanDetails()) {
+                {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, and available slot.' : 'Select booking date, visit mode, and available slot.' }}
+              } @else {
+                {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, available slot, and payment details.' : 'Select booking date, visit mode, available slot, and payment details.' }}
+              }
             </span>
           </div>
 
@@ -268,6 +274,39 @@
             }
           </div>
 
+          <!-- Active Plan Summary OR Treatment Fee & Payment Options -->
+          @if (activePlanDetails(); as planInfo) {
+          <div class="payment-block active-plan-summary-block">
+            <div class="plan-summary-head">
+              <div>
+                <label class="form-label mb-0">Active Treatment Plan</label>
+                <div class="plan-summary-name">{{ planInfo.planName }}</div>
+              </div>
+              <span class="plan-active-badge">Active Plan</span>
+            </div>
+
+            <div class="plan-session-stats">
+              <div class="plan-stat-box">
+                <span class="plan-stat-label">Total Sessions</span>
+                <strong class="plan-stat-val">{{ planInfo.totalSessions }}</strong>
+              </div>
+              <div class="plan-stat-box">
+                <span class="plan-stat-label">Completed Sessions</span>
+                <strong class="plan-stat-val">{{ planInfo.completedSessions }}</strong>
+              </div>
+              <div class="plan-stat-box remaining">
+                <span class="plan-stat-label">Remaining Sessions</span>
+                <strong class="plan-stat-val">{{ planInfo.remainingSessions }}</strong>
+              </div>
+            </div>
+
+            @if (planInfo.remainingSessions <= 0) {
+            <div class="due-msg-box text-danger">
+              No remaining sessions left in this plan. Please assign or renew a plan before scheduling.
+            </div>
+            }
+          </div>
+          } @else {
           <!-- Fees & Payment Options -->
           <div class="payment-block">
             <label class="form-label">Treatment Fee & Payment</label>
@@ -322,11 +361,12 @@
             </div>
             }
           </div>
+          }
 
           <!-- Submit -->
           <div class="action-footer">
             <button type="button" class="btn-primary"
-              [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen"
+              [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0)"
               (click)="submitDailyTreatment()">
               {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
             </button>

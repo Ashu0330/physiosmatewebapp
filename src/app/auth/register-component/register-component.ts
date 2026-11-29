@@ -45,11 +45,10 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
   private languageMap = new Map<number, string>();
 
   // ── Selection Signals ─────────────────────────────────────────────────────
-  readonly selectedSpecializations = signal<number[]>([]);
+  readonly selectedSpecialities = signal<number[]>([]);
   readonly selectedQualifications = signal<number[]>([]);
   readonly selectedLanguages = signal<number[]>([]);
   readonly selectedServiceIds = signal<Set<number>>(new Set<number>());
-
   // ── Dropdown & Search Signals ─────────────────────────────────────────────
   readonly openDropdown = signal<'specialization' | 'qualification' | 'language' | null>(null);
   readonly specializationSearch = signal<string>('');
@@ -218,7 +217,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
         basicForm: this.basicForm?.value,
         doctorForm: this.doctorForm?.value,
         clinicForm: this.clinicForm?.value,
-        selectedSpecializations: this.selectedSpecializations(),
+        selectedSpecialities: this.selectedSpecialities(),
         selectedQualifications: this.selectedQualifications(),
         selectedLanguages: this.selectedLanguages(),
         selectedServiceIds: [...this.selectedServiceIds()],
@@ -259,7 +258,10 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
           await this.loadCitiesForState(draft.clinicForm.state, 'clinic', draft.clinicForm.city);
         }
       }
-      if (draft.selectedSpecializations?.length) this.selectedSpecializations.set(draft.selectedSpecializations);
+      const savedSpecialities = draft.selectedSpecialities ?? draft.selectedSpecializations ?? draft.selectedSpecializationIds;
+      if (Array.isArray(savedSpecialities) && savedSpecialities.length) {
+        this.selectedSpecialities.set(savedSpecialities.map((id: any) => Number(id)).filter((id: number) => id > 0));
+      }
       if (draft.selectedQualifications?.length) this.selectedQualifications.set(draft.selectedQualifications);
       if (draft.selectedLanguages?.length) this.selectedLanguages.set(draft.selectedLanguages);
       if (draft.selectedServiceIds?.length) this.selectedServiceIds.set(new Set(draft.selectedServiceIds));
@@ -319,15 +321,24 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
         );
         if (pracRes.isSuccess && pracRes.data) {
           const pd = pracRes.data;
+          const rawSpecs = Array.isArray(pd.specialities) && pd.specialities.length
+            ? pd.specialities
+            : Array.isArray(pd.specializations) && pd.specializations.length
+              ? pd.specializations
+              : pd.specializationId ? [pd.specializationId] : [];
+          const mappedSpecIds = rawSpecs
+            .map((s: any) => (typeof s === 'number' ? s : Number(s?.specializationId ?? s?.id ?? 0)))
+            .filter((id: number) => id > 0);
+          if (this.selectedSpecialities().length === 0 && mappedSpecIds.length > 0) {
+            this.selectedSpecialities.set(mappedSpecIds);
+          }
+          const firstSpecId = this.selectedSpecialities()[0] ?? mappedSpecIds[0] ?? null;
           this.doctorForm.patchValue({
-            specializationId: this.doctorForm.get('specializationId')?.value ?? pd.specializationId ?? null,
+            specializationId: this.doctorForm.get('specializationId')?.value ?? firstSpecId,
             experienceYears: this.doctorForm.get('experienceYears')?.value || pd.experienceYears || 0,
             consultationFee: this.doctorForm.get('consultationFee')?.value || pd.consultationFee || 0,
             about: this.doctorForm.get('about')?.value || pd.about || '',
           });
-          if (this.selectedSpecializations().length === 0 && pd.specializationId) {
-            this.selectedSpecializations.set([pd.specializationId]);
-          }
           if (this.selectedQualifications().length === 0 && pd.qualifications?.length) {
             this.selectedQualifications.set(
               pd.qualifications.map((q: any) => q.qualificationId).filter((id: any) => id > 0)
@@ -424,6 +435,8 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       pincode: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],
       address: ['', [Validators.required]],
       description: [''],
+      specializationId: [null],
+
     });
 
     this.basicForm.valueChanges.subscribe(() => this.saveDraft());
@@ -647,38 +660,36 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     this.openDropdown.set(null);
   }
 
-  toggleSpecialization(id: number): void {
-    this.selectedSpecializations.update(list => {
-      const idx = list.indexOf(id);
-      const updated = [...list];
-      if (idx === -1) {
-        updated.push(id);
-      } else {
-        updated.splice(idx, 1);
-      }
-      return updated;
-    });
-    this.doctorForm.patchValue({
-      specializationId: this.selectedSpecializations()[0] || null
-    });
+  toggleSpecialization(specializationId: number): void {
+    this.selectedSpecialities.update(ids =>
+      ids.includes(specializationId)
+        ? ids.filter(id => id !== specializationId)
+        : [...ids, specializationId]
+    );
+    const firstId = this.selectedSpecialities()[0] || null;
+    this.doctorForm.patchValue({ specializationId: firstId });
+    this.clinicForm.patchValue({ specializationId: firstId });
     this.saveDraft();
   }
 
   isSpecializationSelected(id: number): boolean {
-    return this.selectedSpecializations().includes(id);
+    return this.selectedSpecialities().includes(id);
   }
 
   removeSpecialization(id: number, event?: MouseEvent): void {
     if (event) event.stopPropagation();
-    this.selectedSpecializations.update(list => list.filter(x => x !== id));
-    this.doctorForm.patchValue({ specializationId: this.selectedSpecializations()[0] || null });
+    this.selectedSpecialities.update(ids => ids.filter(x => x !== id));
+    const firstId = this.selectedSpecialities()[0] || null;
+    this.doctorForm.patchValue({ specializationId: firstId });
+    this.clinicForm.patchValue({ specializationId: firstId });
     this.saveDraft();
   }
 
   clearSpecializations(event?: MouseEvent): void {
     if (event) event.stopPropagation();
-    this.selectedSpecializations.set([]);
+    this.selectedSpecialities.set([]);
     this.doctorForm.patchValue({ specializationId: null });
+    this.clinicForm.patchValue({ specializationId: null });
     this.saveDraft();
   }
 
@@ -877,7 +888,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       this.alert.toastError(AppMessage.InvalidForm);
       return;
     }
-    if (this.selectedSpecializations().length === 0) {
+    if (this.selectedSpecialities().length === 0) {
       this.alert.toastError('Please select at least one specialization.');
       return;
     }
@@ -898,7 +909,9 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       const payload = {
         practitionerId: existingPracId,
         userId,
-        specializationId: this.selectedSpecializations()[0] || null,
+        specializationId: this.selectedSpecialities()[0] || null,
+        specialities: this.selectedSpecialities(),
+        specializations: this.selectedSpecialities().map(id => ({ specializationId: id })),
         services: [...this.selectedServiceIds()].map(id => ({ serviceId: id })),
         qualifications: this.selectedQualifications().map(id => ({
           qualificationId: id
@@ -985,8 +998,8 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       const userId = user?.id || this.authService.getuserid();
 
       const formData = new FormData();
-      const city = this.cityList().find((ci: any) => ci.id === c.city)?.name;
-      const stateName = this.stateList().find((si: any) => si.id === c.state)?.name;
+      const city = this.cityList().find((ci: any) => Number(ci.id) === Number(c.city))?.name;
+      const stateName = this.stateList().find((si: any) => Number(si.id) === Number(c.state))?.name;
 
       if (userId) formData.append('ownerUserId', userId.toString());
       formData.append('clinicName', c.clinicName);
@@ -995,10 +1008,14 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       formData.append('phone', c.phone);
       formData.append('email', c.email);
       formData.append('state', stateName || '');
+      formData.append('stateName', stateName || '');
       formData.append('city', city || '');
       formData.append('pincode', c.pincode);
       formData.append('address', c.address);
       formData.append('description', c.description || '');
+      if (this.selectedSpecialities()[0]) {
+        formData.append('specializationId', this.selectedSpecialities()[0].toString());
+      }
 
       const pImg = this.profileImageFile();
       if (pImg) formData.append('file', pImg);
@@ -1009,8 +1026,20 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       const cBanner = this.clinicBannerFile();
       if (cBanner) formData.append('bannerImageFile', cBanner);
 
-      this.clinicMediaFiles().forEach(f => formData.append('clinicMedia', f));
-      [...this.selectedServiceIds()].forEach(id => formData.append('serviceIds', id.toString()));
+      this.clinicMediaFiles().forEach((f, index) => {
+        formData.append('clinicMedia', f);
+        formData.append(`ClinicGallery[${index}].Id`, '0');
+        formData.append(`ClinicGallery[${index}].File`, f);
+      });
+      [...this.selectedServiceIds()].forEach((id, index) => {
+        formData.append(`Services[${index}].ServiceId`, id.toString());
+      });
+      this.selectedSpecialities().forEach((id, index) => {
+        formData.append(`Specialities[${index}]`, id.toString());
+      });
+      this.selectedLanguages().forEach((id, index) => {
+        formData.append(`Languages[${index}].LanguageId`, id.toString());
+      });
 
       const res = await this.apiService.PostForm<any>(ApiEndPoints.AddClinic, formData);
 

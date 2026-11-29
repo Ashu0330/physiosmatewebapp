@@ -1,3 +1,15 @@
+import { ProviderAddon } from './mastermodel';
+import { ClinicGalleryItem, PractitionerServiceItem } from './practitioner.model';
+
+export interface ClinicBranchScheduleItem {
+  id?: number;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  maxCapacity?: number;
+  isActive: boolean;
+}
+
 export interface ClinicBranchViewModel {
   id?: number | null;
   clinicId: number;
@@ -12,6 +24,14 @@ export interface ClinicBranchViewModel {
   isActive: boolean;
   defaultConsultationFee?: number | null;
   operatingHours?: string | null;
+  logoUrl?: string | null;
+  bannerImageUrl?: string | null;
+  services?: Array<{ serviceId: number }>;
+  specializations?: Array<{ specializationId: number }>;
+  addOns?: Array<{ id?: number; addOnName: string; price: number }>;
+  availabilities?: ClinicBranchScheduleItem[];
+  appointmentSlots?: ClinicBranchScheduleItem[];
+  clinicGallery?: ClinicGalleryItem[];
 }
 
 export interface SetBranchStatusViewModel {
@@ -31,10 +51,21 @@ export interface ClinicBranchDto {
   city?: string | null;
   stateName?: string | null;
   pincode?: string | null;
+  logoUrl?: string | null;
+  logo?: string | null;
+  bannerImageUrl?: string | null;
+  bannerImage?: string | null;
   isActive: boolean;
   activePractitionersCount: number;
   activeStaffCount: number;
   createdAt: string;
+  services?: PractitionerServiceItem[];
+  specializations?: Array<number | { id?: number; specializationId?: number; name?: string; specializationName?: string }>;
+  specialities?: Array<number | { id?: number; specializationId?: number; name?: string; specializationName?: string }>;
+  addOns?: ProviderAddon[];
+  availabilities?: ClinicBranchScheduleItem[];
+  appointmentSlots?: ClinicBranchScheduleItem[];
+  clinicGallery?: ClinicGalleryItem[];
 }
 
 export interface WorkspaceResolutionDto {
@@ -65,7 +96,7 @@ export const ClinicUserRoles = {
   Manager: 'Manager',
   Staff: 'Staff',
   Receptionist: 'Receptionist',
-  Doctor: 'Doctor',
+  Doctor: 'Practitioner',
   HR: 'HR'
 } as const;
 
@@ -81,6 +112,8 @@ export class AddClinicUserViewModel {
   email?: string | null = '';
   mobile?: string | null = '';
   role: string = ClinicUserRoles.Staff;
+  profileImageUrl?: string | null = null;
+  profileImage?: string | null = null;
 
   constructor(init?: Partial<AddClinicUserViewModel>) {
     if (init) {
@@ -112,6 +145,8 @@ export interface ClinicUserDto {
   userName?: string | null;
   userEmail?: string | null;
   userPhone?: string | null;
+  profileImageUrl?: string | null;
+  profileImage?: string | null;
   role: string;
   isActive: boolean;
   createdAt: string;
@@ -129,6 +164,8 @@ export interface ClinicPractitionerDto {
   practitionerName?: string | null;
   userEmail?: string | null;
   userPhone?: string | null;
+  profileImageUrl?: string | null;
+  profileImage?: string | null;
   specialization?: string | null;
   experienceYears?: number | null;
   consultationFee?: number | null;

@@ -85,12 +85,18 @@ export class ClinicRelationshipService {
   }
 
   /**
-   * Creates or updates a physical clinic branch (upsert).
+   * Creates or updates a physical clinic branch (upsert via multipart FormData or JSON).
    */
-  async saveClinicBranch(model: ClinicBranchViewModel): Promise<ApiResponse<number>> {
+  async saveClinicBranch(model: ClinicBranchViewModel | FormData): Promise<ApiResponse<number>> {
+    if (model instanceof FormData) {
+      return await this.apiService.PostForm<number>(
+        ApiEndPoints.SaveClinicBranch,
+        model
+      );
+    }
     return await this.apiService.Post<number>(
       ApiEndPoints.SaveClinicBranch,
-      model
+      model       
     );
   }
 
@@ -127,7 +133,13 @@ export class ClinicRelationshipService {
   /**
    * Assigns or updates a manager, staff, receptionist, or practitioner within a clinic (and optional branch).
    */
-  async addClinicUser(model: AddClinicUserViewModel): Promise<ApiResponse<number>> {
+  async addClinicUser(model: AddClinicUserViewModel | FormData): Promise<ApiResponse<number>> {
+    if (model instanceof FormData) {
+      return await this.apiService.PostForm<number>(
+        ApiEndPoints.AddClinicUser,
+        model
+      );
+    }
     return await this.apiService.Post<number>(
       ApiEndPoints.AddClinicUser,
       model

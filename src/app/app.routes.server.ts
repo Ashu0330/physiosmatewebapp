@@ -80,11 +80,11 @@ export const serverRoutes: ServerRoute[] = [
   // Clinics
   {
     path: 'clinic/:id',
-    renderMode: RenderMode.Server,
+    renderMode: RenderMode.Client,
   },
   {
     path: 'clinic-detail/:id',
-    renderMode: RenderMode.Server,
+    renderMode: RenderMode.Client,
   },
 
   // Doctors / Providers

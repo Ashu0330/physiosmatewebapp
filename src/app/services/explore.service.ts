@@ -30,8 +30,9 @@ export class ExploreService {
     return this.http.post<ApiResponse<ClinicSummary[]>>(`${environment.baseUrl}Explore/GetClinics`, filter);
   }
 
-  getClinicById(clinicId: number, userId: number) {
-    return this.http.get<ApiResponse<ClinicDetailedData>>(`${environment.baseUrl}Explore/GetClinicById?clinicId=${clinicId}&userId=${userId}`);
+  getClinicById(clinicId: number, userId: number, branchId?: number | null) {
+    const branchParam = branchId !== null && branchId !== undefined ? `&branchId=${branchId}` : '';
+    return this.http.get<ApiResponse<ClinicDetailedData>>(`${environment.baseUrl}Explore/GetClinicById?clinicId=${clinicId}&userId=${userId}${branchParam}`);
   }
 
   static createSlug(name: string, id: number): string {

@@ -24,7 +24,12 @@
     <div class="physios-detail-left-col">
 
       <!-- 1. Doctor Profile Hero Card -->
-      <section class="physios-doctor-hero-card">
+      <section class="physios-doctor-hero-card" [class.has-clinic-banner]="isClinic() && clinicBannerUrl()">
+        @if (isClinic() && clinicBannerUrl()) {
+        <div class="clinic-cover-banner">
+          <img [src]="clinicBannerUrl()" [alt]="(doctorDetail()?.fullName || 'Clinic') + ' Banner'" class="clinic-cover-img" />
+        </div>
+        }
         <div class="hero-card-inner">
           <!-- Doctor Photo -->
           <div class="doctor-photo-wrap">
@@ -522,6 +527,43 @@
           </div>
         </div>
       </section>
+
+      <!-- 7b. Section: Clinic Branches (#branches) -->
+      @if (isClinic() && clinicBranches().length > 0) {
+      <section id="branches" class="physios-detail-section my-3">
+        <div class="section-card photos-card">
+          <div class="branches-section-header">
+            <h3 class="section-header-title mb-0">Clinic Branches ({{ clinicBranches().length }})</h3>
+            @if (selectedBranchId() !== null) {
+            <button type="button" class="branch-reset-link" (click)="selectBranch(null)">
+              Show Main Clinic
+            </button>
+            }
+          </div>
+          <div class="full-gallery-grid branch-cards-grid">
+            @for (branch of clinicBranches(); track branch.id || $index; let i = $index) {
+            <div class="gallery-photo-card branch-gallery-card"
+              [class.is-active]="selectedBranchId() !== null && (selectedBranchIndex() !== null ? selectedBranchIndex() === i : selectedBranchId() === getBranchId(branch))"
+              (click)="selectBranch(branch, i)">
+              <div class="gallery-photo-link">
+                @if (getBranchImage(branch)) {
+                <img [src]="getBranchImage(branch)" [alt]="branch.branchName" class="gallery-big-img" />
+                } @else {
+                <div class="branch-card-fallback">{{ (branch.branchName || 'B').charAt(0).toUpperCase() }}</div>
+                }
+              </div>
+              <div class="gallery-caption branch-caption-row">
+                <span class="branch-card-title">{{ branch.branchName }}@if (branch.branchCode) { ({{ branch.branchCode }}) }</span>
+                @if (branch.city || branch.phone) {
+                <span class="branch-card-sub">{{ branch.city || branch.phone }}</span>
+                }
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+      </section>
+      }
 
       <!-- 8. Section: Consult Q&A (#qa) -->
       <section id="qa" class="physios-detail-section">

@@ -319,3 +319,757 @@
     padding: 20px 16px;
   }
 }
+
+/* ==========================================================================
+   Same Upload, Specializations & Services UI styles as Add Clinic (Register)
+   ========================================================================== */
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.form-label-hint {
+  font-weight: 500;
+  text-transform: none;
+  color: #6B7280;
+  font-size: 11px;
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.clinic-logo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.clinic-logo-avatar-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px dashed #CBD5E1;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #F8FAFC;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.clinic-logo-avatar-wrap:hover {
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.clinic-logo-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-logo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94A3B8;
+}
+
+.clinic-logo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  color: #fff;
+  border-radius: 12px;
+}
+
+.clinic-logo-avatar-wrap:hover .clinic-logo-overlay {
+  opacity: 1;
+}
+
+.profile-upload-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upload-btn {
+  align-self: flex-start;
+  background: #F0FDFA;
+  border: 1px solid #0F766E;
+  color: #0F766E;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.upload-btn:hover {
+  background: #CCFBF1;
+}
+
+.upload-hint {
+  font-size: 11.5px;
+  color: #6B7280;
+}
+
+.clinic-banner-upload-area {
+  position: relative;
+  width: 100%;
+  height: 134px;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.clinic-banner-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-banner-change-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+
+.clinic-banner-upload-area:hover .clinic-banner-change-overlay {
+  opacity: 1;
+}
+
+.clinic-banner-empty-state {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed #CBD5E1;
+  border-radius: 12px;
+  background: #F8FAFC;
+  color: #64748B;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.clinic-banner-upload-area:hover .clinic-banner-empty-state {
+  border-color: #0F766E;
+  background: #F0FDFA;
+  color: #0F766E;
+}
+
+.clinic-banner-empty-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.clinic-banner-empty-hint {
+  font-size: 11.5px;
+  color: #64748B;
+}
+
+.clinic-media-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.clinic-media-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #F0FDFA;
+  color: #0F766E;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(15, 118, 110, 0.25);
+}
+
+.clinic-media-upload-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 18px 14px;
+  border: 2px dashed #CBD5E1;
+  border-radius: 12px;
+  background: #F8FAFC;
+  cursor: pointer;
+  color: #64748B;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.clinic-media-upload-trigger:hover {
+  border-color: #0F766E;
+  background: #F0FDFA;
+  color: #0F766E;
+}
+
+.clinic-media-trigger-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.clinic-media-trigger-hint {
+  font-size: 11.5px;
+  color: #64748B;
+}
+
+.clinic-media-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.clinic-media-tile {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.clinic-media-tile-img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-media-remove-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 2;
+}
+
+.clinic-media-remove-btn:hover {
+  background: #DC2626;
+}
+
+.clinic-media-tile-name {
+  padding: 4px 6px;
+  font-size: 10px;
+  color: #64748B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+}
+
+.clinic-media-count-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #F8FAFC;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #64748B;
+  border: 1px solid #E2E8F0;
+}
+
+.clinic-media-clear-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #DC2626;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Custom Multi-Select Dropdown (Specializations) */
+.custom-multiselect {
+  position: relative;
+}
+
+.multiselect-trigger-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.multiselect-trigger-box:hover,
+.custom-multiselect.is-open .multiselect-trigger-box {
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+
+.select-lead-icon {
+  color: #0F766E;
+  flex-shrink: 0;
+}
+
+.multiselect-trigger-text {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1F2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multiselect-trigger-text.is-placeholder {
+  color: #9CA3AF;
+  font-weight: 400;
+}
+
+.multiselect-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0F766E;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.multiselect-clear-btn {
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  color: #6B7280;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.multiselect-clear-btn:hover {
+  color: #DC2626;
+}
+
+.chevron-icon {
+  color: #6B7280;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.chevron-icon.rotated {
+  transform: rotate(180deg);
+  color: #0F766E;
+}
+
+.multiselect-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: #ffffff;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dropdown-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.search-icon {
+  color: #64748B;
+}
+
+.dropdown-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #1F2937;
+}
+
+.clear-search-btn {
+  background: none;
+  border: none;
+  color: #64748B;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.dropdown-options-list {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.dropdown-option-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dropdown-option-item:hover {
+  background: rgba(16, 168, 150, 0.06);
+}
+
+.dropdown-option-item.selected {
+  background: rgba(16, 168, 150, 0.09);
+}
+
+.dropdown-checkbox {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.custom-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #CBD5E1;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dropdown-option-item.selected .custom-checkbox {
+  background: #0F766E;
+  border-color: #0F766E;
+}
+
+.option-label-text {
+  font-size: 13.5px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.dropdown-no-results {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #64748B;
+}
+
+.dropdown-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  font-size: 12px;
+}
+
+.footer-count {
+  font-weight: 600;
+  color: #0F766E;
+}
+
+.footer-done-btn {
+  padding: 4px 14px;
+  background: #0F766E;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selected-tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.selected-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #F0FDFA;
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  color: #0F766E;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tag-remove-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #0F766E;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+/* Services Offered Chip Multi-Select */
+.reg-services-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0 4px;
+}
+
+.reg-svc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.reg-svc-chip:hover {
+  border-color: #0F766E;
+  color: #0F766E;
+  background: #F0FDFA;
+}
+
+.reg-svc-chip--selected {
+  background: #F0FDFA;
+  border-color: #0F766E;
+  color: #0D5F58;
+  font-weight: 600;
+}
+
+.reg-svc-check {
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.15s ease;
+  color: #0F766E;
+}
+
+.reg-svc-chip--selected .reg-svc-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Add-ons / Availability / Appointment Slots Builders */
+.catalog-builder-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.catalog-builder-row--4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.catalog-builder-row--5 {
+  grid-template-columns: 1.2fr 1fr 1fr 0.9fr 1.2fr;
+}
+
+.builder-btn-col {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 42px;
+}
+
+.btn-inline-add {
+  background: #0F766E;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-inline-add:hover {
+  background: #0D655E;
+}
+
+.branch-subtable-wrap {
+  margin-top: 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.branch-subtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.branch-subtable th {
+  text-align: left;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E5E7EB;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.branch-subtable td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+}
+
+.branch-subtable tr:last-child td {
+  border-bottom: none;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.capacity-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #F0FDFA;
+  color: #0F766E;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.status-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.status-chip--active {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.status-chip--inactive {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.mini-action-btn {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.mini-action-btn:hover {
+  border-color: #0F766E;
+  color: #0F766E;
+}
+
+.mini-action-btn--danger:hover {
+  border-color: #DC2626;
+  color: #DC2626;
+}
+
+@media (max-width: 1024px) {
+  .form-row-2,
+  .catalog-builder-row,
+  .catalog-builder-row--4,
+  .catalog-builder-row--5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .clinic-media-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .form-row-2,
+  .catalog-builder-row,
+  .catalog-builder-row--4,
+  .catalog-builder-row--5 {
+    grid-template-columns: 1fr;
+  }
+  .clinic-media-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

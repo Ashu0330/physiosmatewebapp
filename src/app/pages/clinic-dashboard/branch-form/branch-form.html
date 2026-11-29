@@ -5,7 +5,7 @@
     <div class="form-header-row">
       <div class="header-titles">
         <h1 class="form-title">{{ isEditMode ? 'Edit Branch' : 'Add New Branch' }}</h1>
-        <p class="form-subtitle">Create permanent branch records with address and contact information.</p>
+        <p class="form-subtitle">Configure branch profile, branding, specializations, services, add-ons, availability and appointment slots.</p>
       </div>
       <div class="header-actions">
         <a routerLink="/clinic-dashboard/branches" class="btn-back">
@@ -39,11 +39,10 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">1</span>
-          <h2 class="section-title">[1] Branch Identity & Contact</h2>
+          <h2 class="section-title">[1] Branch Identity &amp; Contact</h2>
         </div>
 
         <div class="form-row-4">
-          <!-- Branch Name -->
           <div class="form-group">
             <label class="form-label">
               BRANCH NAME <span class="required-asterisk">*</span>
@@ -52,14 +51,12 @@
               [(ngModel)]="branch.branchName" required />
           </div>
 
-          <!-- Branch Code -->
           <div class="form-group">
             <label class="form-label">BRANCH CODE</label>
             <input type="text" class="form-input" placeholder="e.g., KOT-01" name="branchCode"
               [(ngModel)]="branch.branchCode" />
           </div>
 
-          <!-- Primary Phone -->
           <div class="form-group">
             <label class="form-label">
               PRIMARY PHONE <span class="required-asterisk">*</span>
@@ -68,7 +65,6 @@
               [(ngModel)]="branch.phone" required />
           </div>
 
-          <!-- Branch Email -->
           <div class="form-group">
             <label class="form-label">BRANCH EMAIL</label>
             <input type="email" class="form-input" placeholder="e.g., kota@physiosmate.com" name="email"
@@ -85,20 +81,18 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">2</span>
-          <h2 class="section-title">[2] Location & Address</h2>
+          <h2 class="section-title">[2] Location &amp; Address</h2>
         </div>
 
         <div class="form-row-4">
-          <!-- Street Address -->
           <div class="form-group">
             <label class="form-label">
               STREET ADDRESS <span class="required-asterisk">*</span>
             </label>
-            <input type="text" class="form-input" placeholder="e.g., Plot 402, Talwandi, Kota, Rajastha" name="address"
+            <input type="text" class="form-input" placeholder="e.g., Plot 402, Talwandi, Kota, Rajasthan" name="address"
               [(ngModel)]="branch.address" required />
           </div>
 
-          <!-- City -->
           <div class="form-group">
             <label class="form-label">
               CITY <span class="required-asterisk">*</span>
@@ -107,7 +101,6 @@
               required />
           </div>
 
-          <!-- State -->
           <div class="form-group">
             <label class="form-label">
               STATE <span class="required-asterisk">*</span>
@@ -116,7 +109,6 @@
               [(ngModel)]="branch.stateName" required />
           </div>
 
-          <!-- Pincode -->
           <div class="form-group">
             <label class="form-label">
               PINCODE <span class="required-asterisk">*</span>
@@ -130,16 +122,539 @@
       <div class="section-divider"></div>
 
       <!-- ───────────────────────────────────────────────────────────── -->
-      <!-- Section 3: Operational Settings                             -->
+      <!-- Section 3: Branding & Gallery (Same UI as Add Clinic)        -->
       <!-- ───────────────────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">3</span>
-          <h2 class="section-title">[3] — Operational Settings</h2>
+          <h2 class="section-title">[3] Branch Logo, Banner &amp; Gallery</h2>
+        </div>
+
+        <div class="form-row-2">
+          <!-- Branch Logo Upload -->
+          <div class="form-group">
+            <label class="form-label">Branch Logo <span class="form-label-hint">(optional)</span></label>
+            <div class="clinic-logo-upload-row">
+              <div class="clinic-logo-avatar-wrap" (click)="triggerClinicLogoUpload()">
+                @if (clinicLogoPreview()) {
+                <img [src]="clinicLogoPreview()" alt="Branch logo preview" class="clinic-logo-avatar-img" />
+                } @else {
+                <div class="clinic-logo-placeholder">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M3 21h18" />
+                    <path d="M5 21V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14" />
+                    <path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4" />
+                    <rect x="9" y="9" width="2" height="2" rx="0.5" />
+                    <rect x="13" y="9" width="2" height="2" rx="0.5" />
+                  </svg>
+                </div>
+                }
+                <div class="clinic-logo-overlay">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </div>
+              </div>
+              <div class="profile-upload-info">
+                <button type="button" class="upload-btn" (click)="triggerClinicLogoUpload()">
+                  {{ clinicLogoPreview() ? 'Change Logo' : 'Upload Logo' }}
+                </button>
+                <span class="upload-hint">Square image — JPG, PNG, WebP up to 5 MB</span>
+              </div>
+              <input #clinicLogoInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file-input"
+                (change)="onClinicLogoChange($event)" />
+            </div>
+          </div>
+
+          <!-- Branch Banner Upload -->
+          <div class="form-group">
+            <label class="form-label">Banner Image <span class="form-label-hint">(optional)</span></label>
+            <div class="clinic-banner-upload-area" (click)="triggerClinicBannerUpload()">
+              @if (clinicBannerPreview()) {
+              <img [src]="clinicBannerPreview()" alt="Branch banner preview" class="clinic-banner-preview-img" />
+              <div class="clinic-banner-change-overlay">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>Change Banner</span>
+              </div>
+              } @else {
+              <div class="clinic-banner-empty-state">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                <span class="clinic-banner-empty-text">Click to upload branch banner</span>
+                <span class="clinic-banner-empty-hint">Recommended: 1200 × 400 px — JPG, PNG up to 10 MB</span>
+              </div>
+              }
+            </div>
+            <input #clinicBannerInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file-input"
+              (change)="onClinicBannerChange($event)" />
+          </div>
+        </div>
+
+        <!-- Branch Media Gallery -->
+        <div class="form-group mt-3">
+          <div class="clinic-media-label-row">
+            <label class="form-label">Branch Photos / Gallery
+              <span class="form-label-hint">(optional — up to {{ CLINIC_MEDIA_MAX }} images)</span>
+            </label>
+            @if (clinicMediaFiles().length > 0) {
+            <span class="clinic-media-count-badge">{{ clinicMediaFiles().length }} / {{ CLINIC_MEDIA_MAX }}</span>
+            }
+          </div>
+
+          @if (clinicMediaFiles().length < CLINIC_MEDIA_MAX) {
+          <div class="clinic-media-upload-trigger" (click)="triggerClinicMediaUpload()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="12" y1="8" x2="12" y2="16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            <span class="clinic-media-trigger-text">Add branch photos</span>
+            <span class="clinic-media-trigger-hint">JPG, PNG, WebP — {{ CLINIC_MEDIA_MAX - clinicMediaFiles().length }} slots remaining</span>
+          </div>
+          }
+
+          @if (clinicMediaPreviews().length > 0) {
+          <div class="clinic-media-grid">
+            @for (item of clinicMediaPreviews(); track item.url; let i = $index) {
+            <div class="clinic-media-tile">
+              <img [src]="item.url" [alt]="item.name" class="clinic-media-tile-img" />
+              <button type="button" class="clinic-media-remove-btn" (click)="removeClinicMedia(i)" title="Remove photo">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round">
+                  <line x1="1" y1="1" x2="11" y2="11" />
+                  <line x1="11" y1="1" x2="1" y2="11" />
+                </svg>
+              </button>
+              <div class="clinic-media-tile-name">{{ item.name }}</div>
+            </div>
+            }
+          </div>
+
+          <div class="clinic-media-count-bar">
+            <span>{{ clinicMediaPreviews().length }} photo{{ clinicMediaPreviews().length !== 1 ? 's' : '' }} added</span>
+            <button type="button" class="clinic-media-clear-btn" (click)="clearAllClinicMedia()">Clear all</button>
+          </div>
+          }
+
+          @if (existingGallery().length > 0) {
+          <div class="clinic-media-grid">
+            @for (img of existingGallery(); track img.id) {
+            <div class="clinic-media-tile">
+              <img [src]="img.imageUrl" alt="Saved branch photo" class="clinic-media-tile-img" />
+              <div class="clinic-media-tile-name">Saved Photo #{{ img.id }}</div>
+            </div>
+            }
+          </div>
+          }
+
+          <input #clinicMediaInput type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden-file-input"
+            (change)="onClinicMediaChange($event)" />
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <!-- Section 4: Specializations & Services (Same UI as Add Clinic) -->
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <div class="form-section">
+        <div class="section-heading">
+          <span class="section-step-badge">4</span>
+          <h2 class="section-title">[4] Specializations &amp; Services</h2>
+        </div>
+
+        <!-- Specializations (Multi-Select Dropdown) -->
+        <div class="form-group custom-multiselect mb-3" [class.is-open]="isSpecializationDropdownOpen()">
+          <label class="form-label">Specializations
+            <span class="form-label-hint">(select one or more)</span>
+          </label>
+          <div class="multiselect-trigger-box" id="branch-specialization-select-trigger"
+            (click)="toggleSpecializationDropdown($event)">
+            <svg class="select-lead-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <path d="M4.5 3h15M6 3v6a6 6 0 0 0 12 0V3M12 15v4a3 3 0 0 0 3 3h1M18 22a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+            </svg>
+            <span class="multiselect-trigger-text" [class.is-placeholder]="selectedSpecialities().length === 0">
+              @if (selectedSpecialities().length === 0) {
+              Select specialization(s)...
+              } @else if (selectedSpecialities().length === 1) {
+              {{ getSpecializationName(selectedSpecialities()[0]) }}
+              } @else {
+              {{ selectedSpecialities().length }} specializations selected
+              }
+            </span>
+            @if (selectedSpecialities().length > 0) {
+            <span class="multiselect-count-badge">{{ selectedSpecialities().length }}</span>
+            <button type="button" class="multiselect-clear-btn" (click)="clearSpecializations($event)"
+              title="Clear all">✕</button>
+            }
+            <svg class="chevron-icon" [class.rotated]="isSpecializationDropdownOpen()" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+
+          @if (isSpecializationDropdownOpen()) {
+          <div class="multiselect-dropdown-panel" (click)="$event.stopPropagation()">
+            <div class="dropdown-search-wrap">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" placeholder="Search specializations..." class="dropdown-search-input"
+                [value]="specializationSearch()" (input)="specializationSearch.set($any($event.target).value)" />
+              @if (specializationSearch()) {
+              <button type="button" class="clear-search-btn" (click)="specializationSearch.set('')">✕</button>
+              }
+            </div>
+
+            <div class="dropdown-options-list">
+              @for (item of filteredSpecializations(); track item.id) {
+              <label class="dropdown-option-item" [class.selected]="isSpecializationSelected(item.id)">
+                <input type="checkbox" class="dropdown-checkbox" [checked]="isSpecializationSelected(item.id)"
+                  (change)="toggleSpecialization(item.id)" />
+                <span class="custom-checkbox">
+                  @if (isSpecializationSelected(item.id)) {
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </svg>
+                  }
+                </span>
+                <span class="option-label-text">{{ item.name }}</span>
+              </label>
+              } @empty {
+              <div class="dropdown-no-results">No specialization found</div>
+              }
+            </div>
+
+            <div class="dropdown-panel-footer">
+              <span class="footer-count">{{ selectedSpecialities().length }} selected</span>
+              <button type="button" class="footer-done-btn" (click)="closeSpecializationDropdown()">Done</button>
+            </div>
+          </div>
+          }
+
+          @if (selectedSpecialities().length > 0) {
+          <div class="selected-tags-container">
+            @for (id of selectedSpecialities(); track id) {
+            <span class="selected-tag-pill">
+              {{ getSpecializationName(id) }}
+              <button type="button" class="tag-remove-btn" (click)="removeSpecialization(id, $event)"
+                title="Remove">✕</button>
+            </span>
+            }
+          </div>
+          }
+        </div>
+
+        <!-- Services Offered (chip multi-select) -->
+        <div class="form-group">
+          <label class="form-label">Services &amp; Treatments Offered
+            <span class="form-label-hint">(select all that apply)</span>
+            @if (selectedServiceIds().size > 0) {
+            <span class="multiselect-count-badge" style="margin-left:8px">{{ selectedServiceIds().size }} selected</span>
+            }
+          </label>
+          <div class="reg-services-chip-grid">
+            @for (svc of serviceList(); track svc.id) {
+            <button type="button" class="reg-svc-chip" [class.reg-svc-chip--selected]="isServiceSelected(svc.id)"
+              (click)="toggleService(svc.id)">
+              <svg class="reg-svc-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="3">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              {{ svc.serviceName }}
+            </button>
+            }
+            @if (serviceList().length === 0) {
+            <span class="form-label-hint">Loading services...</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <!-- Section 5: Add-on Services (Same pattern as Practice Setup)  -->
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <div class="form-section">
+        <div class="section-heading">
+          <span class="section-step-badge">5</span>
+          <h2 class="section-title">[5] Add-on Services
+            @if (branchAddOns().length > 0) {
+            <span class="multiselect-count-badge" style="margin-left:8px">{{ branchAddOns().length }} added</span>
+            }
+          </h2>
+        </div>
+
+        <div class="catalog-builder-row">
+          <div class="form-group">
+            <label class="form-label">ADD-ON NAME</label>
+            <input type="text" class="form-input" placeholder="e.g., Advanced Posture Assessment" name="addonName"
+              [(ngModel)]="addonName" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">PRICE (&#8377;)</label>
+            <input type="number" class="form-input" min="0" placeholder="500" name="addonPrice"
+              [(ngModel)]="addonPrice" />
+          </div>
+
+          <div class="builder-btn-col">
+            <button type="button" class="btn-inline-add" (click)="saveAddonItem()">
+              {{ editingAddonIndex !== null ? 'Update Add-on' : '+ Add Add-on' }}
+            </button>
+            @if (editingAddonIndex !== null) {
+            <button type="button" class="btn-clear" (click)="resetAddonDraft()">Cancel</button>
+            }
+          </div>
+        </div>
+
+        @if (branchAddOns().length > 0) {
+        <div class="branch-subtable-wrap">
+          <table class="branch-subtable">
+            <thead>
+              <tr>
+                <th>Add-on Name</th>
+                <th>Price</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of branchAddOns(); track $index; let i = $index) {
+              <tr>
+                <td><strong>{{ item.addOnName }}</strong></td>
+                <td><span class="capacity-pill">&#8377;{{ item.price | number:'1.0-2' }}</span></td>
+                <td class="text-right">
+                  <button type="button" class="mini-action-btn" (click)="editAddonItem(i)">Edit</button>
+                  <button type="button" class="mini-action-btn mini-action-btn--danger" (click)="removeAddonItem(i)">Remove</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        }
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <!-- Section 6: Weekly Consultancy Availability                   -->
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <div class="form-section">
+        <div class="section-heading">
+          <span class="section-step-badge">6</span>
+          <h2 class="section-title">[6] Consultancy Availability
+            @if (branchAvailabilities().length > 0) {
+            <span class="multiselect-count-badge" style="margin-left:8px">{{ branchAvailabilities().length }} added</span>
+            }
+          </h2>
+        </div>
+
+        <div class="catalog-builder-row catalog-builder-row--4">
+          <div class="form-group">
+            <label class="form-label">DAY OF WEEK</label>
+            <select class="form-input" name="availDay" [(ngModel)]="availDay">
+              @for (d of daysList; track d.id) {
+              <option [ngValue]="d.id">{{ d.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">START TIME</label>
+            <select class="form-input" name="availStartTime" [(ngModel)]="availStartTime">
+              @for (t of timeOptions; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">END TIME</label>
+            <select class="form-input" name="availEndTime" [(ngModel)]="availEndTime">
+              @for (t of timeOptions; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ACTIVE</label>
+            <div class="toggle-control-wrap">
+              <label class="switch-toggle">
+                <input type="checkbox" name="availIsActive" [(ngModel)]="availIsActive" />
+                <span class="slider"></span>
+              </label>
+              <button type="button" class="btn-inline-add" (click)="saveAvailabilityItem()">
+                {{ editingAvailIndex !== null ? 'Update' : '+ Add' }}
+              </button>
+              @if (editingAvailIndex !== null) {
+              <button type="button" class="btn-clear" (click)="resetAvailabilityDraft()">Cancel</button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (branchAvailabilities().length > 0) {
+        <div class="branch-subtable-wrap">
+          <table class="branch-subtable">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Timing</th>
+                <th>Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (av of branchAvailabilities(); track $index; let i = $index) {
+              <tr>
+                <td><strong>{{ getDayName(av.dayOfWeek) }}</strong></td>
+                <td>{{ formatTime(av.startTime) }} – {{ formatTime(av.endTime) }}</td>
+                <td>
+                  <span class="status-chip" [class.status-chip--active]="av.isActive"
+                    [class.status-chip--inactive]="!av.isActive">
+                    {{ av.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="mini-action-btn" (click)="editAvailabilityItem(i)">Edit</button>
+                  <button type="button" class="mini-action-btn mini-action-btn--danger" (click)="removeAvailabilityItem(i)">Remove</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        }
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <!-- Section 7: Appointment Slots                                 -->
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <div class="form-section">
+        <div class="section-heading">
+          <span class="section-step-badge">7</span>
+          <h2 class="section-title">[7] Appointment Slots
+            @if (branchAppointmentSlots().length > 0) {
+            <span class="multiselect-count-badge" style="margin-left:8px">{{ branchAppointmentSlots().length }} added</span>
+            }
+          </h2>
+        </div>
+
+        <div class="catalog-builder-row catalog-builder-row--5">
+          <div class="form-group">
+            <label class="form-label">DAY OF WEEK</label>
+            <select class="form-input" name="slotDay" [(ngModel)]="slotDay">
+              @for (d of daysList; track d.id) {
+              <option [ngValue]="d.id">{{ d.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">START TIME</label>
+            <select class="form-input" name="slotStartTime" [(ngModel)]="slotStartTime">
+              @for (t of timeOptions; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">END TIME</label>
+            <select class="form-input" name="slotEndTime" [(ngModel)]="slotEndTime">
+              @for (t of timeOptions; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">MAX CAPACITY</label>
+            <input type="number" class="form-input" min="1" placeholder="1" name="slotMaxCapacity"
+              [(ngModel)]="slotMaxCapacity" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ACTIVE</label>
+            <div class="toggle-control-wrap">
+              <label class="switch-toggle">
+                <input type="checkbox" name="slotIsActive" [(ngModel)]="slotIsActive" />
+                <span class="slider"></span>
+              </label>
+              <button type="button" class="btn-inline-add" (click)="saveAppointmentSlotItem()">
+                {{ editingSlotIndex !== null ? 'Update' : '+ Add' }}
+              </button>
+              @if (editingSlotIndex !== null) {
+              <button type="button" class="btn-clear" (click)="resetSlotDraft()">Cancel</button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (branchAppointmentSlots().length > 0) {
+        <div class="branch-subtable-wrap">
+          <table class="branch-subtable">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Slot Window</th>
+                <th>Capacity</th>
+                <th>Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (slot of branchAppointmentSlots(); track $index; let i = $index) {
+              <tr>
+                <td><strong>{{ getDayName(slot.dayOfWeek) }}</strong></td>
+                <td>{{ formatTime(slot.startTime) }} – {{ formatTime(slot.endTime) }}</td>
+                <td><span class="capacity-pill">{{ slot.maxCapacity }} patients</span></td>
+                <td>
+                  <span class="status-chip" [class.status-chip--active]="slot.isActive"
+                    [class.status-chip--inactive]="!slot.isActive">
+                    {{ slot.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="mini-action-btn" (click)="editAppointmentSlotItem(i)">Edit</button>
+                  <button type="button" class="mini-action-btn mini-action-btn--danger" (click)="removeAppointmentSlotItem(i)">Remove</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        }
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <!-- Section 8: Operational Settings                             -->
+      <!-- ───────────────────────────────────────────────────────────── -->
+      <div class="form-section">
+        <div class="section-heading">
+          <span class="section-step-badge">8</span>
+          <h2 class="section-title">[8] Operational Settings</h2>
         </div>
 
         <div class="form-row-3">
-          <!-- Branch Status Toggle -->
           <div class="form-group">
             <label class="form-label">BRANCH STATUS</label>
             <div class="toggle-control-wrap">
@@ -151,14 +666,12 @@
             </div>
           </div>
 
-          <!-- Default Fee -->
           <div class="form-group">
             <label class="form-label">DEFAULT CONSULTATION FEE (₹)</label>
             <input type="number" class="form-input" placeholder="e.g., 500" name="defaultConsultationFee"
               [(ngModel)]="branch.defaultConsultationFee" />
           </div>
 
-          <!-- Operating Hours -->
           <div class="form-group">
             <label class="form-label">OPERATING HOURS</label>
             <input type="text" class="form-input" placeholder="e.g., 09:00 AM - 08:00 PM" name="operatingHours"

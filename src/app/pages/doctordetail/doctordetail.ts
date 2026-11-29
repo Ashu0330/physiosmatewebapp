@@ -37,8 +37,24 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
 
   practitionerId: number = 0;
+  readonly selectedBranchId = signal<number | null>(null);
+  readonly selectedBranchIndex = signal<number | null>(null);
   readonly isClinic = signal<boolean>(false);
   readonly doctorDetail = signal<PractitionerDetailedData | null>(null);
+  readonly clinicRawDetail = signal<any | null>(null);
+  readonly clinicBannerUrl = computed<string>(() => {
+    if (!this.isClinic()) return '';
+    const c = this.clinicRawDetail();
+    return c?.bannerImageUrl || c?.bannerImage || '';
+  });
+  readonly preservedClinicBranches = signal<any[]>([]);
+  readonly clinicBranches = computed<any[]>(() => {
+    const branches = this.clinicRawDetail()?.branches;
+    if (Array.isArray(branches) && branches.length > 0) {
+      return branches;
+    }
+    return this.preservedClinicBranches();
+  });
   readonly isSaved = signal<boolean>(false);
   readonly isSavingDoctor = signal<boolean>(false);
 
@@ -99,9 +115,12 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     }
     list.push(
       { id: 'treatments', label: 'Surgeries & Treatments' },
-      { id: 'photos', label: 'Photos & Videos' },
-      { id: 'qa', label: 'Consult Q&A' }
+      { id: 'photos', label: 'Photos & Videos' }
     );
+    if (this.isClinic() && this.clinicBranches().length > 0) {
+      list.push({ id: 'branches', label: `Branches (${this.clinicBranches().length})` });
+    }
+    list.push({ id: 'qa', label: 'Consult Q&A' });
     return list;
   });
 
@@ -115,6 +134,8 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       this.router.url.includes('clinic') ||
       (this.route.snapshot.paramMap.get('id')?.startsWith('clinic') ?? false);
     this.isClinic.set(isClinicRoute);
+    const branchParam = this.route.snapshot.queryParamMap.get('branchId');
+    this.selectedBranchId.set(branchParam !== null && branchParam !== '' && !isNaN(Number(branchParam)) ? Number(branchParam) : null);
     this.initForms();
 
     this.createReviewForm();
@@ -138,10 +159,20 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       this.updateActiveSectionFromScroll();
     }
 
-    // Handle redirection with confirmed booking query params
+    // Handle branch query changes and confirmed booking redirects
     this.route.queryParams
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(params => {
+        const rawBranch = params['branchId'];
+        const nextBranchId = rawBranch !== undefined && rawBranch !== null && rawBranch !== '' && !isNaN(Number(rawBranch))
+          ? Number(rawBranch)
+          : null;
+        if (this.isClinic() && nextBranchId !== this.selectedBranchId()) {
+          this.selectedBranchId.set(nextBranchId);
+          this.GetDoctorById();
+          this.reloadAvailabilityAndRefreshSlots();
+        }
+
         if (params['bookingConfirmed'] === 'true') {
           const pending = this.bookingService.getPendingSlot();
 
@@ -331,7 +362,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   ]);
 
   // Clinic gallery images
-  readonly clinicPhotos = [
+  clinicPhotos = [
     { url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=400&q=80', caption: 'Clinic Reception' },
     { url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=400&q=80', caption: 'Physiotherapy Room' },
     { url: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=400&q=80', caption: 'Rehab Equipment' }
@@ -365,18 +396,195 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   readonly popularCities = ['Jaipur', 'Kota', 'Mumbai', 'Delhi NCR', 'Bangalore', 'Pune'];
 
 
+  getBranchId(branch: any): number {
+    return Number(branch?.branchId ?? branch?.clinicBranchId ?? branch?.id ?? 0);
+  }
+
+  getBranchImage(branch: any): string {
+    return (
+      branch?.bannerImageUrl ||
+      branch?.bannerImage ||
+      branch?.logoUrl ||
+      branch?.logo ||
+      branch?.clinicGallery?.[0]?.imageUrl ||
+      this.clinicBannerUrl() ||
+      this.doctorDetail()?.profileImage ||
+      ''
+    );
+  }
+
+  private async reloadAvailabilityAndRefreshSlots(): Promise<void> {
+    await this.loadAvailability();
+    const days = this.dayList();
+    if (days.length > 0) {
+      const idx = Math.min(Math.max(this.selectedDayIndex(), 0), days.length - 1);
+      this.onDayClick(days[idx], idx);
+    }
+  }
+
+  selectBranch(branch: any, index?: number): void {
+    if (!branch) {
+      this.selectedBranchId.set(null);
+      this.selectedBranchIndex.set(null);
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { branchId: null },
+        queryParamsHandling: 'merge',
+      });
+      this.GetDoctorById();
+      this.reloadAvailabilityAndRefreshSlots();
+      return;
+    }
+
+    const clinicId = Number(branch?.clinicId || this.practitionerId || this.clinicRawDetail()?.id || 0);
+    if (clinicId > 0) {
+      this.practitionerId = clinicId;
+    }
+    const branchId = this.getBranchId(branch);
+    this.selectedBranchId.set(branchId);
+    this.selectedBranchIndex.set(index ?? null);
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { branchId },
+      queryParamsHandling: 'merge',
+    });
+    this.GetDoctorById();
+    this.reloadAvailabilityAndRefreshSlots();
+  }
+
   /** API 1: Fetch Doctor or Clinic Profile Details */
   async GetDoctorById(): Promise<void> {
     const userId = Number(this.authService.getuserid() || 0);
-    const endpoint = this.isClinic()
-      ? `${ApiEndPoints.GetClinicById}?clinicId=${this.practitionerId}&userId=${userId}`
-      : `${ApiEndPoints.GetPractitionerById}?PractitionerId=${this.practitionerId}&UserId=${userId}`;
+    if (this.isClinic()) {
+      const clinicId = Number(this.practitionerId || this.clinicRawDetail()?.id || 0);
+      const branchId = this.selectedBranchId();
+      const branchQuery = branchId !== null ? `&branchId=${branchId}` : '';
+      const endpoint = `${ApiEndPoints.GetClinicById}?clinicId=${clinicId}&userId=${userId}${branchQuery}`;
+      const res = await this.apiService.Get<any>(endpoint);
+      const c = res?.data ?? null;
+      this.clinicRawDetail.set(c);
+      if (Array.isArray(c?.branches) && c.branches.length > 0 && (branchId === null || this.preservedClinicBranches().length === 0)) {
+        this.preservedClinicBranches.set(c.branches);
+      }
+
+      if (c) {
+        this.selectedCity.set(c.city || c.stateName || c.state || this.selectedCity());
+
+        const specNames: string[] = [];
+        const rawSpecs = Array.isArray(c.specializations) && c.specializations.length > 0
+          ? c.specializations
+          : (Array.isArray(c.specialities) ? c.specialities : []);
+        for (const s of rawSpecs) {
+          const label = typeof s === 'string' ? s : (s?.specializationName || s?.name || '');
+          if (label) specNames.push(label);
+        }
+        const specializationLabel = specNames.join(', ') || c.specialization || 'Physiotherapy Clinic';
+
+        const fullAddress = [c.address, c.city, c.stateName || c.state, c.pincode]
+          .filter((part: any) => Boolean(part && String(part).trim()))
+          .join(', ');
+
+        const metaLines: any[] = [];
+        if (fullAddress) metaLines.push({ qualificationName: fullAddress });
+        if (c.phone) metaLines.push({ qualificationName: `Phone: ${c.phone}` });
+        if (c.email) metaLines.push({ qualificationName: `Email: ${c.email}` });
+        if (c.establishedYear) metaLines.push({ qualificationName: `Est. ${c.establishedYear}` });
+        if (Array.isArray(c.languages) && c.languages.length > 0) {
+          const langs = c.languages.map((l: any) => l?.languageName || l?.name).filter(Boolean).join(', ');
+          if (langs) metaLines.push({ qualificationName: `Languages: ${langs}` });
+        }
+
+        const uniqueServices: any[] = [];
+        const seenServiceKeys = new Set<string>();
+        for (const svc of (Array.isArray(c.services) ? c.services : [])) {
+          const key = svc?.serviceId
+            ? `sid:${svc.serviceId}`
+            : (svc?.serviceName ? `name:${String(svc.serviceName).toLowerCase()}` : `row:${svc?.id}`);
+          if (!seenServiceKeys.has(key)) {
+            seenServiceKeys.add(key);
+            uniqueServices.push(svc);
+          }
+        }
+
+        const gallery: { url: string; caption: string }[] = (Array.isArray(c.clinicGallery) ? c.clinicGallery : [])
+          .filter((g: any) => Boolean(g?.imageUrl))
+          .map((g: any, idx: number) => ({
+            url: g.imageUrl,
+            caption: `${c.clinicName || 'Clinic'} Photo ${idx + 1}`
+          }));
+        if (c.bannerImageUrl && !gallery.some(p => p.url === c.bannerImageUrl)) {
+          gallery.push({
+            url: c.bannerImageUrl,
+            caption: `${c.clinicName || 'Clinic'} Banner`
+          });
+        }
+        this.clinicPhotos = gallery;
+
+        const practitioners = Array.isArray(c.practitioners) ? c.practitioners : [];
+        this.associatedDoctors.set(
+          practitioners.map((p: any) => ({
+            id: String(p.practitionerId ?? p.id ?? ''),
+            name: p.fullName || 'Doctor',
+            degree: p.qualification || p.degree || '',
+            specialist: p.specialization || 'Physiotherapist',
+            experienceYears: Number(p.experienceYears ?? 0),
+            ratingPercent: Number(p.avgRating ?? 0),
+            patientStoriesCount: Number(p.totalReviews ?? 0),
+            availableText: 'Available',
+            consultationFee: Number(p.consultationFee ?? c.consultancyFees ?? 0),
+            photo: p.profileImage || '',
+            gender: 'all',
+            prime: Boolean(p.isVerified),
+            isVerified: Boolean(p.isVerified),
+            specialties: p.specialization ? [p.specialization] : [],
+          }))
+        );
+
+        const mappedClinic: any = {
+          ...c,
+          id: c.id,
+          practitionerId: c.id,
+          clinicId: c.id,
+          fullName: c.clinicName || 'Physiotherapy Clinic',
+          profileImage: c.logoUrl || c.logo || c.bannerImageUrl || c.bannerImage || null,
+          specializationId: c.specializationId ?? 0,
+          specialization: specializationLabel,
+          experienceYears: c.establishedYear ? Math.max(0, new Date().getFullYear() - Number(c.establishedYear)) : 0,
+          savedPractitioner: Boolean(c.savedClinic),
+          about: c.description || '',
+          consultationFee: Number(c.consultancyFees ?? 0),
+          avgRating: Number(c.avgRating ?? 0),
+          totalReviews: Number(c.totalReviews ?? 0),
+          isVerified: Boolean(c.isApproved),
+          isActive: c.isActive !== false,
+          clinicName: c.clinicName || null,
+          clinicAddress: fullAddress,
+          services: uniqueServices,
+          languages: Array.isArray(c.languages) ? c.languages : [],
+          qualifications: metaLines,
+        };
+
+        this.doctorDetail.set(mappedClinic);
+        this.isSaved.set(Boolean(c.savedClinic));
+        if (this.bookingForm) {
+          this.bookingForm.patchValue({
+            practitionerId: this.practitionerId || c.id || 1,
+            doctorName: mappedClinic.fullName,
+            consultationFee: mappedClinic.consultationFee
+          });
+        }
+      } else {
+        this.doctorDetail.set(null);
+      }
+      return;
+    }
+
+    const endpoint = `${ApiEndPoints.GetPractitionerById}?PractitionerId=${this.practitionerId}&UserId=${userId}`;
     const res = await this.apiService.Get<PractitionerDetailedData>(endpoint);
     this.doctorDetail.set(res?.data ?? null);
     if (res?.data) {
-      const isSaved = this.isClinic()
-        ? Boolean((res.data as any).savedClinic)
-        : Boolean(res.data.savedPractitioner || (res.data as any).savedDoctor);
+      const isSaved = Boolean(res.data.savedPractitioner || (res.data as any).savedDoctor);
       this.isSaved.set(isSaved);
     }
     if (this.bookingForm && res?.data) {
@@ -480,19 +688,43 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     }
   }
 
-  /** API 2: Fetch Doctor Availability Slots (Weekly / By Date) */
+  /** API 2: Fetch Doctor or Clinic Availability Slots (Weekly / By Date) */
   async loadAvailability(): Promise<void> {
+    this.isLoadingAvailability.set(true);
     try {
-      const pid = this.practitionerId;
-      const res = await this.apiService.Get<any>(`${ApiEndPoints.GetAvailability}?practitionerId=${pid}`);
+      let queryParam = '';
+
+      if (this.isClinic()) {
+        const clinicId = Number(
+          this.practitionerId || this.clinicRawDetail()?.id || 0
+        );
+
+        const branchId = this.selectedBranchId();
+
+        if (branchId !== null && branchId > 0) {
+          queryParam = `clinicId=${clinicId}&branchId=${branchId}`;
+        } else {
+          queryParam = `clinicId=${clinicId}`;
+        }
+
+      } else {
+        queryParam = `practitionerId=${this.practitionerId}`;
+      }
+
+      const res = await this.apiService.Get<any>(`${ApiEndPoints.GetAvailability}?${queryParam}`);
       if (res && res.isSuccess) {
-        this.availabilitySlots.set(res.data);
+        const slotsData = Array.isArray(res.data)
+          ? res.data
+          : (Array.isArray(res.data?.slots) ? res.data.slots : []);
+        this.availabilitySlots.set(slotsData);
       } else {
         this.availabilitySlots.set([]);
       }
     } catch (e) {
       console.error('Error loading availability', e);
       this.availabilitySlots.set([]);
+    } finally {
+      this.isLoadingAvailability.set(false);
     }
   }
 
@@ -874,7 +1106,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       doctorSpecialty: doc?.specialization || this.practitioner.specializations || 'Physiotherapist',
       doctorPhoto: doc?.profileImage || this.practitioner.photoUrl,
       clinicName: doc?.clinicName || this.practitioner.clinicName,
-      clinicAddress: this.practitioner.clinicAddress,
+      clinicAddress: (doc as any)?.clinicAddress || this.practitioner.clinicAddress,
       day: dateDisplay,
       date: formattedDate,
       time: slotTime,
@@ -920,7 +1152,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         providerSpecialty: doc?.specialization || this.practitioner.specializations || 'Physiotherapist',
         providerImage: doc?.profileImage || this.practitioner.photoUrl,
         clinicName: doc?.clinicName || this.practitioner.clinicName,
-        clinicAddress: this.practitioner.clinicAddress,
+        clinicAddress: (doc as any)?.clinicAddress || this.practitioner.clinicAddress,
         consultationFee: doc?.consultationFee ?? this.practitioner.consultationFee,
         selectedTime: formVal.slotTime || this.selectedSlotTime(),
         selectedDay: (day as any).label,
@@ -964,7 +1196,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   private updateActiveSectionFromScroll(): void {
     if (typeof window === 'undefined') return;
     const sectionIds = this.isClinic()
-      ? ['info', 'availability', 'stories', 'doctors', 'treatments', 'photos', 'qa']
+      ? ['info', 'availability', 'stories', 'doctors', 'treatments', 'photos', 'branches', 'qa']
       : ['info', 'availability', 'stories', 'treatments', 'photos', 'qa'];
     const scrollPosition = window.pageYOffset + 200;
 

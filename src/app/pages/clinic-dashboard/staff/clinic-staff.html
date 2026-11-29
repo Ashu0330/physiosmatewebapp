@@ -119,7 +119,14 @@
             <!-- Header: Avatar + Name + Role Badge -->
             <div class="card-header-row">
               <div class="member-identity">
-                <div class="member-avatar">{{ getInitials(member.userName) }}</div>
+                <div class="member-avatar">
+                  @if (getAvatarUrl('staff-' + member.id, member.profileImageUrl, member.profileImage); as avatarUrl) {
+                  <img [src]="avatarUrl" [alt]="member.userName || 'Staff photo'" class="member-avatar-img"
+                    (error)="onAvatarError('staff-' + member.id)" />
+                  } @else {
+                  {{ getInitials(member.userName) }}
+                  }
+                </div>
                 <div class="member-title-wrap">
                   <h3 class="member-name" [title]="member.userName || 'Staff Member'">
                     {{ member.userName || 'Staff Member' }}
@@ -178,7 +185,14 @@
           <div class="staff-card left-practitioner-card">
             <div class="card-header-row">
               <div class="member-identity">
-                <div class="member-avatar">{{ getInitials(prac.practitionerName) }}</div>
+                <div class="member-avatar">
+                  @if (getAvatarUrl('prac-' + prac.id, prac.profileImageUrl, prac.profileImage); as avatarUrl) {
+                  <img [src]="avatarUrl" [alt]="prac.practitionerName || 'Practitioner photo'" class="member-avatar-img"
+                    (error)="onAvatarError('prac-' + prac.id)" />
+                  } @else {
+                  {{ getInitials(prac.practitionerName) }}
+                  }
+                </div>
                 <div class="member-title-wrap">
                   <h3 class="member-name" [title]="prac.practitionerName || 'Practitioner'">
                     {{ prac.practitionerName || ('Practitioner #' + prac.practitionerId) }}
