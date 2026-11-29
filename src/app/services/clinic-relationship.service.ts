@@ -9,6 +9,7 @@ import {
   ClinicBranchViewModel,
   ClinicPractitionerDto,
   ClinicUserDto,
+  ClinicUserRoles,
   RemoveClinicUserViewModel,
   SetBranchStatusViewModel,
   UserWorkspaceItemDto,
@@ -131,18 +132,42 @@ export class ClinicRelationshipService {
   }
 
   /**
+   * Builds multipart FormData matching C# [FromForm] AddClinicUserViewModel.
+   */
+  private buildClinicUserFormData(model: AddClinicUserViewModel, profileImageFile?: File | null): FormData {
+    const formData = new FormData();
+    formData.append('ClinicId', String(model.clinicId || 0));
+    if (model.clinicBranchId && model.clinicBranchId > 0) {
+      formData.append('ClinicBranchId', String(model.clinicBranchId));
+    }
+    formData.append('UserId', String(model.userId || 0));
+    if (model.practitionerId && model.practitionerId > 0) {
+      formData.append('PractitionerId', String(model.practitionerId));
+    }
+    if (model.fullName?.trim()) formData.append('FullName', model.fullName.trim());
+    if (model.email?.trim()) formData.append('Email', model.email.trim());
+    if (model.mobile?.trim()) formData.append('Mobile', model.mobile.trim());
+    formData.append('Role', model.role || ClinicUserRoles.Staff);
+    const existingUrl = (model.profileImageUrl || model.profileImage || '').trim();
+    if (existingUrl) {
+      formData.append('ProfileImageUrl', existingUrl);
+    }
+    if (profileImageFile) {
+      formData.append('ProfileImageFile', profileImageFile);
+    }
+    return formData;
+  }
+
+  /**
    * Assigns or updates a manager, staff, receptionist, or practitioner within a clinic (and optional branch).
    */
-  async addClinicUser(model: AddClinicUserViewModel | FormData): Promise<ApiResponse<number>> {
-    if (model instanceof FormData) {
-      return await this.apiService.PostForm<number>(
-        ApiEndPoints.AddClinicUser,
-        model
-      );
-    }
-    return await this.apiService.Post<number>(
+  async addClinicUser(model: AddClinicUserViewModel | FormData, profileImageFile?: File | null): Promise<ApiResponse<number>> {
+    const formData = model instanceof FormData
+      ? model
+      : this.buildClinicUserFormData(model, profileImageFile);
+    return await this.apiService.PostForm<number>(
       ApiEndPoints.AddClinicUser,
-      model
+      formData
     );
   }
 

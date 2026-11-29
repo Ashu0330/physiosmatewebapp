@@ -256,7 +256,8 @@ export class ClinicStaff implements OnInit {
         fullName: prac.practitionerName || '',
         email: prac.userEmail || '',
         mobile: prac.userPhone || '',
-        role: ClinicUserRoles.Doctor
+        role: ClinicUserRoles.Doctor,
+        profileImageUrl: prac.profileImageUrl || prac.profileImage || null
       });
       const res = await this.relationshipService.addClinicUser(payload);
       if (res.isSuccess) {

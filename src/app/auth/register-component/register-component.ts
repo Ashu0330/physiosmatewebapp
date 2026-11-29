@@ -462,6 +462,21 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     this.saveDraft();
   }
 
+  preventSpaceKey(event: KeyboardEvent): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+    }
+  }
+
+  stripSpaces(form: FormGroup, controlName: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/\s+/g, '');
+    if (cleaned !== input.value) {
+      input.value = cleaned;
+      form.get(controlName)?.setValue(cleaned);
+    }
+  }
+
   onDobChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.basicForm.get('dob')?.markAsTouched();
@@ -1036,6 +1051,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       });
       this.selectedSpecialities().forEach((id, index) => {
         formData.append(`Specialities[${index}]`, id.toString());
+        formData.append(`Specializations[${index}].SpecializationId`, id.toString());
       });
       this.selectedLanguages().forEach((id, index) => {
         formData.append(`Languages[${index}].LanguageId`, id.toString());
