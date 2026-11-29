@@ -913,7 +913,8 @@
     <label for="clinic-phone" class="form-label">Clinic Phone <span class="required-star">*</span></label>
     <div class="input-wrapper phone-wrapper">
       <span class="phone-prefix">+91</span>
-      <input id="clinic-phone" type="tel" formControlName="phone" placeholder="10-digit number" maxlength="10"
+      <input id="clinic-phone" type="tel" formControlName="phone" placeholder="10-digit number" maxlength="10"  
+        (keydown)="preventSpaceKey($event)" (input)="stripSpaces(clinicForm, 'phone', $event)"
         class="form-input" [class.is-invalid]="clinicForm.get('phone')?.invalid && clinicForm.get('phone')?.touched" />
     </div>
     @if (clinicForm.get('phone')?.invalid && clinicForm.get('phone')?.touched) {
@@ -930,6 +931,7 @@
         <polyline points="22,6 12,13 2,6"></polyline>
       </svg>
       <input id="clinic-email" type="email" formControlName="email" placeholder="clinic@example.com" class="form-input"
+        (keydown)="preventSpaceKey($event)" (input)="stripSpaces(clinicForm, 'email', $event)"
         [class.is-invalid]="clinicForm.get('email')?.invalid && clinicForm.get('email')?.touched" />
     </div>
     @if (clinicForm.get('email')?.invalid && clinicForm.get('email')?.touched) {
@@ -1002,10 +1004,30 @@
       </textarea>
 </div>
 
-<!-- Specializations (Multi-Select Dropdown) -->
-<ng-container [ngTemplateOutlet]="specializationsField"
-  [ngTemplateOutletContext]="{ required: false, invalid: false, triggerId: 'clinic-specialization-select-trigger' }">
-</ng-container>
+<!-- Specializations (chip multi-select) -->
+<div class="form-group">
+  <label class="form-label">Specializations
+    <span class="form-label-hint">(select all that apply)</span>
+    @if (selectedSpecialities().length > 0) {
+    <span class="multiselect-count-badge" style="margin-left:8px">{{ selectedSpecialities().length }} selected</span>
+    }
+  </label>
+  <div class="reg-services-chip-grid">
+    @for (spec of specializationList(); track spec.id) {
+    <button type="button" class="reg-svc-chip" [class.reg-svc-chip--selected]="isSpecializationSelected(spec.id)"
+      (click)="toggleSpecialization(spec.id)">
+      <svg class="reg-svc-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="3">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      {{ spec.name }}
+    </button>
+    }
+    @if (specializationList().length === 0) {
+    <span class="form-label-hint">Loading specializations...</span>
+    }
+  </div>
+</div>
 
 <!-- Languages (Multi-Select Dropdown) -->
 <ng-container [ngTemplateOutlet]="languagesField"

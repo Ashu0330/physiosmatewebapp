@@ -50,7 +50,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   readonly isClinic = signal<boolean>(false);
 
   // City and Search filter context
-  readonly selectedCity = signal<string>('Gumanpura, Kota');
+  readonly selectedCity = signal<string>('All Cities');
   readonly searchQuery = signal<string>('');
   readonly isCityOpen = signal<boolean>(false);
 

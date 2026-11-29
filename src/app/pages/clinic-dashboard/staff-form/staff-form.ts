@@ -261,31 +261,6 @@ export class StaffFormComponent implements OnInit, OnDestroy {
     }));
   }
 
-  private buildStaffFormData(payload: AddClinicUserViewModel): FormData {
-    const formData = new FormData();
-    formData.append('ClinicId', String(payload.clinicId));
-    if (payload.clinicBranchId && payload.clinicBranchId > 0) {
-      formData.append('ClinicBranchId', String(payload.clinicBranchId));
-    }
-    formData.append('UserId', String(payload.userId || 0));
-    if (payload.practitionerId && payload.practitionerId > 0) {
-      formData.append('PractitionerId', String(payload.practitionerId));
-    }
-    if (payload.fullName) formData.append('FullName', payload.fullName);
-    if (payload.email) formData.append('Email', payload.email);
-    if (payload.mobile) formData.append('Mobile', payload.mobile);
-    formData.append('Role', payload.role || ClinicUserRoles.Staff);
-    if (this.existingProfileImageUrl) {
-      formData.append('ProfileImageUrl', this.existingProfileImageUrl);
-    }
-
-    const imageFile = this.profileImageFile();
-    if (imageFile) {
-      formData.append('ProfileImageFile', imageFile);
-    }
-    return formData;
-  }
-
   async onSubmit(): Promise<void> {
     const current = this.staffModel();
     const payload = new AddClinicUserViewModel({
@@ -302,8 +277,7 @@ export class StaffFormComponent implements OnInit, OnDestroy {
 
     this.isSaving.set(true);
     try {
-      const formData = this.buildStaffFormData(payload);
-      const res = await this.relationshipService.addClinicUser(formData);
+      const res = await this.relationshipService.addClinicUser(payload, this.profileImageFile());
       if (!res.isSuccess) {
         this.alert.toastError(res.message || 'Failed to save staff member.');
         return;
