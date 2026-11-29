@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -26,11 +26,17 @@ interface RoleOption {
   templateUrl: './staff-form.html',
   styleUrl: './staff-form.css'
 })
-export class StaffFormComponent implements OnInit {
+export class StaffFormComponent implements OnInit, OnDestroy {
   private relationshipService = inject(ClinicRelationshipService);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  private readonly ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  private readonly MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+  private readonly profileImageInput = viewChild<ElementRef<HTMLInputElement>>('profileImageInput');
+  private objectUrlToRevoke: string | null = null;
+  private existingProfileImageUrl: string | null = null;
 
   readonly isEditMode = signal<boolean>(false);
   readonly clinicUserId = signal<number>(0);
@@ -42,13 +48,21 @@ export class StaffFormComponent implements OnInit {
   readonly branches = signal<ClinicBranchDto[]>([]);
   readonly practitioners = signal<ClinicPractitionerDto[]>([]);
   readonly staffModel = signal<AddClinicUserViewModel>(new AddClinicUserViewModel());
+  readonly profileImageFile = signal<File | null>(null);
+  readonly profileImagePreview = signal<string | null>(null);
 
   readonly roleOptions: RoleOption[] = [
     {
-      value: ClinicUserRoles.Manager,
-      label: 'Manager',
-      description: 'Can manage clinic operations, branches, staff, and schedules.'
+      value: ClinicUserRoles.HR,
+      label: 'HR',
+      description: 'HR role synced with ClinicPractitioner records.'
     },
+    {
+      value: ClinicUserRoles.Doctor,
+      label: 'Doctor',
+      description: 'Doctor / physiotherapist role synced with ClinicPractitioner records.'
+    },
+
     {
       value: ClinicUserRoles.Receptionist,
       label: 'Receptionist',
@@ -59,16 +73,7 @@ export class StaffFormComponent implements OnInit {
       label: 'Staff',
       description: 'General clinic support access scoped to assigned branches.'
     },
-    {
-      value: ClinicUserRoles.Doctor,
-      label: 'Doctor',
-      description: 'Doctor / physiotherapist role synced with ClinicPractitioner records.'
-    },
-    {
-      value: ClinicUserRoles.HR,
-      label: 'HR',
-      description: 'HR role synced with ClinicPractitioner records.'
-    }
+
   ];
 
   readonly selectedRoleDescription = computed(() => {
@@ -108,6 +113,59 @@ export class StaffFormComponent implements OnInit {
     this.updateField('clinicBranchId', parsed && parsed > 0 ? parsed : null);
   }
 
+  ngOnDestroy(): void {
+    this.revokePreviewObjectUrl();
+  }
+
+  private revokePreviewObjectUrl(): void {
+    if (this.objectUrlToRevoke) {
+      URL.revokeObjectURL(this.objectUrlToRevoke);
+      this.objectUrlToRevoke = null;
+    }
+  }
+
+  triggerProfileImageUpload(): void {
+    this.profileImageInput()?.nativeElement.click();
+  }
+
+  onProfileImageChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!this.ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      this.alert.toastError('Only JPG, PNG, or WebP images are allowed.');
+      input.value = '';
+      return;
+    }
+    if (file.size > this.MAX_IMAGE_SIZE_BYTES) {
+      this.alert.toastError('Image size must be less than 5 MB.');
+      input.value = '';
+      return;
+    }
+
+    this.revokePreviewObjectUrl();
+    const previewUrl = URL.createObjectURL(file);
+    this.objectUrlToRevoke = previewUrl;
+    this.profileImageFile.set(file);
+    this.profileImagePreview.set(previewUrl);
+    input.value = '';
+  }
+
+  removeProfileImage(): void {
+    this.revokePreviewObjectUrl();
+    this.profileImageFile.set(null);
+    this.profileImagePreview.set(null);
+    this.existingProfileImageUrl = null;
+    this.staffModel.update(prev => new AddClinicUserViewModel({
+      ...prev,
+      profileImageUrl: null,
+      profileImage: null
+    }));
+    const inputEl = this.profileImageInput()?.nativeElement;
+    if (inputEl) inputEl.value = '';
+  }
+
   onPractitionerSelect(value: string | number | null): void {
     const pracId = value ? Number(value) : null;
     if (!pracId || pracId <= 0) {
@@ -115,6 +173,7 @@ export class StaffFormComponent implements OnInit {
       return;
     }
     const matched = this.practitioners().find(p => p.practitionerId === pracId);
+    const matchedPhoto = matched?.profileImageUrl || matched?.profileImage || null;
     this.staffModel.update(prev => new AddClinicUserViewModel({
       ...prev,
       practitionerId: pracId,
@@ -122,8 +181,13 @@ export class StaffFormComponent implements OnInit {
       fullName: matched?.practitionerName || prev.fullName,
       email: matched?.userEmail || prev.email,
       mobile: matched?.userPhone || prev.mobile,
-      clinicBranchId: matched?.clinicBranchId ?? prev.clinicBranchId
+      clinicBranchId: matched?.clinicBranchId ?? prev.clinicBranchId,
+      profileImageUrl: matchedPhoto ?? prev.profileImageUrl ?? null
     }));
+    if (!this.profileImageFile() && matchedPhoto) {
+      this.existingProfileImageUrl = matchedPhoto;
+      this.profileImagePreview.set(matchedPhoto);
+    }
   }
 
   private async loadBranches(clinicId: number): Promise<void> {
@@ -133,7 +197,6 @@ export class StaffFormComponent implements OnInit {
         this.branches.set(res.data.filter(b => b.isActive));
       }
     } catch {
-      // Leave branch dropdown empty if fetch fails
     }
   }
 
@@ -178,6 +241,13 @@ export class StaffFormComponent implements OnInit {
   private populateFromDto(member: ClinicUserDto): void {
     this.clinicId.set(member.clinicId);
     this.previousBranchId.set(member.clinicBranchId ?? null);
+    this.revokePreviewObjectUrl();
+    this.profileImageFile.set(null);
+
+    const photoUrl = member.profileImageUrl || member.profileImage || null;
+    this.existingProfileImageUrl = photoUrl;
+    this.profileImagePreview.set(photoUrl);
+
     this.staffModel.set(new AddClinicUserViewModel({
       clinicId: member.clinicId,
       clinicBranchId: member.clinicBranchId ?? null,
@@ -186,8 +256,34 @@ export class StaffFormComponent implements OnInit {
       fullName: member.userName || '',
       email: member.userEmail || '',
       mobile: member.userPhone || '',
-      role: member.role || ClinicUserRoles.Staff
+      role: member.role || ClinicUserRoles.Staff,
+      profileImageUrl: photoUrl
     }));
+  }
+
+  private buildStaffFormData(payload: AddClinicUserViewModel): FormData {
+    const formData = new FormData();
+    formData.append('ClinicId', String(payload.clinicId));
+    if (payload.clinicBranchId && payload.clinicBranchId > 0) {
+      formData.append('ClinicBranchId', String(payload.clinicBranchId));
+    }
+    formData.append('UserId', String(payload.userId || 0));
+    if (payload.practitionerId && payload.practitionerId > 0) {
+      formData.append('PractitionerId', String(payload.practitionerId));
+    }
+    if (payload.fullName) formData.append('FullName', payload.fullName);
+    if (payload.email) formData.append('Email', payload.email);
+    if (payload.mobile) formData.append('Mobile', payload.mobile);
+    formData.append('Role', payload.role || ClinicUserRoles.Staff);
+    if (this.existingProfileImageUrl) {
+      formData.append('ProfileImageUrl', this.existingProfileImageUrl);
+    }
+
+    const imageFile = this.profileImageFile();
+    if (imageFile) {
+      formData.append('ProfileImageFile', imageFile);
+    }
+    return formData;
   }
 
   async onSubmit(): Promise<void> {
@@ -200,12 +296,14 @@ export class StaffFormComponent implements OnInit {
       fullName: current.fullName?.trim() || null,
       email: current.email?.trim() || null,
       mobile: current.mobile?.trim() || null,
-      role: current.role || ClinicUserRoles.Staff
+      role: current.role || ClinicUserRoles.Staff,
+      profileImageUrl: this.existingProfileImageUrl || null
     });
 
     this.isSaving.set(true);
     try {
-      const res = await this.relationshipService.addClinicUser(payload);
+      const formData = this.buildStaffFormData(payload);
+      const res = await this.relationshipService.addClinicUser(formData);
       if (!res.isSuccess) {
         this.alert.toastError(res.message || 'Failed to save staff member.');
         return;
@@ -236,6 +334,7 @@ export class StaffFormComponent implements OnInit {
       this.loadMemberDetails(this.clinicUserId());
       return;
     }
+    this.removeProfileImage();
     this.staffModel.set(new AddClinicUserViewModel({ clinicId: this.clinicId() }));
   }
 }

@@ -135,10 +135,58 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     if (!p) return [];
     return this.treatmentPlans().filter(plan => plan.patientId === p.id);
   });
-  remainingSessions = computed<number>(() => {
+
+  activePlanDetails = computed<{
+    planName: string;
+    totalSessions: number;
+    completedSessions: number;
+    remainingSessions: number;
+    userSubscriptionId: number;
+  } | null>(() => {
+    const pt = this.selectedPatient();
+    if (!pt) return null;
+
     const plan = this.patientActivePlan();
-    if (!plan) return 0;
-    return Math.max(0, plan.totalSessions - plan.completedSessions);
+    const sub = this.activeSubscriptionSummary();
+
+    if (plan) {
+      const matchesSub = !!sub && (plan.userSubscriptionId === sub.id || plan.planCode === `PLN-${sub.planId}`);
+      const total = Number(matchesSub ? sub.totalSessions : plan.totalSessions) || 0;
+      const completed = Number(matchesSub ? sub.completedSessions : plan.completedSessions) || 0;
+      const remaining = matchesSub && sub.remainingSessions !== undefined && sub.remainingSessions !== null
+        ? Math.max(0, Number(sub.remainingSessions))
+        : Math.max(0, total - completed);
+
+      return {
+        planName: (matchesSub ? sub.planName : plan.title) || plan.title || 'Treatment Plan',
+        totalSessions: total,
+        completedSessions: completed,
+        remainingSessions: remaining,
+        userSubscriptionId: Number(plan.userSubscriptionId ?? (matchesSub ? sub.id : 0)) || 0
+      };
+    }
+
+    if (sub && this.isSubscriptionActiveStatus(sub.status)) {
+      const total = Number(sub.totalSessions) || 0;
+      const completed = Number(sub.completedSessions) || 0;
+      const remaining = sub.remainingSessions !== undefined && sub.remainingSessions !== null
+        ? Math.max(0, Number(sub.remainingSessions))
+        : Math.max(0, total - completed);
+
+      return {
+        planName: sub.planName || 'Treatment Plan',
+        totalSessions: total,
+        completedSessions: completed,
+        remainingSessions: remaining,
+        userSubscriptionId: Number(sub.id) || 0
+      };
+    }
+
+    return null;
+  });
+
+  remainingSessions = computed<number>(() => {
+    return this.activePlanDetails()?.remainingSessions ?? 0;
   });
 
   balanceDue = computed<number>(() => {
@@ -298,6 +346,9 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     this.patientSearchResults.set([]);
     this.isSearchDropdownOpen.set(false);
     this.homeVisitAddress.set(this.selectedPatientItem()?.address || pt.address || '');
+    this.activeSubscriptionSummary.set(null);
+    this.expandedPlanId.set(null);
+    this.weeklyDraftSessions.set([]);
 
     let rawPatientId = this.selectedPatientItem()?.patientId;
     if (!rawPatientId && pt.id) {
@@ -582,44 +633,61 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       return;
     }
 
-    const fee = Number(this.treatmentFee()) || 0;
-    if (fee < 0) {
-      this.alertService.toastError('Treatment fee cannot be negative.');
-      return;
-    }
+    const activePlan = this.activePlanDetails();
 
-    const isAdvance = this.paymentType() === 'advance';
-    const adv = isAdvance ? (Number(this.advanceAmount()) || 0) : 0;
-
-    if (isAdvance && adv < 0) {
-      this.alertService.toastError('Advance paid cannot be negative.');
-      return;
-    }
-    if (isAdvance && adv > fee) {
-      this.alertService.toastError('Advance paid cannot exceed the treatment fee.');
-      return;
-    }
-    if (isAdvance && fee > 0 && adv <= 0) {
-      this.alertService.toastError('Enter advance amount greater than 0 or switch to Payment Due.');
-      return;
-    }
-
-    const due = Math.max(0, fee - adv);
-
-    let apiPaymentStatus: 'Paid' | 'PartiallyPaid' | 'Due' = 'Due';
-    let uiPaymentStatus: 'Paid' | 'Advance' | 'Due' = 'Due';
-    let payloadAmount = fee;
+    let fee = 0;
+    let adv = 0;
+    let due = 0;
+    let apiPaymentStatus: 'Paid' | 'PartiallyPaid' | 'Due' = 'Paid';
+    let uiPaymentStatus: 'Paid' | 'Advance' | 'Due' = 'Paid';
+    let payloadAmount = 0;
     let payloadPaymentMode: string | null = null;
+    let userSubscriptionId = 0;
 
-    if (isAdvance && adv > 0) {
-      payloadAmount = adv;
-      payloadPaymentMode = this.paymentMode();
-      if (due === 0) {
-        apiPaymentStatus = 'Paid';
-        uiPaymentStatus = 'Paid';
-      } else {
-        apiPaymentStatus = 'PartiallyPaid';
-        uiPaymentStatus = 'Advance';
+    if (activePlan) {
+      if (activePlan.remainingSessions <= 0) {
+        this.alertService.toastError('No remaining sessions left in this treatment plan.');
+        return;
+      }
+      userSubscriptionId = activePlan.userSubscriptionId;
+    } else {
+      fee = Number(this.treatmentFee()) || 0;
+      if (fee < 0) {
+        this.alertService.toastError('Treatment fee cannot be negative.');
+        return;
+      }
+
+      const isAdvance = this.paymentType() === 'advance';
+      adv = isAdvance ? (Number(this.advanceAmount()) || 0) : 0;
+
+      if (isAdvance && adv < 0) {
+        this.alertService.toastError('Advance paid cannot be negative.');
+        return;
+      }
+      if (isAdvance && adv > fee) {
+        this.alertService.toastError('Advance paid cannot exceed the treatment fee.');
+        return;
+      }
+      if (isAdvance && fee > 0 && adv <= 0) {
+        this.alertService.toastError('Enter advance amount greater than 0 or switch to Payment Due.');
+        return;
+      }
+
+      due = Math.max(0, fee - adv);
+      apiPaymentStatus = 'Due';
+      uiPaymentStatus = 'Due';
+      payloadAmount = fee;
+
+      if (isAdvance && adv > 0) {
+        payloadAmount = adv;
+        payloadPaymentMode = this.paymentMode();
+        if (due === 0) {
+          apiPaymentStatus = 'Paid';
+          uiPaymentStatus = 'Paid';
+        } else {
+          apiPaymentStatus = 'PartiallyPaid';
+          uiPaymentStatus = 'Advance';
+        }
       }
     }
 
@@ -627,7 +695,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     const payload: BookAppointmentRequest = {
       patientId: rawPatientId,
       userId: 0,
-      userSubscriptionId: 0,
+      userSubscriptionId,
       appointmentSlotId: slot.slotId,
       appointmentDate: date,
       visitType: visitMode,
@@ -667,7 +735,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           phone: pt.phone || pt.mobile || '',
           date,
           timeSlot: slotLabel,
-          treatmentName: `${visitMode} Visit`,
+          treatmentName: activePlan ? activePlan.planName : `${visitMode} Visit`,
           therapist: booked?.doctorName || this.getSelectedPractitionerName(),
           visitType: visitMode,
           fee,
@@ -675,13 +743,17 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           balanceDue: due,
           paymentStatus: uiPaymentStatus,
           paymentMode: this.paymentMode(),
+          planName: activePlan?.planName,
           status: (booked?.status as 'Scheduled' | 'Completed' | 'Cancelled') || 'Scheduled'
         };
 
         this.scheduledBookings.update(list => [booking, ...list]);
 
         this.alertService.toastSuccess(res.message || `Treatment scheduled (${booking.bookingCode})`);
-        await this.loadAvailableSlots();
+        await Promise.all([
+          this.loadAvailableSlots(),
+          ...(activePlan ? [this.loadPatientSubscription(rawPatientId, false)] : [])
+        ]);
         this.activeTab.set('list');
       } else if (res?.responseCode !== 500) {
         this.alertService.toastError(res?.message || 'Failed to schedule treatment.');
@@ -719,14 +791,23 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     }
   }
 
-  async loadPatientSubscription(patientId: number): Promise<void> {
+  private isSubscriptionActiveStatus(status?: string | null): boolean {
+    const normalized = String(status ?? 'Active').trim().toLowerCase();
+    return normalized === '' || normalized === 'active' || normalized === 'in progress' || normalized === 'inprogress' || normalized === 'current';
+  }
+
+  async loadPatientSubscription(patientId: number, clearOnEmpty = true): Promise<void> {
     try {
-      const res = await this.apiService.Get<SubscriptionSummaryDto>(
+      const res = await this.apiService.Get<SubscriptionSummaryDto | SubscriptionSummaryDto[]>(
         `${ApiEndPoints.GetSubscriptionCurrent}?userId=${patientId}`
       );
-      if (res?.isSuccess && res.data) {
-        const sub = res.data;
-        const planCode = `PLN-${sub.planId}`;
+      const rawData = res?.isSuccess ? res.data : null;
+      const sub = Array.isArray(rawData) ? rawData[0] : rawData;
+
+      if (sub && this.isSubscriptionActiveStatus(sub.status)) {
+        const planCode = `PLN-${sub.planId || sub.id || patientId}`;
+        const totalSessions = Number(sub.totalSessions ?? 0);
+        const completedSessions = Number(sub.completedSessions ?? 0);
         const plan: DoctorTreatmentPlan = {
           id: planCode,
           planCode,
@@ -734,21 +815,26 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           patientId: `PT-${patientId}`,
           patientName: this.selectedPatient()?.fullName || '',
           diagnosis: this.selectedPatient()?.primaryCondition || 'Physiotherapy Treatment',
-          totalSessions: sub.totalSessions,
-          completedSessions: sub.completedSessions,
-          frequency: `${Math.round(sub.totalSessions / 4)}x weekly`,
+          totalSessions,
+          completedSessions,
+          frequency: `${Math.round(totalSessions / 4)}x weekly`,
           durationWeeks: 4,
-          status: sub.status === 'Active' ? 'In Progress' : 'Pending Approval',
-          statusType: sub.status === 'Active' ? 'in-progress' : 'pending',
+          status: 'In Progress',
+          statusType: 'in-progress',
           startDate: sub.startDate ? sub.startDate.split('T')[0] : this.getTodayDateString(),
           targetEndDate: sub.expiryDate ? sub.expiryDate.split('T')[0] : this.getTodayDateString(),
-          progressPercent: sub.totalSessions > 0 ? Math.round((sub.completedSessions / sub.totalSessions) * 100) : 0,
+          progressPercent: totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0,
           clinicalNotes: '',
           phases: [],
           userSubscriptionId: sub.id
         };
 
-        this.activeSubscriptionSummary.set(sub);
+        this.activeSubscriptionSummary.set({
+          ...sub,
+          totalSessions,
+          completedSessions,
+          remainingSessions: Number(sub.remainingSessions ?? Math.max(0, totalSessions - completedSessions))
+        });
         this.treatmentPlans.update(list => {
           const filtered = list.filter(p => p.patientId !== `PT-${patientId}` && p.id !== planCode);
           return [plan, ...filtered];
@@ -756,8 +842,16 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
         this.expandedPlanId.set(planCode);
         this.initWeeklyDraft();
+      } else if (clearOnEmpty) {
+        this.activeSubscriptionSummary.set(null);
+        this.treatmentPlans.update(list => list.filter(p => p.patientId !== `PT-${patientId}`));
+        this.expandedPlanId.set(null);
+        this.weeklyDraftSessions.set([]);
       }
     } catch (e) {
+      if (clearOnEmpty) {
+        this.activeSubscriptionSummary.set(null);
+      }
       console.error('Error loading patient subscription', e);
     }
   }
@@ -1211,7 +1305,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           this.selectedPatient.set({ ...pt, currentPlan: title, totalSessions, sessionsCompleted: 0 });
         }
 
-        await this.loadPatientSubscription(patientId);
+        await this.loadPatientSubscription(patientId, false);
         await this.loadPatientAppointments(patientId);
         this.expandedPlanId.set(localPlan.id);
         this.initWeeklyDraft();

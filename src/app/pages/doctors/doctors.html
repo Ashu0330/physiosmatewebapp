@@ -330,10 +330,13 @@
                   Associated {{ clinic.branches.length === 1 ? 'Branch' : 'Branches' }} ({{ clinic.branches.length }}):
                 </span>
                 <div class="physios-clinic-branches-list">
-                  @for (branch of clinic.branches; track branch.id) {
-                  <span class="physios-branch-chip" [title]="branch.address || branch.city || branch.branchName">
+                  @for (branch of clinic.branches; track branch.id || $index) {
+                  <a class="physios-branch-chip"
+                    [routerLink]="['/clinic-detail', clinic.id]"
+                    [queryParams]="getBranchQueryParams(branch)"
+                    [title]="branch.address || branch.city || branch.branchName">
                     {{ branch.branchName }}@if (branch.city) { ({{ branch.city }}) }
-                  </span>
+                  </a>
                   }
                 </div>
               </div>

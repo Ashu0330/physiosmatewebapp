@@ -332,6 +332,14 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     }
   }
 
+  getBranchId(branch: ClinicBranchDto | any): number {
+    return Number(branch?.branchId ?? branch?.clinicBranchId ?? branch?.id ?? 0);
+  }
+
+  getBranchQueryParams(branch: ClinicBranchDto | any): Record<string, number> {
+    return { branchId: this.getBranchId(branch) };
+  }
+
   getClinicInitials(name?: string | null): string {
     if (!name) return 'CL';
     return name

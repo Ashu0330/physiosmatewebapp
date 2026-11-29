@@ -35,6 +35,7 @@ export class ClinicStaff implements OnInit {
   readonly isLoading = signal<boolean>(false);
   readonly removingId = signal<number | null>(null);
   readonly rejoiningId = signal<number | null>(null);
+  readonly failedAvatarKeys = signal<Set<string>>(new Set());
 
   readonly searchTerm = signal<string>('');
   readonly activeRoleFilter = signal<string>('all');
@@ -269,6 +270,20 @@ export class ClinicStaff implements OnInit {
     } finally {
       this.rejoiningId.set(null);
     }
+  }
+
+  getAvatarUrl(key: string, profileImageUrl?: string | null, profileImage?: string | null): string | null {
+    if (this.failedAvatarKeys().has(key)) return null;
+    const url = (profileImageUrl || profileImage || '').trim();
+    return url || null;
+  }
+
+  onAvatarError(key: string): void {
+    this.failedAvatarKeys.update(prev => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
   }
 
   getInitials(name?: string | null): string {
