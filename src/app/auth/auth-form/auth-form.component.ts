@@ -243,7 +243,11 @@ export class AuthFormComponent extends BaseComponent implements OnInit, OnDestro
 
     const isPractitioner =
       resolution?.roleId === 2 ||
+      resolution?.roleId === 3 ||
+
       userData?.roleId === 2 ||
+      userData?.roleId === 3 ||
+
       (resolution?.practitionerId ?? 0) > 0 ||
       (userData?.practitionerId ?? 0) > 0 ||
       options.some(w => w.workspaceType === 'Clinic' && (w.accessLevel || '').toLowerCase() === 'practitioner');

@@ -268,9 +268,7 @@
             <div class="physios-doc-avatar-wrapper">
               @if (clinic.image) {
               <img [src]="clinic.image" [alt]="clinic.name" class="physios-clinic-img" />
-              } @else {
-              <div class="physios-clinic-initials">{{ getClinicInitials(clinic.name) }}</div>
-              }
+              } 
               @if (clinic.isVerified) {
               <div class="physios-clinic-verified-badge" title="Verified Clinic">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
