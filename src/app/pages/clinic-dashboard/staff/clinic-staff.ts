@@ -186,8 +186,52 @@ export class ClinicStaff implements OnInit {
     }
   }
 
-  setRoleFilter(role: string): void {
+  async setRoleFilter(role: string): Promise<void> {
     this.activeRoleFilter.set(role);
+    if (role !== LEFT_PRACTITIONERS_FILTER) {
+      return;
+    }
+
+    const id = this.clinicId();
+    if (id <= 0) return;
+
+    this.isLoading.set(true);
+    try {
+      const res = await this.relationshipService.getClinicUsers(id, null, 'Removed');
+      if (this.activeRoleFilter() !== LEFT_PRACTITIONERS_FILTER) {
+        return;
+      }
+      if (res.isSuccess && Array.isArray(res.data)) {
+        const mapped: ClinicPractitionerDto[] = res.data.map((u: any) => ({
+          id: Number(u.id ?? 0),
+          clinicId: Number(u.clinicId ?? id),
+          clinicName: u.clinicName ?? null,
+          clinicBranchId: u.clinicBranchId ?? null,
+          branchName: u.branchName ?? null,
+          practitionerId: Number(u.practitionerId ?? 0),
+          userId: u.userId ?? null,
+          practitionerName: u.practitionerName ?? u.userName ?? null,
+          userEmail: u.userEmail ?? null,
+          userPhone: u.userPhone ?? null,
+          profileImageUrl: u.profileImageUrl ?? null,
+          profileImage: u.profileImage ?? null,
+          specialization: u.specialization ?? null,
+          experienceYears: u.experienceYears ?? null,
+          consultationFee: u.consultationFee ?? null,
+          avgRating: u.avgRating ?? null,
+          status: u.status ?? 'Removed',
+          requestedAt: u.requestedAt ?? u.createdAt ?? '',
+          approvedAt: u.approvedAt ?? null,
+          rejectedAt: u.rejectedAt ?? null,
+          leftAt: u.leftAt ?? u.updatedAt ?? null,
+        }));
+        this.leftPractitioners.set(mapped);
+      }
+    } catch {
+      // Keep existing list on error
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   onBranchFilterChange(value: string | number | null): void {

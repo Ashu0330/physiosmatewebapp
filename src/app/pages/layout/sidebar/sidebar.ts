@@ -1,8 +1,8 @@
-import { Component, input, output, computed, effect, inject, signal } from '@angular/core';
+import { Component, PLATFORM_ID, input, output, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd } from '@angular/router';
 import { filter, map } from 'rxjs/operators';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { BaseComponent } from '../../../helper/base-component';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { MenusModel } from '../../../models/mastermodel';
@@ -21,9 +21,13 @@ export class Sidebar extends BaseComponent {
   readonly menulist = signal<MenusModel[]>([]);
   readonly parentMenuId = input<number | null>(null);
 
+  private platformId = inject(PLATFORM_ID);
   private relationshipService = inject(ClinicRelationshipService);
   private previousParentMenuId: number | null = null;
   private latestMenuRequestToken = 0;
+  private latestClickToken = 0;
+  private inFlightInitWorkspaceCheck: Promise<boolean> | null = null;
+  private wasSidebarVisible = false;
 
   private currentUrl = toSignal(
     this.router.events.pipe(
@@ -203,6 +207,7 @@ export class Sidebar extends BaseComponent {
     effect(() => {
       if (!this.authService.isLoggedIn()) {
         this.previousParentMenuId = null;
+        this.wasSidebarVisible = false;
         this.menulist.set([]);
         return;
       }
@@ -225,6 +230,83 @@ export class Sidebar extends BaseComponent {
         }
       }
     });
+
+    effect(() => {
+      const isVisible = this.isSidebarActive();
+      if (isVisible && !this.wasSidebarVisible && isPlatformBrowser(this.platformId)) {
+        this.wasSidebarVisible = true;
+        void this.verifyActiveWorkspace(false);
+      } else if (!isVisible) {
+        this.wasSidebarVisible = false;
+      }
+    });
+  }
+
+  private verifyActiveWorkspace(forceFresh = true): Promise<boolean> {
+    if (!isPlatformBrowser(this.platformId) || !this.authService.isLoggedIn()) {
+      return Promise.resolve(true);
+    }
+
+    if (!forceFresh && this.inFlightInitWorkspaceCheck) {
+      return this.inFlightInitWorkspaceCheck;
+    }
+
+    const request = this.runWorkspaceCheck();
+    if (!forceFresh) {
+      this.inFlightInitWorkspaceCheck = request;
+      request.finally(() => {
+        if (this.inFlightInitWorkspaceCheck === request) {
+          this.inFlightInitWorkspaceCheck = null;
+        }
+      });
+    }
+    return request;
+  }
+
+  private async runWorkspaceCheck(): Promise<boolean> {
+    try {
+      const res = await this.relationshipService.resolveWorkspaces();
+      if (!res?.isSuccess || !res.data) {
+        return true;
+      }
+
+      const currentActive = this.authService.activeWorkspace();
+      const options = this.authService.buildProfileOptions(res.data, this.currentUser);
+
+      if (currentActive?.workspaceType === 'Clinic') {
+        const matched = options.find(opt =>
+          this.authService.isSameWorkspace(opt, currentActive)
+        );
+        if (matched) {
+          this.authService.setActiveWorkspace(matched, this.currentUser);
+          return true;
+        }
+
+        const nextWorkspace = options.find(opt => opt.isPrimary) ?? options[0] ?? null;
+        this.authService.setActiveWorkspace(nextWorkspace, this.currentUser);
+        this.alert.error(
+          'Removed by owner',
+          'Your access to this clinic or branch has been removed by the owner.'
+        );
+        const nextRoute = nextWorkspace
+          ? this.authService.getWorkspaceNavigationRoute(nextWorkspace, this.authService.getRoleId())
+          : '/';
+        await this.router.navigateByUrl(nextRoute);
+        return false;
+      }
+
+      if (currentActive) {
+        const matched = options.find(opt =>
+          this.authService.isSameWorkspace(opt, currentActive)
+        );
+        if (matched) {
+          this.authService.setActiveWorkspace(matched, this.currentUser);
+        }
+      }
+      return true;
+    } catch {
+      return true;
+    }
   }
 
   private getStoredParentId(): number | null {
@@ -258,7 +340,12 @@ export class Sidebar extends BaseComponent {
     this.menulist.set(res.isSuccess ? (res.data ?? []) : []);
   }
 
-  selectTab(itemOrTab: MenusModel | string): void {
+  async selectTab(itemOrTab: MenusModel | string): Promise<void> {
+    const clickToken = ++this.latestClickToken;
+    const canProceed = await this.verifyActiveWorkspace(true);
+    if (!canProceed || clickToken !== this.latestClickToken) {
+      return;
+    }
     if (typeof itemOrTab === 'string') {
       this.activeTab.set(itemOrTab);
       this.tabChange.emit(itemOrTab);

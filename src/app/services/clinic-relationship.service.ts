@@ -97,7 +97,7 @@ export class ClinicRelationshipService {
     }
     return await this.apiService.Post<number>(
       ApiEndPoints.SaveClinicBranch,
-      model       
+      model
     );
   }
 
@@ -122,12 +122,17 @@ export class ClinicRelationshipService {
   }
 
   /**
-   * Lists all authorized managers, receptionists, staff, and practitioners for a clinic, optionally filtered by branch.
+   * Lists all authorized managers, receptionists, staff, and practitioners for a clinic, optionally filtered by branch and status.
    */
-  async getClinicUsers(clinicId: number, branchId?: number | null): Promise<ApiResponse<ClinicUserDto[]>> {
+  async getClinicUsers(
+    clinicId: number,
+    branchId?: number | null,
+    status?: string | null
+  ): Promise<ApiResponse<ClinicUserDto[]>> {
     const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
+    const statusQuery = status ? `&status=${encodeURIComponent(status)}` : '';
     return await this.apiService.Get<ClinicUserDto[]>(
-      `${ApiEndPoints.ClinicUsers}?clinicId=${clinicId}${branchQuery}`
+      `${ApiEndPoints.ClinicUsers}?clinicId=${clinicId}${branchQuery}${statusQuery}`
     );
   }
 
