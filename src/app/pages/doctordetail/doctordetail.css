@@ -155,7 +155,7 @@
 
 .doctor-spec-title {
   font-weight: 500;
-  font-size: 1.1rem;
+  font-size: 0.8rem;
   color: #475569;
 }
 
@@ -1971,10 +1971,10 @@
   padding: 4px;
 }
 
-.saved_icon:hover {
+/* .saved_icon:hover {
   transform: scale(1.12);
   color: #10A896;
-}
+} */
 
 .saved_icon.is-saved {
   color: #10A896;
@@ -2581,7 +2581,7 @@
 .clinic-cover-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
 }
 

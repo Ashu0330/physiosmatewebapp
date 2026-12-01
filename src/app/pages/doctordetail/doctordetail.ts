@@ -108,19 +108,18 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   readonly navTabs = computed(() => {
     const list = [
       { id: 'info', label: 'Info' },
-      { id: 'stories', label: 'Stories (2)' },
+      { id: 'stories', label: 'Stories' },
     ];
     if (this.isClinic()) {
-      list.push({ id: 'doctors', label: `Associated Doctors (${this.associatedDoctors().length})` });
+      list.push({ id: 'doctors', label: `Associated Doctors` });
     }
     list.push(
-      { id: 'treatments', label: 'Surgeries & Treatments' },
+      { id: 'treatments', label: 'Services' },
       { id: 'photos', label: 'Photos & Videos' }
     );
     if (this.isClinic() && this.clinicBranches().length > 0) {
-      list.push({ id: 'branches', label: `Branches (${this.clinicBranches().length})` });
+      list.push({ id: 'branches', label: `Branches` });
     }
-    list.push({ id: 'qa', label: 'Consult Q&A' });
     return list;
   });
 
@@ -479,7 +478,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           const label = typeof s === 'string' ? s : (s?.specializationName || s?.name || '');
           if (label) specNames.push(label);
         }
-        const specializationLabel = specNames.join(', ') || c.specialization || 'Physiotherapy Clinic';
+        const specializationLabel = specNames.join(', ') || c.specialization ;
 
         const fullAddress = [c.address, c.city, c.stateName || c.state, c.pincode]
           .filter((part: any) => Boolean(part && String(part).trim()))
