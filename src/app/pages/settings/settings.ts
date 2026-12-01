@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal, computed, viewChild } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BaseComponent } from '../../helper/base-component';
@@ -7,10 +7,9 @@ import { ApiEndPoints } from '../../helper/api-endpoints';
 import {
   UserProfileModel,
   PractitionerProfileModel,
-  ClinicProfileModel,
-
 } from '../../models/usermode';
-import { ServiceItem } from '../../models/mastermodel';
+import { mastermodel, ServiceItem } from '../../models/mastermodel';
+import { ClinicGalleryItem } from '../../models/practitioner.model';
 
 
 export type SettingsTab =
@@ -45,9 +44,13 @@ export interface FaqItem {
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
-export class Settings extends BaseComponent implements OnInit {
+export class Settings extends BaseComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   form: FormGroup;
+
+  readonly clinicLogoInput = viewChild<ElementRef<HTMLInputElement>>('clinicLogoInput');
+  readonly clinicBannerInput = viewChild<ElementRef<HTMLInputElement>>('clinicBannerInput');
+  readonly clinicMediaInput = viewChild<ElementRef<HTMLInputElement>>('clinicMediaInput');
 
   // ── Signals ───────────────────────────────────────────────────────────────
   readonly activeTab = signal<SettingsTab>('profile');
@@ -56,13 +59,59 @@ export class Settings extends BaseComponent implements OnInit {
   readonly isSavingPersonal = signal(false);
   readonly isSavingProfessional = signal(false);
 
-  // ── Photo Upload State ────────────────────────────────────────────────────
+  // ── Photo Upload State (Personal Profile) ────────────────────────────────
   readonly photoPreview = signal<string | null>(null);
   photoFile: File | null = null;
 
-  // ── Services Multi-Select (role 2 & 3) ───────────────────────────────────
+  // ── Clinic Media Upload State (role 3) ───────────────────────────────────
+  readonly CLINIC_MEDIA_MAX = 10;
+  private readonly MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+  private readonly MAX_BANNER_SIZE_BYTES = 10 * 1024 * 1024;
+  private readonly ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  readonly clinicLogoPreview = signal<string | null>(null);
+  readonly clinicLogoFile = signal<File | null>(null);
+  private existingClinicLogoUrl: string | null = null;
+
+  readonly clinicBannerPreview = signal<string | null>(null);
+  readonly clinicBannerFile = signal<File | null>(null);
+  private existingClinicBannerUrl: string | null = null;
+
+  readonly existingClinicGallery = signal<ClinicGalleryItem[]>([]);
+  readonly clinicMediaFiles = signal<File[]>([]);
+  readonly clinicMediaPreviews = signal<{ url: string; name: string }[]>([]);
+  readonly totalClinicGalleryCount = computed(
+    () => this.existingClinicGallery().length + this.clinicMediaFiles().length
+  );
+
+  // ── Services / Specializations / Languages / Location (role 2 & 3) ───────
   readonly serviceList = signal<ServiceItem[]>([]);
   readonly selectedServiceIds = signal(new Set<number>());
+
+  readonly specializationList = signal<mastermodel[]>([]);
+  readonly selectedSpecialities = signal<number[]>([]);
+  private specializationMap = new Map<number, string>();
+
+  readonly languageList = signal<mastermodel[]>([]);
+  readonly selectedLanguages = signal<number[]>([]);
+  readonly isLanguageDropdownOpen = signal<boolean>(false);
+  readonly languageSearch = signal<string>('');
+  private languageMap = new Map<number, string>();
+
+  readonly stateList = signal<any[]>([]);
+  readonly cityList = signal<any[]>([]);
+  private fallbackClinicStateName = '';
+  private fallbackClinicCityName = '';
+
+  private clinicServiceRowIdMap = new Map<number, number>();
+  private clinicSpecRowIdMap = new Map<number, number>();
+  private clinicLangRowIdMap = new Map<number, number>();
+
+  readonly filteredLanguages = computed(() => {
+    const term = this.languageSearch().toLowerCase().trim();
+    const list = this.languageList();
+    return term ? list.filter(item => (item.name || '').toLowerCase().includes(term)) : list;
+  });
 
   toggleService(id: number): void {
     this.selectedServiceIds.update(set => {
@@ -78,6 +127,57 @@ export class Settings extends BaseComponent implements OnInit {
 
   isServiceSelected(id: number): boolean {
     return this.selectedServiceIds().has(id);
+  }
+
+  toggleSpecialization(id: number): void {
+    this.selectedSpecialities.update(ids =>
+      ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+    );
+  }
+
+  isSpecializationSelected(id: number): boolean {
+    return this.selectedSpecialities().includes(id);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.custom-multiselect')) {
+      this.isLanguageDropdownOpen.set(false);
+    }
+  }
+
+  toggleLanguageDropdown(event: MouseEvent): void {
+    event.stopPropagation();
+    this.isLanguageDropdownOpen.update(v => !v);
+  }
+
+  closeLanguageDropdown(): void {
+    this.isLanguageDropdownOpen.set(false);
+  }
+
+  toggleLanguage(id: number): void {
+    this.selectedLanguages.update(list =>
+      list.includes(id) ? list.filter(x => x !== id) : [...list, id]
+    );
+  }
+
+  isLanguageSelected(id: number): boolean {
+    return this.selectedLanguages().includes(id);
+  }
+
+  removeLanguage(id: number, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.selectedLanguages.update(list => list.filter(x => x !== id));
+  }
+
+  clearLanguages(event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.selectedLanguages.set([]);
+  }
+
+  getLanguageName(id: number): string {
+    return this.languageMap.get(id) ?? '';
   }
 
   /** Current user's role id: 1=Patient, 2=Practitioner, 3=Clinic */
@@ -228,9 +328,8 @@ export class Settings extends BaseComponent implements OnInit {
   ngOnInit(): void {
     this.CreateForm();
     this.GetProfile();
-    this.LoadServices();
 
-    // Seed photo preview from cached user session
+    // Seed personal photo preview from cached user session
     const user = this.currentUser;
     if (user?.profilePictureUrl) {
       this.photoPreview.set(user.profilePictureUrl);
@@ -253,6 +352,10 @@ export class Settings extends BaseComponent implements OnInit {
         this.activeTab.set(tab);
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.revokeClinicObjectUrls();
   }
 
   // ── Tab Navigation ───────────────────────────────────────────────────────
@@ -307,6 +410,168 @@ export class Settings extends BaseComponent implements OnInit {
     this.photoPreview.set(null);
     this.photoFile = null;
     this.alert.toastInfo('Photo removed.');
+  }
+
+  // ── Clinic Media & Location Helpers (role 3) ─────────────────────────────
+  preventSpaceKey(event: KeyboardEvent): void {
+    if (event.key === ' ') {
+      event.preventDefault();
+    }
+  }
+
+  stripSpaces(controlName: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/\s+/g, '');
+    if (cleaned !== input.value) {
+      input.value = cleaned;
+      this.form.get(controlName)?.setValue(cleaned);
+    }
+  }
+
+  async onClinicStateChange(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const stateId = Number(select.value || 0);
+    this.fallbackClinicStateName = '';
+    this.fallbackClinicCityName = '';
+    this.cityList.set([]);
+    this.form.patchValue({ clinicCity: null });
+    if (stateId > 0) {
+      await this.loadCitiesForState(stateId);
+    }
+  }
+
+  async loadCitiesForState(stateId: number, cityIdToSet?: number | null): Promise<void> {
+    const res = await this.apiService.Get<any[]>(`${ApiEndPoints.GetAllCity}?stateId=${stateId}`);
+    this.cityList.set(res.isSuccess ? (res.data ?? []) : []);
+    if (cityIdToSet != null) {
+      this.form.patchValue({ clinicCity: cityIdToSet });
+    }
+  }
+
+  private validateImageFile(file: File, maxSizeBytes: number = this.MAX_IMAGE_SIZE_BYTES): boolean {
+    if (!this.ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      this.alert.toastWarning('Only JPG, PNG, or WebP images are allowed.');
+      return false;
+    }
+    if (file.size > maxSizeBytes) {
+      const mb = (maxSizeBytes / (1024 * 1024)).toFixed(0);
+      this.alert.toastWarning(`Image size must be less than ${mb}MB.`);
+      return false;
+    }
+    return true;
+  }
+
+  private safeRevoke(url: string | null | undefined): void {
+    if (url && url.startsWith('blob:')) {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private revokeClinicObjectUrls(): void {
+    this.safeRevoke(this.clinicLogoPreview());
+    this.safeRevoke(this.clinicBannerPreview());
+    this.clinicMediaPreviews().forEach(p => this.safeRevoke(p.url));
+  }
+
+  triggerClinicLogoUpload(): void {
+    this.clinicLogoInput()?.nativeElement.click();
+  }
+
+  onClinicLogoChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !this.validateImageFile(file)) return;
+
+    this.safeRevoke(this.clinicLogoPreview());
+    this.clinicLogoFile.set(file);
+    this.clinicLogoPreview.set(URL.createObjectURL(file));
+    input.value = '';
+  }
+
+  removeClinicLogo(): void {
+    this.safeRevoke(this.clinicLogoPreview());
+    this.clinicLogoFile.set(null);
+    this.clinicLogoPreview.set(null);
+    this.existingClinicLogoUrl = null;
+    this.alert.toastInfo('Clinic logo removed. Click Save Clinic Details to apply.');
+  }
+
+  triggerClinicBannerUpload(): void {
+    this.clinicBannerInput()?.nativeElement.click();
+  }
+
+  onClinicBannerChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !this.validateImageFile(file, this.MAX_BANNER_SIZE_BYTES)) return;
+
+    this.safeRevoke(this.clinicBannerPreview());
+    this.clinicBannerFile.set(file);
+    this.clinicBannerPreview.set(URL.createObjectURL(file));
+    input.value = '';
+  }
+
+  removeClinicBanner(): void {
+    this.safeRevoke(this.clinicBannerPreview());
+    this.clinicBannerFile.set(null);
+    this.clinicBannerPreview.set(null);
+    this.existingClinicBannerUrl = null;
+    this.alert.toastInfo('Clinic banner removed. Click Save Clinic Details to apply.');
+  }
+
+  triggerClinicMediaUpload(): void {
+    this.clinicMediaInput()?.nativeElement.click();
+  }
+
+  onClinicMediaChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const incoming = Array.from(input.files || []);
+    if (!incoming.length) return;
+
+    const remaining = this.CLINIC_MEDIA_MAX - this.totalClinicGalleryCount();
+    const validFiles: File[] = [];
+
+    for (const file of incoming) {
+      if (validFiles.length >= remaining) {
+        this.alert.toastWarning(
+          `You can have at most ${this.CLINIC_MEDIA_MAX} clinic photos. Remaining slots: ${Math.max(0, remaining)}.`
+        );
+        break;
+      }
+      if (this.validateImageFile(file)) {
+        validFiles.push(file);
+      }
+    }
+
+    const currentFiles = [...this.clinicMediaFiles()];
+    const currentPreviews = [...this.clinicMediaPreviews()];
+    validFiles.forEach(file => {
+      currentFiles.push(file);
+      currentPreviews.push({ url: URL.createObjectURL(file), name: file.name });
+    });
+    this.clinicMediaFiles.set(currentFiles);
+    this.clinicMediaPreviews.set(currentPreviews);
+    input.value = '';
+  }
+
+  removeExistingClinicGallery(galleryId: number): void {
+    this.existingClinicGallery.update(list => list.filter(g => g.id !== galleryId));
+  }
+
+  removeClinicMedia(index: number): void {
+    const previews = [...this.clinicMediaPreviews()];
+    const files = [...this.clinicMediaFiles()];
+    this.safeRevoke(previews[index]?.url);
+    files.splice(index, 1);
+    previews.splice(index, 1);
+    this.clinicMediaFiles.set(files);
+    this.clinicMediaPreviews.set(previews);
+  }
+
+  clearAllClinicMedia(): void {
+    this.clinicMediaPreviews().forEach(p => this.safeRevoke(p.url));
+    this.clinicMediaFiles.set([]);
+    this.clinicMediaPreviews.set([]);
   }
 
   // ── Save Personal Info (all roles) ──────────────────────────────────────
@@ -367,34 +632,134 @@ export class Settings extends BaseComponent implements OnInit {
           this.alert.toastError(res.message || 'Failed to update professional details.');
         }
       } else if (this.roleId === 3) {
+        const v = this.form.value;
+        const clinicName = String(v.clinicName || '').trim();
+        if (clinicName.length < 2) {
+          this.alert.toastWarning('Please enter a valid clinic name (at least 2 characters).');
+          return;
+        }
+
+        const estYearRaw = v.establishedYear;
+        const hasEstYear = estYearRaw !== null && estYearRaw !== undefined && String(estYearRaw).trim() !== '';
+        const estYear = Number(estYearRaw);
+        const currentYear = new Date().getFullYear();
+        if (hasEstYear && (isNaN(estYear) || estYear < 1900 || estYear > currentYear)) {
+          this.alert.toastWarning(`Established year must be between 1900 and ${currentYear}.`);
+          return;
+        }
+
+        const feesRaw = v.consultancyFees;
+        const hasFees = feesRaw !== null && feesRaw !== undefined && String(feesRaw).trim() !== '';
+        const fees = Number(feesRaw);
+        if (hasFees && (isNaN(fees) || fees < 0)) {
+          this.alert.toastWarning('Consultancy fee cannot be negative.');
+          return;
+        }
+
+        const pincode = String(v.pincode || '').trim();
+        if (pincode && !/^[0-9]{6}$/.test(pincode)) {
+          this.alert.toastWarning('Pincode must be a 6-digit number.');
+          return;
+        }
+
         const clinicId =
-          this.form.get('clinicId')?.value ||
-          this.form.get('id')?.value ||
-          this.authService.getCurrentProfessionalId() ||
-          0;
+          Number(
+            v.clinicId ||
+            v.id ||
+            this.authService.activeWorkspace()?.clinicId ||
+            this.authService.getClinicId() ||
+            this.authService.getCurrentProfessionalId() ||
+            0
+          ) || 0;
+
+        const selectedStateName =
+          this.stateList().find((s: any) => Number(s.id) === Number(v.clinicState))?.name ||
+          this.fallbackClinicStateName ||
+          '';
+        const selectedCityName =
+          this.cityList().find((c: any) => Number(c.id) === Number(v.clinicCity))?.name ||
+          this.fallbackClinicCityName ||
+          '';
 
         const formData = new FormData();
-        formData.append('Id', clinicId ? clinicId.toString() : '0');
-        formData.append('ClinicName', this.form.get('clinicName')?.value || '');
-        formData.append('Description', this.form.get('about')?.value || '');
-        formData.append('Phone', this.form.get('phone')?.value || '');
-        formData.append('Email', this.form.get('email')?.value || '');
-        formData.append('Address', this.form.get('address')?.value || '');
-        formData.append('City', this.form.get('city')?.value || '');
-        formData.append('StateName', this.form.get('state')?.value || '');
+        formData.append('Id', clinicId.toString());
+        formData.append('ClinicName', clinicName);
+        formData.append('Description', String(v.clinicDescription || '').trim());
+        formData.append('Phone', String(v.phone || '').trim());
+        formData.append('Email', String(v.clinicEmail || '').trim());
+        formData.append('Address', String(v.address || '').trim());
+        formData.append('City', selectedCityName);
+        formData.append('State', selectedStateName);
+        formData.append('StateName', selectedStateName);
+        formData.append('Pincode', pincode);
+        if (hasEstYear) {
+          formData.append('EstablishedYear', String(estYear));
+        }
+        if (hasFees) {
+          formData.append('ConsultancyFees', String(fees));
+        }
 
         const ownerUserId = this.authService.getuserid();
         if (ownerUserId) {
           formData.append('OwnerUserId', ownerUserId.toString());
         }
 
-        if (this.photoFile) {
-          formData.append('LogoFile', this.photoFile);
+        if (this.selectedSpecialities()[0]) {
+          formData.append('SpecializationId', this.selectedSpecialities()[0].toString());
         }
 
-        // Services mapping: Services[0].ServiceId
+        const logoFile = this.clinicLogoFile();
+        if (logoFile) {
+          formData.append('LogoFile', logoFile);
+        } else if (this.clinicLogoPreview() && this.existingClinicLogoUrl) {
+          formData.append('LogoUrl', this.existingClinicLogoUrl);
+        }
+
+        const bannerFile = this.clinicBannerFile();
+        if (bannerFile) {
+          formData.append('BannerImageFile', bannerFile);
+        } else if (this.clinicBannerPreview() && this.existingClinicBannerUrl) {
+          formData.append('BannerImageUrl', this.existingClinicBannerUrl);
+        }
+
+        let galleryIndex = 0;
+        this.existingClinicGallery().forEach((item) => {
+          formData.append(`ClinicGallery[${galleryIndex}].Id`, String(item.id || 0));
+          if (clinicId > 0) {
+            formData.append(`ClinicGallery[${galleryIndex}].ClinicId`, String(clinicId));
+          }
+          if (item.imageUrl) {
+            formData.append(`ClinicGallery[${galleryIndex}].ImageUrl`, item.imageUrl);
+          }
+          galleryIndex++;
+        });
+        this.clinicMediaFiles().forEach((f) => {
+          formData.append('clinicMedia', f);
+          formData.append(`ClinicGallery[${galleryIndex}].Id`, '0');
+          if (clinicId > 0) {
+            formData.append(`ClinicGallery[${galleryIndex}].ClinicId`, String(clinicId));
+          }
+          formData.append(`ClinicGallery[${galleryIndex}].File`, f);
+          galleryIndex++;
+        });
+
         [...this.selectedServiceIds()].forEach((serviceId, index) => {
+          const existingId = this.clinicServiceRowIdMap.get(serviceId) ?? 0;
+          formData.append(`Services[${index}].Id`, String(existingId));
           formData.append(`Services[${index}].ServiceId`, serviceId.toString());
+        });
+
+        this.selectedSpecialities().forEach((specId, index) => {
+          const existingId = this.clinicSpecRowIdMap.get(specId) ?? 0;
+          formData.append(`Specialities[${index}]`, specId.toString());
+          formData.append(`Specializations[${index}].Id`, String(existingId));
+          formData.append(`Specializations[${index}].SpecializationId`, specId.toString());
+        });
+
+        this.selectedLanguages().forEach((langId, index) => {
+          const existingId = this.clinicLangRowIdMap.get(langId) ?? 0;
+          formData.append(`Languages[${index}].Id`, String(existingId));
+          formData.append(`Languages[${index}].LanguageId`, langId.toString());
         });
 
         const res = await this.apiService.PostForm<any>(ApiEndPoints.UpdateClinic, formData);
@@ -407,8 +772,13 @@ export class Settings extends BaseComponent implements OnInit {
               id: returnedClinicId
             });
           }
-          this.photoFile = null;
-          this.doctorName.set(this.form.get('clinicName')?.value || this.doctorName());
+          this.revokeClinicObjectUrls();
+          this.clinicLogoFile.set(null);
+          this.clinicBannerFile.set(null);
+          this.clinicMediaFiles.set([]);
+          this.clinicMediaPreviews.set([]);
+          this.doctorName.set(clinicName || this.doctorName());
+          await this.GetClinicProfile();
           this.alert.toastSuccess('Clinic details updated successfully!');
         } else {
           this.alert.toastError(res.message || 'Failed to update clinic details.');
@@ -618,6 +988,13 @@ export class Settings extends BaseComponent implements OnInit {
       bannerImageUrl: [''],
       address: [''],
       phone: [''],
+      clinicEmail: [''],
+      establishedYear: [null],
+      consultancyFees: [null],
+      pincode: [''],
+      clinicState: [null],
+      clinicCity: [null],
+      clinicDescription: [''],
     });
   }
 
@@ -626,15 +1003,23 @@ export class Settings extends BaseComponent implements OnInit {
   async GetProfile(): Promise<void> {
     const roleId = this.authService.getRoleId();
 
-    // Step 1: Always load personal info (shared across all roles)
-    await this.GetPatientProfile();
-
-    // Step 2: Layer professional data on top for practitioner / clinic
     if (roleId === 2) {
+      await Promise.all([this.GetPatientProfile(), this.LoadServices()]);
       await this.GetPractitionerProfile();
-    } else if (roleId === 3) {
-      await this.GetClinicProfile();
+      return;
     }
+
+    if (roleId === 3) {
+      await Promise.all([
+        this.GetPatientProfile(),
+        this.LoadServices(),
+        this.LoadClinicMasterData(),
+      ]);
+      await this.GetClinicProfile();
+      return;
+    }
+
+    await this.GetPatientProfile();
   }
 
   // ── Role-Based Profile Loaders ────────────────────────────────────────────
@@ -677,10 +1062,14 @@ export class Settings extends BaseComponent implements OnInit {
     if (res.data.profileImage) this.photoPreview.set(res.data.profileImage);
   }
 
-  /** Loads clinic professional data via GetClinicById SP — called AFTER GetPatientProfile for role 3 */
+  /** Loads clinic professional data via GetClinicById SP — called AFTER GetPatientProfile & master data for role 3 */
   async GetClinicProfile(): Promise<void> {
-    debugger
-    const clinicId = this.authService.getCurrentProfessionalId();
+    const clinicId = Number(
+      this.authService.activeWorkspace()?.clinicId ||
+      this.authService.getClinicId() ||
+      this.authService.getCurrentProfessionalId() ||
+      0
+    );
     const userId = this.authService.getuserid() ?? 0;
     if (!clinicId) return;
 
@@ -691,26 +1080,152 @@ export class Settings extends BaseComponent implements OnInit {
 
     const d = res.data;
     this.form.patchValue({
-      clinicId: d.id,
-      id: d.id,
-      clinicName: d.clinicName,
-      logoUrl: d.logoUrl,
-      bannerImageUrl: d.bannerImageUrl,
-      about: d.description,                              // ClinicViewModel.Description
-      address: d.address,
-      city: d.city ?? this.form.get('city')?.value,
-      state: d.stateName ?? this.form.get('state')?.value,  // ClinicViewModel.StateName
-      phone: d.phone,
-      email: d.email ?? this.form.get('email')?.value,
-      isVerified: d.isApproved,                          // ClinicViewModel.IsApproved
-      isActive: d.isActive,
+      clinicId: d.id ?? clinicId,
+      id: d.id ?? clinicId,
+      clinicName: d.clinicName ?? '',
+      logoUrl: d.logoUrl ?? d.logo ?? '',
+      bannerImageUrl: d.bannerImageUrl ?? d.bannerImage ?? '',
+      clinicDescription: d.description ?? '',
+      establishedYear: d.establishedYear ?? null,
+      consultancyFees: d.consultancyFees ?? null,
+      address: d.address ?? '',
+      pincode: d.pincode ?? '',
+      phone: d.phone ?? '',
+      clinicEmail: d.email ?? '',
+      isVerified: Boolean(d.isApproved),
+      isActive: d.isActive !== false,
     });
-    // Pre-select already saved services
-    this.selectedServiceIds.set(new Set(
-      (d.services ?? []).map((s: any) => s.serviceId).filter((id: any) => id != null)
-    ));
+
+    // Reset transient uploads & prefill clinic branding + gallery media
+    this.revokeClinicObjectUrls();
+    this.clinicLogoFile.set(null);
+    this.clinicBannerFile.set(null);
+    this.clinicMediaFiles.set([]);
+    this.clinicMediaPreviews.set([]);
+
+    const logoUrl = String(d.logoUrl ?? d.logo ?? '').trim() || null;
+    this.existingClinicLogoUrl = logoUrl;
+    this.clinicLogoPreview.set(logoUrl);
+
+    const bannerUrl = String(d.bannerImageUrl ?? d.bannerImage ?? '').trim() || null;
+    this.existingClinicBannerUrl = bannerUrl;
+    this.clinicBannerPreview.set(bannerUrl);
+
+    const gallery: ClinicGalleryItem[] = (Array.isArray(d.clinicGallery) ? d.clinicGallery : [])
+      .filter((g: any) => Boolean(g?.imageUrl))
+      .map((g: any) => ({
+        id: Number(g.id ?? 0),
+        clinicId: Number(g.clinicId ?? d.id ?? clinicId),
+        imageUrl: String(g.imageUrl),
+      }));
+    this.existingClinicGallery.set(gallery);
+
+    // Pre-select saved services (and track row IDs)
+    this.clinicServiceRowIdMap.clear();
+    const svcIds = new Set<number>();
+    for (const s of (Array.isArray(d.services) ? d.services : [])) {
+      const sid = Number(s?.serviceId ?? 0);
+      if (sid > 0) {
+        svcIds.add(sid);
+        const rowId = Number(s?.id ?? 0);
+        if (rowId > 0) {
+          this.clinicServiceRowIdMap.set(sid, rowId);
+        }
+      }
+    }
+    this.selectedServiceIds.set(svcIds);
+
+    // Pre-select saved specializations
+    this.clinicSpecRowIdMap.clear();
+    const rawSpecs = Array.isArray(d.specializations) && d.specializations.length > 0
+      ? d.specializations
+      : Array.isArray(d.specialities) && d.specialities.length > 0
+        ? d.specialities
+        : (d.specializationId ? [d.specializationId] : []);
+    const specIds: number[] = [];
+    for (const s of rawSpecs) {
+      let specId = 0;
+      let rowId = 0;
+      if (typeof s === 'number') {
+        specId = s;
+      } else if (s && typeof s === 'object') {
+        specId = Number(s.specializationId ?? 0);
+        rowId = Number(s.id ?? 0);
+        if (specId <= 0 && Number(s.id ?? 0) > 0 && s.name) {
+          specId = Number(s.id);
+          rowId = 0;
+        } else if (specId <= 0 && (s.specializationName || s.name)) {
+          const label = String(s.specializationName || s.name).trim().toLowerCase();
+          specId = this.specializationList().find(x => (x.name || '').trim().toLowerCase() === label)?.id ?? 0;
+        }
+      } else if (typeof s === 'string') {
+        const label = s.trim().toLowerCase();
+        specId = this.specializationList().find(x => (x.name || '').trim().toLowerCase() === label)?.id ?? 0;
+      }
+      if (specId > 0 && !specIds.includes(specId)) {
+        specIds.push(specId);
+        if (rowId > 0) {
+          this.clinicSpecRowIdMap.set(specId, rowId);
+        }
+      }
+    }
+    this.selectedSpecialities.set(specIds);
+
+    // Pre-select saved languages
+    this.clinicLangRowIdMap.clear();
+    const langIds: number[] = [];
+    for (const l of (Array.isArray(d.languages) ? d.languages : [])) {
+      let langId = 0;
+      let rowId = 0;
+      if (typeof l === 'number') {
+        langId = l;
+      } else if (l && typeof l === 'object') {
+        langId = Number(l.languageId ?? 0);
+        rowId = Number(l.id ?? 0);
+        if (langId <= 0 && (l.languageName || l.name)) {
+          const label = String(l.languageName || l.name).trim().toLowerCase();
+          langId = this.languageList().find(x => (x.name || '').trim().toLowerCase() === label)?.id ?? 0;
+        }
+      } else if (typeof l === 'string') {
+        const label = l.trim().toLowerCase();
+        langId = this.languageList().find(x => (x.name || '').trim().toLowerCase() === label)?.id ?? 0;
+      }
+      if (langId > 0 && !langIds.includes(langId)) {
+        langIds.push(langId);
+        if (rowId > 0) {
+          this.clinicLangRowIdMap.set(langId, rowId);
+        }
+      }
+    }
+    this.selectedLanguages.set(langIds);
+
+    // Match State & City dropdowns
+    const savedStateName = String(d.stateName ?? d.state ?? '').trim();
+    const savedCityName = String(d.city ?? '').trim();
+    this.fallbackClinicStateName = savedStateName;
+    this.fallbackClinicCityName = savedCityName;
+    this.cityList.set([]);
+    this.form.patchValue({ clinicState: null, clinicCity: null });
+
+    if (savedStateName) {
+      const matchedState = this.stateList().find(
+        (s: any) => String(s.name || '').trim().toLowerCase() === savedStateName.toLowerCase()
+      );
+      if (matchedState) {
+        this.form.patchValue({ clinicState: matchedState.id });
+        await this.loadCitiesForState(Number(matchedState.id));
+        if (savedCityName) {
+          const matchedCity = this.cityList().find(
+            (c: any) => String(c.name || '').trim().toLowerCase() === savedCityName.toLowerCase()
+          );
+          if (matchedCity) {
+            this.form.patchValue({ clinicCity: matchedCity.id });
+          }
+        }
+      }
+    }
+
     this.doctorName.set(d.clinicName ?? this.doctorName());
-    if (d.logoUrl) this.photoPreview.set(d.logoUrl);
   }
 
   /** Fetches the master list of all available services */
@@ -720,6 +1235,28 @@ export class Settings extends BaseComponent implements OnInit {
     const res = await this.apiService.Get<ServiceItem[]>(ApiEndPoints.GetAllServices);
     if (res.isSuccess && res.data) {
       this.serviceList.set(res.data);
+    }
+  }
+
+  /** Fetches specializations, languages, and states for Clinic edit (role 3) */
+  async LoadClinicMasterData(): Promise<void> {
+    if (this.authService.getRoleId() !== 3) return;
+    const [specRes, langRes, stateRes] = await Promise.all([
+      this.apiService.Get<mastermodel[]>(ApiEndPoints.GetAllSpecialization),
+      this.apiService.Get<mastermodel[]>(ApiEndPoints.GetAllLanguage),
+      this.apiService.Get<any[]>(ApiEndPoints.GetAllState),
+    ]);
+
+    const specs = specRes.isSuccess ? (specRes.data ?? []) : [];
+    this.specializationList.set(specs);
+    this.specializationMap = new Map(specs.map(x => [x.id, x.name ?? '']));
+
+    const langs = langRes.isSuccess ? (langRes.data ?? []) : [];
+    this.languageList.set(langs);
+    this.languageMap = new Map(langs.map(x => [x.id, x.name ?? '']));
+
+    if (stateRes.isSuccess && stateRes.data) {
+      this.stateList.set(stateRes.data);
     }
   }
 }

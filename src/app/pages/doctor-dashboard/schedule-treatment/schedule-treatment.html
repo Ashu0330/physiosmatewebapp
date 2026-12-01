@@ -11,6 +11,22 @@
         </div>
 
         <!-- Mode Filter Pills -->
+        <div class="topbar-actions-wrap">
+          @if (canChooseBranch) {
+          <div class="branch-scope-control">
+            <label class="branch-scope-label" for="schedule-branch-select">Branch:</label>
+            <select id="schedule-branch-select" class="branch-scope-select"
+              [ngModel]="selectedBranchId()" (ngModelChange)="onBranchChange($event)">
+              @if (hasMainClinicOption) {
+              <option [ngValue]="null">Main Clinic</option>
+              }
+              @for (b of clinicBranches(); track b.id) {
+              <option [ngValue]="b.id">{{ b.branchName }}</option>
+              }
+            </select>
+          </div>
+          }
+
         <div class="filter-pills">
           <button type="button" class="filter-pill" [class.active]="activeTab() === 'daily'"
             (click)="activeTab.set('daily')">
@@ -28,6 +44,7 @@
             (click)="activeTab.set('list')">
             Scheduled List ({{ scheduledBookings().length }})
           </button>
+        </div>
         </div>
       </div>
 

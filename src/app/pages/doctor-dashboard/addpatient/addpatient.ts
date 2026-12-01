@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject, output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, effect, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -9,6 +9,7 @@ import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SharedModule } from '../../../shared/shared-module';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicBranchDto } from '../../../models/clinic.model';
 
 // ─── Slot Models ──────────────────────────────────────────────────────────────
 interface ConsultancySlot {
@@ -56,6 +57,8 @@ export class Addpatient implements OnInit {
   isSavingPatient = false;
   practitioners: { id: number; name: string }[] = [];
   isLoadingPractitioners = false;
+  clinicBranches = signal<ClinicBranchDto[]>([]);
+  selectedBranchId = signal<number | null>(null);
   private resolvedClinicId = 0;
 
   // ─── Dynamic slot state (replaces static list) ────────────────────────────
@@ -75,6 +78,26 @@ export class Addpatient implements OnInit {
   photoPreview: string | null = null;
   registeredPatient = signal<DoctorPatient | null>(null);
 
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.auth.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.resolvedClinicId = 0;
+    this.consultancySlots.set([]);
+    this.treatmentSlots.set([]);
+    this.form?.patchValue(
+      { assignedPractitionerId: null, slotTime: '', startTime: '', endTime: '', appointmentSlotId: null },
+      { emitEvent: false }
+    );
+    void this.initBranchAndPractitioners();
+    this.cdr.markForCheck();
+  });
+
   constructor() {
     this.createform();
   }
@@ -88,7 +111,7 @@ export class Addpatient implements OnInit {
         this.form.patchValue({ assignedPractitionerId: currentPid }, { emitEvent: false });
       }
     }
-    this.loadPractitioners();
+    void this.initBranchAndPractitioners();
   }
 
   get canAssignPractitioner(): boolean {
@@ -96,10 +119,14 @@ export class Addpatient implements OnInit {
   }
 
   get currentClinicId(): number {
+    const ws = this.auth.activeWorkspace();
+    if (ws && ws.workspaceType !== 'Clinic') {
+      return 0;
+    }
     const id = Number(
-      this.resolvedClinicId ||
+      ws?.clinicId ||
       this.auth.getClinicId() ||
-      this.auth.getActiveWorkspace()?.clinicId ||
+      this.resolvedClinicId ||
       this.auth.getCurrentUser()?.clinicId ||
       this.auth.getCurrentUser()?.ClinicId ||
       0
@@ -107,12 +134,119 @@ export class Addpatient implements OnInit {
     return id > 0 ? id : 0;
   }
 
+  get isClinicWorkspace(): boolean {
+    return this.auth.activeWorkspace()?.workspaceType === 'Clinic';
+  }
+
+  get canChooseBranch(): boolean {
+    return this.isClinicWorkspace && this.auth.canSelectClinicBranch() && this.clinicBranches().length > 0;
+  }
+
+  get hasMainClinicOption(): boolean {
+    return this.auth.hasMainClinicAccess();
+  }
+
+  get activeLocationLabel(): string {
+    const ws = this.auth.activeWorkspace();
+    if (!ws || ws.workspaceType !== 'Clinic') {
+      return '';
+    }
+    const branchId = this.currentBranchId;
+    if (
+      this.auth.isReceptionistWorkspace() &&
+      !this.auth.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      return 'No Branch Assigned';
+    }
+    if (branchId != null && branchId > 0) {
+      const match = this.clinicBranches().find(b => b.id === branchId);
+      return match?.branchName?.trim() || ws.branchName?.trim() || `Branch #${branchId}`;
+    }
+    return 'Main Clinic';
+  }
+
   get useClinicSlots(): boolean {
     return (this.auth.isReceptionistWorkspace() || this.canAssignPractitioner) && this.currentClinicId > 0;
   }
 
   get currentBranchId(): number | null {
+    if (this.isClinicWorkspace && this.auth.canSelectClinicBranch()) {
+      const chosen = this.selectedBranchId();
+      if (chosen && chosen > 0) {
+        return chosen;
+      }
+      if (this.hasMainClinicOption) {
+        return null;
+      }
+      const firstBranch = this.clinicBranches()[0]?.id;
+      if (firstBranch && firstBranch > 0) {
+        return firstBranch;
+      }
+    }
     return this.auth.getActiveClinicBranchId(this.route.snapshot.queryParamMap.get('branchId'));
+  }
+
+  private syncBranchSelectionFromWorkspace(): void {
+    const initial = this.auth.getActiveClinicBranchId(this.route.snapshot.queryParamMap.get('branchId'));
+    this.selectedBranchId.set(initial && initial > 0 ? initial : null);
+  }
+
+  async loadClinicBranches(): Promise<void> {
+    if (!this.isClinicWorkspace || !this.auth.canSelectClinicBranch()) {
+      this.clinicBranches.set([]);
+      return;
+    }
+    let cid = this.currentClinicId;
+    if (cid <= 0) {
+      cid = await this.relationshipService.resolveCurrentClinicId();
+      if (cid > 0) {
+        this.resolvedClinicId = cid;
+      }
+    }
+    if (cid <= 0) {
+      this.clinicBranches.set([]);
+      return;
+    }
+    try {
+      const res = await this.relationshipService.getClinicBranches(cid);
+      if (res?.isSuccess && Array.isArray(res.data)) {
+        const hasMainAccess = this.hasMainClinicOption;
+        const assignedIds = this.auth.getAssignedBranchIdsForActiveClinic();
+        const activeBranches = res.data.filter(
+          b => b.isActive && (hasMainAccess || assignedIds.includes(b.id))
+        );
+        this.clinicBranches.set(activeBranches);
+        const cur = this.selectedBranchId();
+        if (!hasMainAccess && (!cur || !activeBranches.some(b => b.id === cur)) && activeBranches.length > 0) {
+          this.selectedBranchId.set(activeBranches[0].id);
+        }
+      } else {
+        this.clinicBranches.set([]);
+      }
+    } catch {
+      this.clinicBranches.set([]);
+    }
+  }
+
+  private async initBranchAndPractitioners(): Promise<void> {
+    this.syncBranchSelectionFromWorkspace();
+    await this.loadClinicBranches();
+    await this.loadPractitioners();
+    this.cdr.markForCheck();
+  }
+
+  onBranchChange(branchId: number | null): void {
+    const normalized = branchId && Number(branchId) > 0 ? Number(branchId) : null;
+    this.selectedBranchId.set(normalized);
+    this.consultancySlots.set([]);
+    this.treatmentSlots.set([]);
+    this.form?.patchValue(
+      { assignedPractitionerId: null, slotTime: '', startTime: '', endTime: '', appointmentSlotId: null },
+      { emitEvent: false }
+    );
+    void this.loadPractitioners();
+    this.cdr.markForCheck();
   }
 
   get currentPractitionerId(): number {
@@ -224,7 +358,20 @@ export class Addpatient implements OnInit {
   }
 
   async loadPractitioners(): Promise<void> {
-    debugger;
+    const branchId = this.currentBranchId;
+    if (
+      this.auth.isReceptionistWorkspace() &&
+      !this.auth.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.practitioners = [];
+      this.consultancySlots.set([]);
+      this.treatmentSlots.set([]);
+      this.isLoadingPractitioners = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
     const currentPid = this.currentPractitionerId;
     if (!this.canAssignPractitioner) {
       this.practitioners = currentPid > 0
@@ -245,7 +392,6 @@ export class Addpatient implements OnInit {
       if (clinicId > 0) {
         this.resolvedClinicId = clinicId;
       }
-      const branchId = this.currentBranchId;
       if (clinicId > 0) {
         const res = await this.relationshipService.getClinicPractitioners(clinicId, 'Active', branchId);
         if (res?.isSuccess && Array.isArray(res.data)) {
@@ -282,6 +428,17 @@ export class Addpatient implements OnInit {
     }
 
     const date = this.form.get('consultationDate')?.value;
+    const branchId = this.currentBranchId;
+
+    if (
+      this.auth.isReceptionistWorkspace() &&
+      !this.auth.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.consultancySlots.set([]);
+      this.treatmentSlots.set([]);
+      return;
+    }
 
     if (this.auth.isReceptionistWorkspace() || this.canAssignPractitioner) {
       let clinicId = this.currentClinicId;
@@ -293,10 +450,10 @@ export class Addpatient implements OnInit {
       }
       if (clinicId > 0) {
         if (visitType === 'Consultancy') {
-          await this.loadConsultancySlots(0, date, clinicId);
+          await this.loadConsultancySlots(0, date, clinicId, branchId);
         } else if (visitType === 'Treatment') {
           if (date) {
-            await this.loadTreatmentSlots(0, date, clinicId);
+            await this.loadTreatmentSlots(0, date, clinicId, branchId);
           } else {
             this.treatmentSlots.set([]);
           }
@@ -327,12 +484,18 @@ export class Addpatient implements OnInit {
     }
   }
 
-  async loadConsultancySlots(practitionerId: number, date?: string, clinicId?: number): Promise<void> {
+  async loadConsultancySlots(
+    practitionerId: number,
+    date?: string,
+    clinicId?: number,
+    branchId?: number | null
+  ): Promise<void> {
     this.isLoadingSlots = true;
     this.cdr.markForCheck();
     try {
+      const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
       const query = clinicId && clinicId > 0
-        ? `ClinicId=${clinicId}`
+        ? `ClinicId=${clinicId}${branchQuery}`
         : `practitionerId=${practitionerId}`;
       const res = await this.apiService.Get<any>(
         `${ApiEndPoints.GetAvailability}?${query}`
@@ -391,12 +554,18 @@ export class Addpatient implements OnInit {
     }
   }
 
-  async loadTreatmentSlots(practitionerId: number, date: string, clinicId?: number): Promise<void> {
+  async loadTreatmentSlots(
+    practitionerId: number,
+    date: string,
+    clinicId?: number,
+    branchId?: number | null
+  ): Promise<void> {
     this.isLoadingSlots = true;
     this.cdr.markForCheck();
     try {
+      const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
       const query = clinicId && clinicId > 0
-        ? `clinicId=${clinicId}&date=${encodeURIComponent(date)}`
+        ? `clinicId=${clinicId}${branchQuery}&date=${encodeURIComponent(date)}`
         : `practitionerId=${practitionerId}&date=${encodeURIComponent(date)}`;
       const res = await this.apiService.Get<any>(
         `${ApiEndPoints.GetAvailableAppointmentSlots}?${query}`
@@ -527,13 +696,22 @@ export class Addpatient implements OnInit {
       return;
     }
 
+    const branchId = this.currentBranchId;
+    if (
+      this.auth.isReceptionistWorkspace() &&
+      !this.auth.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.alert.error('No active branch is assigned to your Receptionist profile.');
+      return;
+    }
+
     this.isSavingPatient = true;
 
     try {
       const visitTypeValue = formVal.visitType ?? (
         formVal.visitFor === 'Consultation' ? 'Consultancy' : formVal.visitFor
       );
-      const branchId = this.currentBranchId;
       const params = new URLSearchParams({
         FullName: formVal.fullName.trim(),
         Mobile: formVal.mobile.trim(),
@@ -620,19 +798,19 @@ export class Addpatient implements OnInit {
   resetForm(): void {
     this.createform();
     this.setupFormSubscriptions();
+    this.syncBranchSelectionFromWorkspace();
     if (!this.canAssignPractitioner) {
       const currentPid = this.currentPractitionerId;
       if (currentPid > 0) {
         this.form.patchValue({ assignedPractitionerId: currentPid }, { emitEvent: false });
       }
-    } else if (this.practitioners.length > 0) {
-      this.form.patchValue({ assignedPractitionerId: this.practitioners[0].id }, { emitEvent: false });
     }
     this.photoPreview = null;
     this.selectedSlot = undefined;
     this.consultancySlots.set([]);
     this.treatmentSlots.set([]);
     this.registeredPatient.set(null);
+    void this.loadPractitioners();
   }
 
   onCancel(): void {
@@ -657,8 +835,15 @@ export class Addpatient implements OnInit {
       return;
     }
     const mobile = val.trim();
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      return;
+    }
     try {
-      const request = { search: mobile };
+      const request = this.auth.buildWorkspaceFilterPayload(
+        { search: mobile },
+        { routeBranchId, explicitBranchId: this.currentBranchId }
+      );
 
       const response = await this.apiService.Post<any>(
         ApiEndPoints.GetMyPatients,

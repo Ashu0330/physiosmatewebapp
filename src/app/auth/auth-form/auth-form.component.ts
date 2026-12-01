@@ -346,10 +346,10 @@ export class AuthFormComponent extends BaseComponent implements OnInit, OnDestro
     if (ws.workspaceType === 'Patient') {
       return 'Personal health records, bookings & therapy plans';
     }
-    const parts = [
-      ws.branchName ? `${ws.branchName}${ws.branchCode ? ` (${ws.branchCode})` : ''}` : 'All Branches',
-      ws.city,
-    ].filter(Boolean);
+    const branchLabel = ws.branchId && Number(ws.branchId) > 0
+      ? `${ws.branchName?.trim() || `Branch #${ws.branchId}`}${ws.branchCode ? ` (${ws.branchCode})` : ''}`
+      : (ws.branchName?.trim() || 'Main Clinic');
+    const parts = [branchLabel, ws.city].filter(Boolean);
     return parts.join(' • ');
   }
 

@@ -835,6 +835,14 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       const formData = this.buildBranchFormData();
       const res = await this.relationshipService.saveClinicBranch(formData);
       if (res.isSuccess) {
+        try {
+          const wsRes = await this.relationshipService.resolveWorkspaces();
+          if (wsRes.isSuccess && wsRes.data) {
+            this.authService.buildProfileOptions(wsRes.data, this.authService.getCurrentUser());
+          }
+        } catch {
+          // Non-blocking workspace cache refresh
+        }
         this.alert.toastSuccess(
           this.isEditMode ? 'Branch updated successfully!' : 'Branch created successfully!'
         );

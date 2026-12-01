@@ -339,6 +339,11 @@ export interface PatientConsultancyBooking {
 export interface FinalizeConsultancyRequest {
   consultancyBookingId?: number;
   patientId?: number;
+  clinicId?: number | null;
+  branchId?: number | null;
+  clinicBranchId?: number | null;
+  practitionerId?: number | null;
+  assignedPractitionerId?: number | null;
   chiefComplaint: string;
   clinicalFindings: string;
   provisionalDiagnosis: string;
@@ -423,6 +428,11 @@ export interface AppointmentBookedResponse {
 
 export interface CompleteAppointmentRequest {
   appointmentId: number;
+  clinicId?: number | null;
+  branchId?: number | null;
+  clinicBranchId?: number | null;
+  practitionerId?: number | null;
+  assignedPractitionerId?: number | null;
   clinicalNotes?: string | null;
   addOn?: { addOnId: number; addOnService: string }[] | null;
 }

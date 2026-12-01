@@ -267,6 +267,13 @@ export class Authservice {
   }
 
   getClinicId(): number | null {
+    const ws = this.activeWorkspace();
+    if (ws) {
+      if (ws.workspaceType !== 'Clinic') {
+        return null;
+      }
+      return ws.clinicId ? Number(ws.clinicId) : null;
+    }
     const user = this.getCurrentUser();
     return user ? (user.clinicId ?? user.ClinicId ?? null) : null;
   }
@@ -296,8 +303,11 @@ export class Authservice {
 
   getBranchId(): number | null {
     const ws = this.activeWorkspace();
-    if (ws?.branchId !== undefined) {
-      return ws.branchId ?? null;
+    if (ws) {
+      if (ws.workspaceType !== 'Clinic') {
+        return null;
+      }
+      return ws.branchId && Number(ws.branchId) > 0 ? Number(ws.branchId) : null;
     }
     const user = this.getCurrentUser();
     return user ? (user.branchId ?? user.clinicBranchId ?? null) : null;
@@ -314,13 +324,24 @@ export class Authservice {
     }
     const queryId = Number(routeBranchId || 0);
     if (queryId > 0) {
+      if (this.isReceptionistWorkspace() && !this.hasClinicWideReceptionistAccess()) {
+        const assigned = this.getAssignedBranchIdsForActiveClinic();
+        return assigned.includes(queryId) ? queryId : (assigned[0] ?? null);
+      }
       return queryId;
+    }
+    if (ws?.workspaceType === 'Clinic') {
+      return ws.branchId && Number(ws.branchId) > 0 ? Number(ws.branchId) : null;
     }
     const direct = Number(this.getBranchId() || 0);
     if (direct > 0) {
+      if (this.isReceptionistWorkspace() && !this.hasClinicWideReceptionistAccess()) {
+        const assigned = this.getAssignedBranchIdsForActiveClinic();
+        return assigned.includes(direct) ? direct : (assigned[0] ?? null);
+      }
       return direct;
     }
-    if (this.isReceptionistWorkspace()) {
+    if (this.isReceptionistWorkspace() && !this.hasClinicWideReceptionistAccess()) {
       const assigned = this.getAssignedBranchIdsForActiveClinic();
       if (assigned.length > 0 && assigned[0] > 0) {
         return assigned[0];
@@ -338,23 +359,79 @@ export class Authservice {
   }
 
   buildProfileOptions(resolution: { roleId?: number | null; practitionerId?: number | null; isProfileCompleted?: boolean; isSoloPracticeEnabled?: boolean; workspaces?: UserWorkspaceItemDto[] }, userData: any): UserWorkspaceItemDto[] {
-    const options: UserWorkspaceItemDto[] = [...(resolution?.workspaces ?? [])];
+    const rawOptions: UserWorkspaceItemDto[] = [...(resolution?.workspaces ?? [])];
+    const options: UserWorkspaceItemDto[] = [];
+    const seen = new Set<string>();
+
+    for (const item of rawOptions) {
+      const branchKey = item.branchId && Number(item.branchId) > 0 ? Number(item.branchId) : 0;
+      const key = `${item.workspaceType}|${(item.accessLevel || '').toLowerCase()}|${Number(item.clinicId || 0)}|${branchKey}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        options.push(
+          item.workspaceType === 'Clinic' && branchKey === 0 && !item.branchName?.trim()
+            ? { ...item, branchName: 'Main Clinic' }
+            : item
+        );
+      }
+    }
+
+    // Ensure Clinic Owners with branches always also have a Main Clinic (branchId = null) workspace option
+    const ownerClinics = new Map<number, UserWorkspaceItemDto>();
+    for (const opt of options) {
+      if (
+        opt.workspaceType === 'Clinic' &&
+        (opt.accessLevel || '').toLowerCase() === 'owner' &&
+        Number(opt.clinicId || 0) > 0 &&
+        !ownerClinics.has(Number(opt.clinicId))
+      ) {
+        ownerClinics.set(Number(opt.clinicId), opt);
+      }
+    }
+    for (const [clinicId, ownerOpt] of ownerClinics.entries()) {
+      const hasMainClinic = options.some(o =>
+        o.workspaceType === 'Clinic' &&
+        (o.accessLevel || '').toLowerCase() === 'owner' &&
+        Number(o.clinicId || 0) === clinicId &&
+        (!o.branchId || Number(o.branchId) <= 0)
+      );
+      if (!hasMainClinic) {
+        const hasAnyPrimary = options.some(o =>
+          o.workspaceType === 'Clinic' && Number(o.clinicId || 0) === clinicId && o.isPrimary
+        );
+        options.unshift({
+          workspaceType: 'Clinic',
+          accessLevel: ownerOpt.accessLevel || 'Owner',
+          clinicId: ownerOpt.clinicId,
+          clinicName: ownerOpt.clinicName,
+          branchId: null,
+          branchName: 'Main Clinic',
+          branchCode: null,
+          city: null,
+          isPrimary: !hasAnyPrimary,
+        });
+      }
+    }
+
     if (
       (resolution?.roleId === 1 || userData?.roleId === 1) &&
       options.length > 0 &&
       (userData?.isProfileCompleted || (userData?.patientId ?? 0) > 0)
     ) {
-      options.unshift({
-        workspaceType: 'Patient',
-        accessLevel: 'Patient',
-        clinicId: null,
-        clinicName: null,
-        branchId: null,
-        branchName: null,
-        branchCode: null,
-        city: null,
-        isPrimary: false,
-      });
+      const hasPatient = options.some(w => w.workspaceType === 'Patient');
+      if (!hasPatient) {
+        options.unshift({
+          workspaceType: 'Patient',
+          accessLevel: 'Patient',
+          clinicId: null,
+          clinicName: null,
+          branchId: null,
+          branchName: null,
+          branchCode: null,
+          city: null,
+          isPrimary: false,
+        });
+      }
     }
     this.syncResolutionState(resolution, userData);
     this.setAvailableWorkspaces(options, resolution?.practitionerId);
@@ -445,6 +522,13 @@ export class Authservice {
       user.branchName = null;
       user.workspaceType = 'Patient';
       user.workspaceAccessLevel = 'Patient';
+    } else {
+      user.clinicId = 0;
+      user.branchId = null;
+      user.clinicName = null;
+      user.branchName = null;
+      user.workspaceType = null;
+      user.workspaceAccessLevel = null;
     }
     localStorage.setItem('user', JSON.stringify(user));
   }
@@ -463,8 +547,10 @@ export class Authservice {
     if (!ws) return '';
     if (ws.workspaceType === 'Solo') return 'Solo Practitioner';
     if (ws.workspaceType === 'Patient') return 'Patient Account';
-    const branch = ws.branchName ? ` · ${ws.branchName}` : '';
-    return `${ws.clinicName || 'Clinic'}${branch} (${ws.accessLevel})`;
+    const branchLabel = ws.branchId && Number(ws.branchId) > 0
+      ? (ws.branchName?.trim() || `Branch #${ws.branchId}`)
+      : (ws.branchName?.trim() || 'Main Clinic');
+    return `${ws.clinicName || 'Clinic'} · ${branchLabel} (${ws.accessLevel})`;
   }
 
   isClinicPractitionerWorkspace(): boolean {
@@ -519,6 +605,159 @@ export class Authservice {
     }
 
     return Array.from(ids);
+  }
+
+  hasClinicWideReceptionistAccess(): boolean {
+    const active = this.activeWorkspace();
+    const targetClinicId = Number(active?.clinicId ?? this.getClinicId() ?? 0);
+    const available = this.availableWorkspaces();
+    if (available.length > 0) {
+      return available.some(ws =>
+        ws.workspaceType === 'Clinic' &&
+        (ws.accessLevel || '').toLowerCase() === 'receptionist' &&
+        (targetClinicId <= 0 || Number(ws.clinicId || 0) === targetClinicId) &&
+        (!ws.branchId || Number(ws.branchId) <= 0)
+      );
+    }
+    return Boolean(
+      active &&
+      active.workspaceType === 'Clinic' &&
+      (active.accessLevel || '').toLowerCase() === 'receptionist' &&
+      (!active.branchId || Number(active.branchId) <= 0)
+    );
+  }
+
+  getWorkspaceKey(ws: UserWorkspaceItemDto | null = this.activeWorkspace()): string {
+    return ws
+      ? `${ws.workspaceType}|${ws.clinicId ?? ''}|${ws.branchId ?? ''}|${ws.accessLevel ?? ''}`
+      : 'none';
+  }
+
+  getActiveClinicId(): number | null {
+    const ws = this.activeWorkspace();
+    if (ws) {
+      if (ws.workspaceType !== 'Clinic') {
+        return null;
+      }
+      const cid = Number(ws.clinicId || 0);
+      return cid > 0 ? cid : null;
+    }
+    const user = this.getCurrentUser();
+    if (user?.workspaceType && user.workspaceType !== 'Clinic') {
+      return null;
+    }
+    const fallbackCid = Number(this.getClinicId() || 0);
+    return fallbackCid > 0 && (this.canAssignPractitioner() || this.isReceptionistWorkspace() || user?.workspaceType === 'Clinic')
+      ? fallbackCid
+      : null;
+  }
+
+  getEffectivePractitionerId(): number | null {
+    const direct = Number(this.getPractitionerId() || 0);
+    if (direct > 0) {
+      return direct;
+    }
+    if (this.getRoleId() === 2) {
+      const profId = Number(this.getCurrentProfessionalId() || 0);
+      return profId > 0 ? profId : null;
+    }
+    return null;
+  }
+
+  hasUnauthorizedBranchlessReceptionistScope(routeBranchId?: unknown): boolean {
+    return (
+      this.isReceptionistWorkspace() &&
+      !this.hasClinicWideReceptionistAccess() &&
+      !this.getActiveClinicBranchId(routeBranchId)
+    );
+  }
+
+  hasMainClinicAccess(): boolean {
+    if (!this.getActiveClinicId()) {
+      return false;
+    }
+    if (this.isClinicPractitionerWorkspace()) {
+      return false;
+    }
+    if (this.isReceptionistWorkspace()) {
+      return this.hasClinicWideReceptionistAccess();
+    }
+    return true;
+  }
+
+  canSelectClinicBranch(): boolean {
+    if (!this.getActiveClinicId()) {
+      return false;
+    }
+    const ws = this.activeWorkspace();
+    const level = (ws?.accessLevel || this.getCurrentUser()?.workspaceAccessLevel || '').toLowerCase();
+    if (level === 'practitioner') {
+      return false;
+    }
+    if (level === 'owner') {
+      return true;
+    }
+    if (level === 'receptionist') {
+      return this.hasClinicWideReceptionistAccess() || this.getAssignedBranchIdsForActiveClinic().length > 1;
+    }
+    if (level === 'manager' || level === 'clinicmanager' || level === 'clinicadmin' || level === 'admin') {
+      return !ws?.branchId || Number(ws.branchId) <= 0;
+    }
+    return this.getRoleId() === 3 && !this.isClinicPractitionerWorkspace();
+  }
+
+  buildWorkspaceFilterPayload<T extends Record<string, any>>(
+    extra: T = {} as T,
+    options?: { routeBranchId?: unknown; explicitBranchId?: number | null }
+  ): T & {
+    clinicId: number | null;
+    branchId: number | null;
+    clinicBranchId: number | null;
+    assignedPractitionerId?: number;
+    practitionerId?: number;
+  } {
+    const clinicId = this.getActiveClinicId();
+    if (clinicId && clinicId > 0) {
+      let branchId: number | null;
+      if (options && 'explicitBranchId' in options) {
+        const exp = options.explicitBranchId && Number(options.explicitBranchId) > 0
+          ? Number(options.explicitBranchId)
+          : null;
+        if (this.isReceptionistWorkspace() && !this.hasClinicWideReceptionistAccess()) {
+          const assigned = this.getAssignedBranchIdsForActiveClinic();
+          branchId = exp && assigned.includes(exp) ? exp : (assigned[0] ?? null);
+        } else {
+          branchId = exp;
+        }
+      } else {
+        const resolved = this.getActiveClinicBranchId(options?.routeBranchId);
+        branchId = resolved && resolved > 0 ? resolved : null;
+      }
+
+      const isPractitionerScoped = this.isClinicPractitionerWorkspace() || !this.canAssignPractitioner();
+      const practitionerId = isPractitionerScoped ? Number(this.getEffectivePractitionerId() || 0) : 0;
+
+      return {
+        ...extra,
+        clinicId,
+        branchId,
+        clinicBranchId: branchId,
+        ...(practitionerId > 0
+          ? { assignedPractitionerId: practitionerId, practitionerId }
+          : {}),
+      };
+    }
+
+    const soloPractitionerId = Number(this.getEffectivePractitionerId() || 0);
+    return {
+      ...extra,
+      clinicId: null,
+      branchId: null,
+      clinicBranchId: null,
+      ...(soloPractitionerId > 0
+        ? { practitionerId: soloPractitionerId, assignedPractitionerId: soloPractitionerId }
+        : {}),
+    };
   }
 
   /**

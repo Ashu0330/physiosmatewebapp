@@ -135,8 +135,8 @@
 
             <div class="photo-meta">
               @if (roleId === 3) {
-              <h5 class="photo-title">Clinic Logo / Banner</h5>
-              <p class="photo-hint">Upload your clinic's logo or banner image. Supports JPG, PNG, WEBP (Max 5MB).</p>
+              <h5 class="photo-title">Owner Profile Picture</h5>
+              <p class="photo-hint">Upload your personal account photo. Supports JPG, PNG, WEBP (Max 5MB).</p>
               } @else {
               <h5 class="photo-title">Profile Picture</h5>
               <p class="photo-hint">Upload a professional photo. Supports JPG, PNG, WEBP (Max 5MB).</p>
@@ -372,36 +372,207 @@
           <!-- ROLE 3: CLINIC                                                    -->
           <!-- ══════════════════════════════════════════════════════════════════ -->
           @if (roleId === 3) {
+          <div class="form-divider"></div>
+
+          <!-- Section 1: Clinic Media & Branding -->
           <div class="form-section">
             <div class="sec-title-row">
               <span class="sec-badge">1</span>
               <div>
-                <h4 class="sec-heading">Clinic Identity &amp; Branding</h4>
-                <span class="sec-sub">Your clinic's public name and description</span>
+                <h4 class="sec-heading">Clinic Media &amp; Branding</h4>
+                <span class="sec-sub">Clinic logo, banner image, and photo gallery shown on your public clinic profile</span>
               </div>
             </div>
-            <div class="form-row-1">
+
+            <div class="form-row-2">
+              <!-- Clinic Logo Upload -->
               <div class="form-group">
-                <label class="form-label" for="clinic-name">CLINIC NAME <span class="req">*</span></label>
+                <label class="form-label">CLINIC LOGO</label>
+                <div class="clinic-logo-upload-row">
+                  <div class="clinic-logo-avatar-wrap" (click)="triggerClinicLogoUpload()">
+                    @if (clinicLogoPreview()) {
+                    <img [src]="clinicLogoPreview()" alt="Clinic logo preview" class="clinic-logo-avatar-img" />
+                    } @else {
+                    <div class="clinic-logo-placeholder">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M3 21h18" />
+                        <path d="M5 21V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14" />
+                        <path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4" />
+                        <rect x="9" y="9" width="2" height="2" rx="0.5" />
+                        <rect x="13" y="9" width="2" height="2" rx="0.5" />
+                      </svg>
+                    </div>
+                    }
+                    <div class="clinic-logo-overlay">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="photo-meta">
+                    <div class="photo-btn-group">
+                      <button type="button" class="btn-upload-photo" (click)="triggerClinicLogoUpload()">
+                        {{ clinicLogoPreview() ? 'Change Logo' : 'Upload Logo' }}
+                      </button>
+                      @if (clinicLogoPreview()) {
+                      <button type="button" class="btn-remove-photo" (click)="removeClinicLogo()">Remove</button>
+                      }
+                    </div>
+                    <span class="field-hint">Square image — JPG, PNG, WEBP (Max 5MB)</span>
+                  </div>
+                  <input #clinicLogoInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file-input"
+                    (change)="onClinicLogoChange($event)" />
+                </div>
+              </div>
+
+              <!-- Clinic Banner Upload -->
+              <div class="form-group">
+                <div class="clinic-media-label-row">
+                  <label class="form-label">CLINIC BANNER IMAGE</label>
+                  @if (clinicBannerPreview()) {
+                  <button type="button" class="clinic-media-clear-btn" (click)="removeClinicBanner()">Remove banner</button>
+                  }
+                </div>
+                <div class="clinic-banner-upload-area" (click)="triggerClinicBannerUpload()">
+                  @if (clinicBannerPreview()) {
+                  <img [src]="clinicBannerPreview()" alt="Clinic banner preview" class="clinic-banner-preview-img" />
+                  <div class="clinic-banner-change-overlay">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                    <span>Change Banner</span>
+                  </div>
+                  } @else {
+                  <div class="clinic-banner-empty-state">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                    <span class="clinic-banner-empty-text">Click to upload clinic banner</span>
+                    <span class="clinic-banner-empty-hint">Recommended: 1200 × 400 px — JPG, PNG, WEBP (Max 10MB)</span>
+                  </div>
+                  }
+                </div>
+                <input #clinicBannerInput type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file-input"
+                  (change)="onClinicBannerChange($event)" />
+              </div>
+            </div>
+
+            <!-- Clinic Photos / Gallery -->
+            <div class="form-group">
+              <div class="clinic-media-label-row">
+                <label class="form-label">CLINIC PHOTOS / GALLERY (UP TO {{ CLINIC_MEDIA_MAX }} IMAGES)</label>
+                @if (totalClinicGalleryCount() > 0) {
+                <span class="services-count-badge">{{ totalClinicGalleryCount() }} / {{ CLINIC_MEDIA_MAX }}</span>
+                }
+              </div>
+
+              @if (totalClinicGalleryCount() < CLINIC_MEDIA_MAX) {
+              <div class="clinic-media-upload-trigger" (click)="triggerClinicMediaUpload()">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+                <span class="clinic-media-trigger-text">Add clinic photos</span>
+                <span class="clinic-media-trigger-hint">JPG, PNG, WEBP — {{ CLINIC_MEDIA_MAX - totalClinicGalleryCount() }} slots remaining</span>
+              </div>
+              }
+
+              @if (existingClinicGallery().length > 0 || clinicMediaPreviews().length > 0) {
+              <div class="clinic-media-grid">
+                @for (img of existingClinicGallery(); track img.id) {
+                <div class="clinic-media-tile">
+                  <img [src]="img.imageUrl" alt="Saved clinic photo" class="clinic-media-tile-img" />
+                  <button type="button" class="clinic-media-remove-btn" (click)="removeExistingClinicGallery(img.id)"
+                    title="Remove photo">
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round">
+                      <line x1="1" y1="1" x2="11" y2="11" />
+                      <line x1="11" y1="1" x2="1" y2="11" />
+                    </svg>
+                  </button>
+                  <div class="clinic-media-tile-name">Saved Photo</div>
+                </div>
+                }
+                @for (item of clinicMediaPreviews(); track item.url; let i = $index) {
+                <div class="clinic-media-tile">
+                  <img [src]="item.url" [alt]="item.name" class="clinic-media-tile-img" />
+                  <button type="button" class="clinic-media-remove-btn" (click)="removeClinicMedia(i)"
+                    title="Remove photo">
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round">
+                      <line x1="1" y1="1" x2="11" y2="11" />
+                      <line x1="11" y1="1" x2="1" y2="11" />
+                    </svg>
+                  </button>
+                  <div class="clinic-media-tile-name">{{ item.name }}</div>
+                </div>
+                }
+              </div>
+
+              @if (clinicMediaPreviews().length > 0) {
+              <div class="clinic-media-count-bar">
+                <span>{{ clinicMediaPreviews().length }} new photo{{ clinicMediaPreviews().length !== 1 ? 's' : '' }} pending save</span>
+                <button type="button" class="clinic-media-clear-btn" (click)="clearAllClinicMedia()">Clear new</button>
+              </div>
+              }
+              }
+
+              <input #clinicMediaInput type="file" accept="image/jpeg,image/png,image/webp" multiple
+                class="hidden-file-input" (change)="onClinicMediaChange($event)" />
+            </div>
+          </div>
+
+          <div class="form-divider"></div>
+
+          <!-- Section 2: Clinic Identity & Description -->
+          <div class="form-section">
+            <div class="sec-title-row">
+              <span class="sec-badge">2</span>
+              <div>
+                <h4 class="sec-heading">Clinic Identity &amp; Details</h4>
+                <span class="sec-sub">Your clinic's public name, established year, consultation fees, and description</span>
+              </div>
+            </div>
+
+            <div class="form-row-4">
+              <div class="form-group col-span-2">
+                <label class="form-label" for="clinic-name">CLINIC / CENTER NAME <span class="req">*</span></label>
                 <input id="clinic-name" type="text" class="form-input" placeholder="e.g. PhysiosMate Rehab Center"
                   formControlName="clinicName" />
               </div>
+              <div class="form-group">
+                <label class="form-label" for="clinic-est-year">ESTABLISHED YEAR</label>
+                <input id="clinic-est-year" type="number" class="form-input" placeholder="e.g. 2015" min="1900"
+                  formControlName="establishedYear" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="clinic-fees">CONSULTANCY FEES (₹)</label>
+                <input id="clinic-fees" type="number" class="form-input" placeholder="e.g. 500" min="0"
+                  formControlName="consultancyFees" />
+              </div>
             </div>
+
             <div class="form-row-1">
               <div class="form-group">
-                <label class="form-label" for="clinic-about">ABOUT YOUR CLINIC</label>
+                <label class="form-label" for="clinic-about">CLINIC DESCRIPTION</label>
                 <textarea id="clinic-about" class="form-textarea" rows="3"
-                  placeholder="Describe your clinic's specialty, services, and patient care philosophy..."
-                  formControlName="about"></textarea>
+                  placeholder="Describe your clinic's specialty, services offered, equipment, and patient care philosophy..."
+                  formControlName="clinicDescription"></textarea>
               </div>
             </div>
           </div>
 
           <div class="form-divider"></div>
 
+          <!-- Section 3: Contact & Location -->
           <div class="form-section">
             <div class="sec-title-row">
-              <span class="sec-badge">2</span>
+              <span class="sec-badge">3</span>
               <div>
                 <h4 class="sec-heading">Contact &amp; Location</h4>
                 <span class="sec-sub">Clinic contact details and physical address</span>
@@ -411,35 +582,56 @@
             <div class="form-row-4">
               <div class="form-group col-span-2">
                 <label class="form-label" for="clinic-phone">CLINIC PHONE NUMBER</label>
-                <input id="clinic-phone" type="tel" class="form-input" placeholder="e.g. +91 141 2789123"
-                  formControlName="phone" />
+                <input id="clinic-phone" type="tel" class="form-input" placeholder="e.g. 9876543210"
+                  formControlName="phone" (keydown)="preventSpaceKey($event)"
+                  (input)="stripSpaces('phone', $event)" />
               </div>
               <div class="form-group col-span-2">
                 <label class="form-label" for="clinic-email">CLINIC EMAIL ADDRESS</label>
                 <input id="clinic-email" type="email" class="form-input" placeholder="e.g. info@myclinic.com"
-                  formControlName="email" />
+                  formControlName="clinicEmail" (keydown)="preventSpaceKey($event)"
+                  (input)="stripSpaces('clinicEmail', $event)" />
               </div>
             </div>
 
-            <div class="form-row-4">
-              <div class="form-group col-span-2">
-                <label class="form-label" for="clinic-address">CLINIC ADDRESS</label>
+            <div class="form-row-1">
+              <div class="form-group">
+                <label class="form-label" for="clinic-address">CLINIC STREET ADDRESS</label>
                 <input id="clinic-address" type="text" class="form-input"
                   placeholder="e.g. Plot 12, Sector 5, Commercial Area" formControlName="address" />
               </div>
-              <div class="form-group">
-                <label class="form-label" for="clinic-city">CITY</label>
-                <input id="clinic-city" type="text" class="form-input" placeholder="e.g. Jaipur"
-                  formControlName="city" />
-              </div>
+            </div>
+
+            <div class="form-row-3">
               <div class="form-group">
                 <label class="form-label" for="clinic-state">STATE</label>
-                <input id="clinic-state" type="text" class="form-input" placeholder="e.g. Rajasthan"
-                  formControlName="state" />
+                <select id="clinic-state" class="form-select" formControlName="clinicState"
+                  (change)="onClinicStateChange($event)">
+                  <option [ngValue]="null">Select state</option>
+                  @for (s of stateList(); track s.id) {
+                  <option [ngValue]="s.id">{{ s.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="clinic-city">CITY</label>
+                <select id="clinic-city" class="form-select" formControlName="clinicCity"
+                  [attr.disabled]="cityList().length === 0 ? true : null">
+                  <option [ngValue]="null">{{ cityList().length === 0 ? 'Select state first' : 'Select city' }}</option>
+                  @for (c of cityList(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="clinic-pincode">PINCODE</label>
+                <input id="clinic-pincode" type="text" class="form-input" maxlength="6" placeholder="e.g. 400001"
+                  formControlName="pincode" (keydown)="preventSpaceKey($event)"
+                  (input)="stripSpaces('pincode', $event)" />
               </div>
             </div>
 
-            <div class="form-row-4">
+            <div class="form-row-2">
               <div class="form-group">
                 <label class="form-label">VERIFICATION STATUS</label>
                 <input type="text" class="form-input"
@@ -453,10 +645,140 @@
             </div>
           </div>
 
-          <!-- Services Panel (role 3) -->
+          <div class="form-divider"></div>
+
+          <!-- Section 4: Specializations -->
           <div class="form-section">
             <div class="sec-title-row">
-              <span class="sec-badge">3</span>
+              <span class="sec-badge">4</span>
+              <div>
+                <h4 class="sec-heading">Specializations</h4>
+                <span class="sec-sub">Select the clinical specializations available at your clinic</span>
+              </div>
+              @if (selectedSpecialities().length > 0) {
+              <span class="services-count-badge">{{ selectedSpecialities().length }} selected</span>
+              }
+            </div>
+            <div class="services-chip-grid">
+              @for (spec of specializationList(); track spec.id) {
+              <button type="button" class="svc-chip" [class.svc-chip--selected]="isSpecializationSelected(spec.id)"
+                (click)="toggleSpecialization(spec.id)">
+                <svg class="svc-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="3">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                {{ spec.name }}
+              </button>
+              }
+              @if (specializationList().length === 0) {
+              <span class="services-empty">Loading available specializations...</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-divider"></div>
+
+          <!-- Section 5: Languages Spoken -->
+          <div class="form-section">
+            <div class="sec-title-row">
+              <span class="sec-badge">5</span>
+              <div>
+                <h4 class="sec-heading">Languages Spoken</h4>
+                <span class="sec-sub">Select languages supported by your clinic staff and doctors</span>
+              </div>
+            </div>
+
+            <div class="form-group custom-multiselect" [class.is-open]="isLanguageDropdownOpen()">
+              <div class="multiselect-trigger-box" id="settings-clinic-language-trigger"
+                (click)="toggleLanguageDropdown($event)">
+                <svg class="select-lead-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span class="multiselect-trigger-text" [class.is-placeholder]="selectedLanguages().length === 0">
+                  @if (selectedLanguages().length === 0) {
+                  Select language(s)...
+                  } @else if (selectedLanguages().length === 1) {
+                  {{ getLanguageName(selectedLanguages()[0]) }}
+                  } @else {
+                  {{ selectedLanguages().length }} languages selected
+                  }
+                </span>
+                @if (selectedLanguages().length > 0) {
+                <span class="multiselect-count-badge">{{ selectedLanguages().length }}</span>
+                <button type="button" class="multiselect-clear-btn" (click)="clearLanguages($event)"
+                  title="Clear all">✕</button>
+                }
+                <svg class="chevron-icon" [class.rotated]="isLanguageDropdownOpen()" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+
+              @if (isLanguageDropdownOpen()) {
+              <div class="multiselect-dropdown-panel" (click)="$event.stopPropagation()">
+                <div class="dropdown-search-wrap">
+                  <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" placeholder="Search languages..." class="dropdown-search-input"
+                    [value]="languageSearch()" (input)="languageSearch.set($any($event.target).value)" />
+                  @if (languageSearch()) {
+                  <button type="button" class="clear-search-btn" (click)="languageSearch.set('')">✕</button>
+                  }
+                </div>
+
+                <div class="dropdown-options-list">
+                  @for (item of filteredLanguages(); track item.id) {
+                  <label class="dropdown-option-item" [class.selected]="isLanguageSelected(item.id)">
+                    <input type="checkbox" class="dropdown-checkbox" [checked]="isLanguageSelected(item.id)"
+                      (change)="toggleLanguage(item.id)" />
+                    <span class="custom-checkbox">
+                      @if (isLanguageSelected(item.id)) {
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                        <polyline points="2,6 5,9 10,3" stroke="#fff" stroke-width="2" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg>
+                      }
+                    </span>
+                    <span class="option-label-text">{{ item.name }}</span>
+                  </label>
+                  } @empty {
+                  <div class="dropdown-no-results">No language found</div>
+                  }
+                </div>
+
+                <div class="dropdown-panel-footer">
+                  <span class="footer-count">{{ selectedLanguages().length }} selected</span>
+                  <button type="button" class="footer-done-btn" (click)="closeLanguageDropdown()">Done</button>
+                </div>
+              </div>
+              }
+
+              @if (selectedLanguages().length > 0) {
+              <div class="selected-tags-container">
+                @for (id of selectedLanguages(); track id) {
+                <span class="selected-tag-pill">
+                  {{ getLanguageName(id) }}
+                  <button type="button" class="tag-remove-btn" (click)="removeLanguage(id, $event)"
+                    title="Remove">✕</button>
+                </span>
+                }
+              </div>
+              }
+            </div>
+          </div>
+
+          <div class="form-divider"></div>
+
+          <!-- Section 6: Services & Treatments Offered -->
+          <div class="form-section">
+            <div class="sec-title-row">
+              <span class="sec-badge">6</span>
               <div>
                 <h4 class="sec-heading">Services &amp; Treatments Offered</h4>
                 <span class="sec-sub">Select the services your clinic provides — shown on your clinic profile</span>
@@ -483,7 +805,6 @@
           </div>
 
           <!-- ── Clinic Details Save Bar (role 3) ── -->
-
           <div class="form-action-bar">
             <button type="button" class="btn-secondary" (click)="resetProfile()">Reset to Saved</button>
             <button type="button" class="btn-primary" [disabled]="isSavingProfessional()"
