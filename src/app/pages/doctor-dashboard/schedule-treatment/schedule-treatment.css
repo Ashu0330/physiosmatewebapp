@@ -71,6 +71,37 @@
 }
 
 /* Filter Pills */
+.topbar-actions-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.branch-scope-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branch-scope-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted, #6B7280);
+  margin: 0;
+}
+
+.branch-scope-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, #D1D5DB);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main, #1F2937);
+  background-color: #FFFFFF;
+}
+
 .filter-pills {
   display: flex;
   align-items: center;

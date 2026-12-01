@@ -12,6 +12,20 @@
       <h1 class="pm-title">Practice Setup</h1>
       <p class="pm-subtitle">Manage your availability, appointment slots, subscription plans, and add-on services – all in one place.</p>
     </div>
+    @if (canChooseBranch) {
+    <div class="pm-branch-filter">
+      <label class="pm-branch-label" for="pm-branch-select">Branch / Location</label>
+      <select id="pm-branch-select" class="pm-branch-select"
+        [ngModel]="selectedBranchId()" (ngModelChange)="onBranchChange($event)">
+        @if (hasMainClinicOption) {
+        <option [ngValue]="null">Main Clinic</option>
+        }
+        @for (b of clinicBranches(); track b.id) {
+        <option [ngValue]="b.id">{{ b.branchName }}</option>
+        }
+      </select>
+    </div>
+    }
   </div>
 
   <!-- Navigation Tabs -->

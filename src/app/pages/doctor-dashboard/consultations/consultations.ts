@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, signal, computed, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, SimpleChanges, effect, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   DoctorPatient,
   DoctorConsultationRecord,
@@ -20,10 +21,29 @@ import { ApiEndPoints } from '../../../helper/api-endpoints';
   templateUrl: './consultations.html',
   styleUrl: './consultations.css',
 })
-export class Consultations implements OnInit, OnChanges {
+export class Consultations implements OnInit, OnChanges, OnDestroy {
   private alertService = inject(SweetAlertService);
   private apiService = inject(ApiService);
   private auth = inject(Authservice);
+  private route = inject(ActivatedRoute);
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchRequestSeq = 0;
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.auth.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.patientSearchResults.set([]);
+    const q = this.patientSearchQuery().trim();
+    if (q) {
+      void this.onPatientSearchChange(q);
+    }
+  });
 
   @Input() patients: DoctorPatient[] = [];
   @Input() preSelectedPatientId: string | null = null;
@@ -212,6 +232,14 @@ export class Consultations implements OnInit, OnChanges {
     }
   }
 
+  ngOnDestroy(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
+    this.searchRequestSeq++;
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['preSelectedPatientId'] && this.preSelectedPatientId) {
       const match = this.patients.find(p => p.id === this.preSelectedPatientId || p.patientCode === this.preSelectedPatientId);
@@ -236,37 +264,52 @@ export class Consultations implements OnInit, OnChanges {
     );
   });
 
-  async onPatientSearchChange(query: string): Promise<void> {
+  onPatientSearchChange(query: string): void {
     this.patientSearchQuery.set(query);
-    this.isSearchDropdownOpen.set(true);
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
 
-    if (!query.trim()) {
+    const trimmed = query.trim();
+    const currentSeq = ++this.searchRequestSeq;
+    if (!trimmed) {
       this.patientSearchResults.set([]);
+      this.isSearchingPatients.set(false);
+      this.isSearchDropdownOpen.set(false);
       return;
     }
 
     this.isSearchingPatients.set(true);
-    try {
-      const branchId = Number(this.auth.getBranchId() || 0);
-      const practitionerId = !this.auth.canAssignPractitioner()
-        ? Number(this.auth.getPractitionerId() || 0)
-        : 0;
-      const res = await this.apiService.Post<any>(ApiEndPoints.ConsultancyPatient, {
-        search: query.trim(),
-        ...(branchId > 0 ? { clinicBranchId: branchId, branchId } : {}),
-        ...(practitionerId > 0 ? { assignedPractitionerId: practitionerId, practitionerId } : {}),
-      });
-      if (res?.isSuccess && res.data?.length > 0) {
-        this.patientSearchResults.set(res.data as PatientSearchItem[]);
-      } else {
+    this.isSearchDropdownOpen.set(true);
+    this.searchDebounceTimer = setTimeout(async () => {
+      try {
+        const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+        if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+          this.patientSearchResults.set([]);
+          return;
+        }
+        const payload = this.auth.buildWorkspaceFilterPayload(
+          { search: trimmed },
+          { routeBranchId }
+        );
+        const res = await this.apiService.Post<any>(ApiEndPoints.ConsultancyPatient, payload);
+        if (currentSeq !== this.searchRequestSeq) return;
+        if (res?.isSuccess && res.data?.length > 0) {
+          this.patientSearchResults.set(res.data as PatientSearchItem[]);
+        } else {
+          this.patientSearchResults.set([]);
+        }
+      } catch (e) {
+        if (currentSeq !== this.searchRequestSeq) return;
+        console.error('Patient search error', e);
         this.patientSearchResults.set([]);
+      } finally {
+        if (currentSeq === this.searchRequestSeq) {
+          this.isSearchingPatients.set(false);
+        }
       }
-    } catch (e) {
-      console.error('Patient search error', e);
-      this.patientSearchResults.set([]);
-    } finally {
-      this.isSearchingPatients.set(false);
-    }
+    }, 2500);
   }
 
   async selectPatientFromSearch(item: PatientSearchItem): Promise<void> {
@@ -436,20 +479,24 @@ export class Consultations implements OnInit, OnChanges {
 
     const booking = this.selectedBooking();
     const ptItem = this.selectedPatientItem();
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
 
-    const payload: FinalizeConsultancyRequest = {
-      ...(booking?.consultancyBookingId ? { consultancyBookingId: booking.consultancyBookingId } : {}),
-      ...(ptItem?.patientId ? { patientId: ptItem.patientId } : {}),
-      chiefComplaint: this.formData.chiefComplaint,
-      clinicalFindings: this.formData.clinicalFindings,
-      provisionalDiagnosis: this.formData.provisionalDiagnosis,
-      painSeverity: this.formData.painSeverity,
-      bloodPressure: this.formData.bloodPressure,
-      pulse: this.formData.pulse,
-      treatmentGiven: this.formData.treatmentGiven,
-      clinicalAdvice: this.formData.clinicalAdvice,
-      investigation: this.formData.investigation,
-    };
+    const payload: FinalizeConsultancyRequest = this.auth.buildWorkspaceFilterPayload(
+      {
+        ...(booking?.consultancyBookingId ? { consultancyBookingId: booking.consultancyBookingId } : {}),
+        ...(ptItem?.patientId ? { patientId: ptItem.patientId } : {}),
+        chiefComplaint: this.formData.chiefComplaint,
+        clinicalFindings: this.formData.clinicalFindings,
+        provisionalDiagnosis: this.formData.provisionalDiagnosis,
+        painSeverity: this.formData.painSeverity,
+        bloodPressure: this.formData.bloodPressure,
+        pulse: this.formData.pulse,
+        treatmentGiven: this.formData.treatmentGiven,
+        clinicalAdvice: this.formData.clinicalAdvice,
+        investigation: this.formData.investigation,
+      },
+      { routeBranchId }
+    );
 
     try {
       const res = await this.apiService.Post<any>(ApiEndPoints.FinalizeConsultancy, payload);

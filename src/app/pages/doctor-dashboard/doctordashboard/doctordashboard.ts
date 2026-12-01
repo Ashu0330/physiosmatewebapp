@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, ElementRef, HostListener, ViewChild, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, effect, ElementRef, HostListener, ViewChild, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
@@ -68,6 +68,18 @@ export class Doctordashboard implements OnInit {
   protected apiService = inject(ApiService);
 
   private platformId = inject(PLATFORM_ID);
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.auth.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.loadDashboardOverviewData();
+  });
 
   // ─── Payment Modal ─────────────────────────────────────────────────────────
   @ViewChild('paymentModalCloseBtn') paymentModalCloseBtn?: ElementRef<HTMLButtonElement>;
@@ -456,6 +468,13 @@ export class Doctordashboard implements OnInit {
   // ─── Lifecycle & Routing Synchronization ─────────────────────────────────
   ngOnInit(): void {
     this.resolveTabFromRoute();
+    this.loadDashboardOverviewData();
+  }
+
+  private loadDashboardOverviewData(): void {
+    if (this.activeTab !== 'dashboard') {
+      return;
+    }
     this.fetchData();
     this.GetConsultancy();
     this.GetTodayAppointments();
@@ -780,19 +799,21 @@ export class Doctordashboard implements OnInit {
     const today = new Date();
     const fromDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0).toISOString();
     const toDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999).toISOString();
-    const branchId = Number(this.auth.getBranchId() || 0);
-    const practitionerId = !this.auth.canAssignPractitioner()
-      ? Number(this.auth.getPractitionerId() || 0)
-      : 0;
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.Consultancy.set([]);
+      return;
+    }
 
-    const model = {
-      page: 1,
-      pageSize: 101,
-      fromDate,
-      toDate,
-      ...(branchId > 0 ? { clinicBranchId: branchId, branchId } : {}),
-      ...(practitionerId > 0 ? { assignedPractitionerId: practitionerId, practitionerId } : {}),
-    };
+    const model = this.auth.buildWorkspaceFilterPayload(
+      {
+        page: 1,
+        pageSize: 101,
+        fromDate,
+        toDate,
+      },
+      { routeBranchId }
+    );
 
     const res = await this.apiService.Post<PatientConsultancyDetails[]>(
       ApiEndPoints.ConsultancyPatient,
@@ -815,18 +836,21 @@ export class Doctordashboard implements OnInit {
       const today = new Date();
       const fromDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0).toISOString();
       const toDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999).toISOString();
-      const branchId = Number(this.auth.getBranchId() || 0);
-      const practitionerId = this.auth.isClinicPractitionerWorkspace()
-        ? Number(this.auth.getPractitionerId() || 0)
-        : 0;
-      const model = {
-        page: 1,
-        pageSize: 100,
-        fromDate,
-        toDate,
-        ...(branchId > 0 ? { clinicBranchId: branchId, branchId } : {}),
-        ...(practitionerId > 0 ? { assignedPractitionerId: practitionerId, practitionerId } : {}),
-      };
+      const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+      if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+        this.todayAppointmentsSchedule.set([]);
+        this.isLoadingTodayAppointments.set(false);
+        return;
+      }
+      const model = this.auth.buildWorkspaceFilterPayload(
+        {
+          page: 1,
+          pageSize: 100,
+          fromDate,
+          toDate,
+        },
+        { routeBranchId }
+      );
 
       const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(
         ApiEndPoints.GetPractitionerAppointments,

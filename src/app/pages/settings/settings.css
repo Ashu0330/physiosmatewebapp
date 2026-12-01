@@ -1529,3 +1529,532 @@
   margin-top: 0;
   background: transparent;
 }
+
+/* ── CLINIC MEDIA (LOGO, BANNER, GALLERY) ──────────────────────────────── */
+.clinic-logo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.clinic-logo-avatar-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px dashed var(--border-color, #D1D5DB);
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #F9FAFB;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.clinic-logo-avatar-wrap:hover {
+  border-color: var(--primary-color, #10A896);
+  box-shadow: 0 0 0 3px rgba(16, 168, 150, 0.12);
+}
+
+.clinic-logo-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-logo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9CA3AF;
+}
+
+.clinic-logo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  color: #fff;
+}
+
+.clinic-logo-avatar-wrap:hover .clinic-logo-overlay {
+  opacity: 1;
+}
+
+.clinic-banner-upload-area {
+  position: relative;
+  width: 100%;
+  height: 134px;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.clinic-banner-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-banner-change-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.clinic-banner-upload-area:hover .clinic-banner-change-overlay {
+  opacity: 1;
+}
+
+.clinic-banner-empty-state {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px dashed var(--border-color, #D1D5DB);
+  border-radius: 12px;
+  background: #F9FAFB;
+  color: #9CA3AF;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.clinic-banner-upload-area:hover .clinic-banner-empty-state {
+  border-color: var(--primary-color, #10A896);
+  background: #F0FDFA;
+  color: var(--primary-dark, #087F76);
+}
+
+.clinic-banner-empty-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main, #1F2937);
+}
+
+.clinic-banner-empty-hint {
+  font-size: 11.5px;
+  color: var(--text-muted, #6B7280);
+}
+
+.clinic-media-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.clinic-media-upload-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 14px;
+  border: 2px dashed var(--border-color, #D1D5DB);
+  border-radius: 12px;
+  background: #F9FAFB;
+  cursor: pointer;
+  color: #9CA3AF;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.clinic-media-upload-trigger:hover {
+  border-color: var(--primary-color, #10A896);
+  background: #F0FDFA;
+  color: var(--primary-dark, #087F76);
+}
+
+.clinic-media-trigger-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main, #1F2937);
+}
+
+.clinic-media-trigger-hint {
+  font-size: 11.5px;
+  color: var(--text-muted, #6B7280);
+}
+
+.clinic-media-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.clinic-media-tile {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #E5E7EB);
+  background: #F9FAFB;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.clinic-media-tile-img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-media-remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 2;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.clinic-media-remove-btn:hover {
+  background: #DC2626;
+  transform: scale(1.1);
+}
+
+.clinic-media-tile-name {
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--text-muted, #6B7280);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #FFFFFF;
+  border-top: 1px solid var(--border-light, #EAEAEA);
+  flex-shrink: 0;
+}
+
+.clinic-media-count-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #F9FAFB;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted, #6B7280);
+  border: 1px solid var(--border-light, #EAEAEA);
+}
+
+.clinic-media-clear-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #DC2626;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.clinic-media-clear-btn:hover {
+  background: #FEF2F2;
+}
+
+@media (max-width: 768px) {
+  .clinic-media-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ── LANGUAGES MULTI-SELECT DROPDOWN ───────────────────────────────────── */
+.custom-multiselect {
+  position: relative;
+}
+
+.multiselect-trigger-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #D1D5DB);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.multiselect-trigger-box:hover,
+.custom-multiselect.is-open .multiselect-trigger-box {
+  border-color: var(--primary-color, #10A896);
+  box-shadow: 0 0 0 3px rgba(16, 168, 150, 0.1);
+}
+
+.select-lead-icon {
+  color: var(--primary-color, #10A896);
+  flex-shrink: 0;
+}
+
+.multiselect-trigger-text {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-main, #1F2937);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multiselect-trigger-text.is-placeholder {
+  color: #9CA3AF;
+  font-weight: 400;
+}
+
+.multiselect-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #10A896;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.multiselect-clear-btn {
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  color: #6B7280;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.multiselect-clear-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #DC2626;
+}
+
+.chevron-icon {
+  color: #6B7280;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.chevron-icon.rotated {
+  transform: rotate(180deg);
+  color: var(--primary-color, #10A896);
+}
+
+.multiselect-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dropdown-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #F9FAFB;
+  border-bottom: 1px solid var(--border-light, #EAEAEA);
+}
+
+.dropdown-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-main, #1F2937);
+}
+
+.clear-search-btn {
+  background: none;
+  border: none;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.dropdown-options-list {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.dropdown-option-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  user-select: none;
+}
+
+.dropdown-option-item:hover {
+  background: rgba(16, 168, 150, 0.06);
+}
+
+.dropdown-option-item.selected {
+  background: rgba(16, 168, 150, 0.09);
+}
+
+.dropdown-checkbox {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+
+.custom-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #D1D5DB;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dropdown-option-item.selected .custom-checkbox {
+  background: #10A896;
+  border-color: #10A896;
+}
+
+.option-label-text {
+  font-size: 13px;
+  color: var(--text-main, #1F2937);
+  font-weight: 500;
+}
+
+.dropdown-option-item.selected .option-label-text {
+  font-weight: 600;
+  color: var(--primary-dark, #087F76);
+}
+
+.dropdown-no-results {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #6B7280;
+}
+
+.dropdown-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #F9FAFB;
+  border-top: 1px solid var(--border-light, #EAEAEA);
+  font-size: 12px;
+}
+
+.footer-count {
+  font-weight: 600;
+  color: var(--primary-dark, #087F76);
+}
+
+.footer-done-btn {
+  padding: 4px 14px;
+  background: #10A896;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.footer-done-btn:hover {
+  background: #087F76;
+}
+
+.selected-tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.selected-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #F0FDFA;
+  border: 1px solid #99F6E4;
+  color: #087F76;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tag-remove-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #087F76;
+  cursor: pointer;
+  font-size: 11px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tag-remove-btn:hover {
+  background: rgba(16, 168, 150, 0.2);
+  color: #DC2626;
+}

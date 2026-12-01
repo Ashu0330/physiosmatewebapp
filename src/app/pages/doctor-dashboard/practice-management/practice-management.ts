@@ -1,9 +1,12 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { BaseComponent } from '../../../helper/base-component';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { Availability, slots } from '../../../models/practitioner.model';
 import { SharedModule } from '../../../shared/shared-module';
 import { PlanBenefit, ProviderAddon, ProviderPlan } from '../../../models/mastermodel';
+import { ClinicBranchDto } from '../../../models/clinic.model';
+import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 
 export interface AvailabilitySlot {
   id: number;
@@ -25,7 +28,23 @@ export interface AvailabilitySlot {
   styleUrl: './practice-management.css',
 })
 export class PracticeManagement extends BaseComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private relationshipService = inject(ClinicRelationshipService);
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.authService.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    void this.initBranchScopeAndLoad();
+  });
+
   activeTab: string = 'Availability';
+  clinicBranches = signal<ClinicBranchDto[]>([]);
+  selectedBranchId = signal<number | null>(null);
   availabilitySlots = signal<Availability[]>([]);
 
   // ── Appointment Slots ──────────────────────────────────────────────
@@ -125,13 +144,46 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   get isClinic(): boolean {
+    const ws = this.authService.activeWorkspace();
+    if (ws) {
+      return ws.workspaceType === 'Clinic' && !this.authService.isClinicPractitionerWorkspace();
+    }
     return this.roleId === 3 || (!this.currentUser?.practitionerId && !!(this.currentUser?.clinicId || this.authService.getClinicId()));
   }
 
   get clinicId(): number {
+    const ws = this.authService.activeWorkspace();
+    if (ws && ws.workspaceType !== 'Clinic') {
+      return 0;
+    }
     const profId = this.authService.getCurrentProfessionalId();
-    const id = this.authService.getClinicId() || this.currentUser?.clinicId || this.currentUser?.ClinicId || (this.isClinic ? profId : null);
+    const id = ws?.clinicId || this.authService.getClinicId() || this.currentUser?.clinicId || this.currentUser?.ClinicId || (this.isClinic ? profId : null);
     return Number(id || 0);
+  }
+
+  get canChooseBranch(): boolean {
+    return this.isClinic && this.authService.canSelectClinicBranch() && this.clinicBranches().length > 0;
+  }
+
+  get hasMainClinicOption(): boolean {
+    return this.authService.hasMainClinicAccess();
+  }
+
+  get clinicBranchId(): number | null {
+    if (this.isClinic && this.authService.canSelectClinicBranch()) {
+      const chosen = this.selectedBranchId();
+      if (chosen && chosen > 0) {
+        return chosen;
+      }
+      if (this.hasMainClinicOption) {
+        return null;
+      }
+      const firstBranch = this.clinicBranches()[0]?.id;
+      if (firstBranch && firstBranch > 0) {
+        return firstBranch;
+      }
+    }
+    return this.authService.getActiveClinicBranchId(this.route.snapshot.queryParamMap.get('branchId'));
   }
 
   get practitionerId(): number {
@@ -141,19 +193,84 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadAvailability();
-    this.loadAppointmentSlots();
+    void this.initBranchScopeAndLoad();
     this.loadProviderPlans();
     this.loadAddons();
+  }
+
+  private syncBranchSelectionFromWorkspace(): void {
+    const initial = this.authService.getActiveClinicBranchId(this.route.snapshot.queryParamMap.get('branchId'));
+    this.selectedBranchId.set(initial && initial > 0 ? initial : null);
+  }
+
+  async loadClinicBranches(): Promise<void> {
+    if (!this.isClinic || !this.authService.canSelectClinicBranch()) {
+      this.clinicBranches.set([]);
+      return;
+    }
+    const cid = this.clinicId || await this.relationshipService.resolveCurrentClinicId();
+    if (cid <= 0) {
+      this.clinicBranches.set([]);
+      return;
+    }
+    try {
+      const res = await this.relationshipService.getClinicBranches(cid);
+      if (res?.isSuccess && Array.isArray(res.data)) {
+        const hasMainAccess = this.hasMainClinicOption;
+        const assignedIds = this.authService.getAssignedBranchIdsForActiveClinic();
+        const activeBranches = res.data.filter(
+          b => b.isActive && (hasMainAccess || assignedIds.includes(b.id))
+        );
+        this.clinicBranches.set(activeBranches);
+        const cur = this.selectedBranchId();
+        if (!hasMainAccess && (!cur || !activeBranches.some(b => b.id === cur)) && activeBranches.length > 0) {
+          this.selectedBranchId.set(activeBranches[0].id);
+        }
+      } else {
+        this.clinicBranches.set([]);
+      }
+    } catch {
+      this.clinicBranches.set([]);
+    }
+  }
+
+  private async initBranchScopeAndLoad(): Promise<void> {
+    this.syncBranchSelectionFromWorkspace();
+    await this.loadClinicBranches();
+    await Promise.all([
+      this.loadAvailability(),
+      this.loadAppointmentSlots()
+    ]);
+  }
+
+  onBranchChange(branchId: number | null): void {
+    const normalized = branchId && Number(branchId) > 0 ? Number(branchId) : null;
+    this.selectedBranchId.set(normalized);
+    void this.loadAvailability();
+    void this.loadAppointmentSlots();
   }
 
   // ─── Availability ──────────────────────────────────────────────────
 
   async loadAvailability(): Promise<void> {
+    const branchId = this.clinicBranchId;
+    if (
+      this.isClinic &&
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.availabilitySlots.set([]);
+      this.isLoading = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.isLoading = true;
     try {
+      const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
       const queryParam = this.isClinic
-        ? `clinicId=${this.clinicId}`
+        ? `clinicId=${this.clinicId}${branchQuery}`
         : `practitionerId=${this.practitionerId}`;
 
       const res = await this.apiService.Get<any>(
@@ -204,6 +321,16 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('End time must be after start time.');
       return;
     }
+    const branchId = this.isClinic ? this.clinicBranchId : null;
+    if (
+      this.isClinic &&
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.showError('No active branch is assigned to your Receptionist profile.');
+      return;
+    }
     this.isSaving = true;
     try {
       const payload: any = {
@@ -214,7 +341,9 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         isActive: this.isActive,
         providerType: this.isClinic ? 'Clinic' : 'Practitioner',
         providerId: this.isClinic ? this.clinicId : this.practitionerId,
-        ...(this.isClinic ? { clinicId: this.clinicId } : { practitionerId: this.practitionerId })
+        ...(this.isClinic
+          ? { clinicId: this.clinicId, ...(branchId && branchId > 0 ? { clinicBranchId: branchId } : {}) }
+          : { practitionerId: this.practitionerId })
       };
       const res = await this.apiService.Post<any>(ApiEndPoints.AddAvailability, payload);
       if (res && (res.isSuccess || res.data)) {
@@ -287,12 +416,27 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   // ─── Appointment Slots ─────────────────────────────────────────────
 
   async loadAppointmentSlots(): Promise<void> {
+    const branchId = this.clinicBranchId;
+    if (
+      this.isClinic &&
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.appointmentSlots.set([]);
+      this.appointmentSlotsByDay = [];
+      this.isLoadingAppointmentSlots = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.isLoadingAppointmentSlots = true;
     try {
       const pid = this.isClinic ? this.clinicId : this.practitionerId;
       const pType = this.isClinic ? 'Clinic' : 'Practitioner';
+      const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
       const queryParam = this.isClinic
-        ? `clinicId=${this.clinicId}&providerId=${pid}&providerType=${pType}`
+        ? `clinicId=${this.clinicId}&providerId=${pid}&providerType=${pType}${branchQuery}`
         : `practitionerId=${this.practitionerId}&providerId=${pid}&providerType=${pType}`;
       const res = await this.apiService.Get<any>(
         `${ApiEndPoints.GetAppointmentSlots}?${queryParam}`
@@ -342,10 +486,20 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('Max capacity must be at least 1.');
       return;
     }
+    const branchId = this.isClinic ? this.clinicBranchId : null;
+    if (
+      this.isClinic &&
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !branchId
+    ) {
+      this.showError('No active branch is assigned to your Receptionist profile.');
+      return;
+    }
     this.isSavingAppointmentSlot = true;
     try {
       const now = new Date().toISOString();
-      const payload = {
+      const payload: any = {
         id: this.editingAppointmentSlotId,
         dayOfWeek: Number(this.apptSlotDay),
         startTime: this.apptSlotStartTime,
@@ -356,7 +510,9 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         updatedAt: now,
         providerType: this.isClinic ? 'Clinic' : 'Practitioner',
         providerId: this.isClinic ? this.clinicId : this.practitionerId,
-        ...(this.isClinic ? { clinicId: this.clinicId } : { practitionerId: this.practitionerId })
+        ...(this.isClinic
+          ? { clinicId: this.clinicId, ...(branchId && branchId > 0 ? { clinicBranchId: branchId } : {}) }
+          : { practitionerId: this.practitionerId })
       };
       const res = await this.apiService.Post<any>(ApiEndPoints.CreateAppointmentSlot, payload);
       if (res && res.isSuccess) {

@@ -1,9 +1,10 @@
-import { Component, input, output, signal, computed, inject, OnInit, HostListener } from '@angular/core';
+import { Component, input, output, signal, computed, effect, inject, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorPatient, PatientConsultancyBooking, PatientAppointmentHistoryItem, Payment } from '../../../models/doctor-dashboard.model';
 import { ApiService } from '../../../services/api.service';
+import { Authservice } from '../../../services/authservice';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 
@@ -49,8 +50,23 @@ export interface EMRPatient {
 })
 export class Patients implements OnInit {
   private apiService = inject(ApiService);
+  private authService = inject(Authservice);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.authService.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.allEMRPatients.set([]);
+    this.loadPatients(1);
+  });
 
   // Inputs & Outputs for parent component
   patients = input<DoctorPatient[]>([]);
@@ -169,16 +185,23 @@ export class Patients implements OnInit {
   // ─── API: Load patients with pagination ──────────────────────────────────
   async loadPatients(page: number = 1): Promise<void> {
     if (this.isLoadingPatients()) return;
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.allEMRPatients.set([]);
+      this.hasMorePatients.set(false);
+      return;
+    }
     this.isLoadingPatients.set(true);
     try {
-      const request: any = {
-        page,
-        pageSize: this.PAGE_SIZE
-      };
       const query = this.cardSearchQuery()?.trim();
-      if (query) {
-        request.search = query;
-      }
+      const request = this.authService.buildWorkspaceFilterPayload(
+        {
+          page,
+          pageSize: this.PAGE_SIZE,
+          ...(query ? { search: query } : {})
+        },
+        { routeBranchId }
+      );
       const response = await this.apiService.Post<any>(
         ApiEndPoints.GetMyPatients,
         request
@@ -480,8 +503,15 @@ export class Patients implements OnInit {
   async Getpatient(e?: any): Promise<void> {
     if (typeof e === 'string' && e.trim().length === 10) {
       const mobile = e.trim();
+      const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+      if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+        return;
+      }
       try {
-        const request = { search: mobile };
+        const request = this.authService.buildWorkspaceFilterPayload(
+          { search: mobile },
+          { routeBranchId }
+        );
         const response = await this.apiService.Post<any>(ApiEndPoints.GetMyPatients, request
         );
 

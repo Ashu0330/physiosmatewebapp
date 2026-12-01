@@ -3,7 +3,14 @@
   <!-- Header Row -->
   <div class="add-patient-header">
     <div class="header-text">
-      <h3 class="panel-title">Register New Patient</h3>
+      <div class="header-title-row">
+        <h3 class="panel-title">Register New Patient</h3>
+        @if (isClinicWorkspace && activeLocationLabel) {
+        <span class="workspace-scope-badge" [class.branch]="currentBranchId !== null">
+          {{ activeLocationLabel }}
+        </span>
+        }
+      </div>
       <p class="panel-subtitle">Create permanent patient profile records with demographic and contact information.</p>
     </div>
     <button type="button" class="btn-back" (click)="onCancel()">
@@ -136,6 +143,23 @@
           <label class="form-label" for="doc-state">State</label>
           <input id="doc-state" formControlName="state" type="text" class="form-input" placeholder="e.g. Maharashtra" />
         </div>
+
+        @if (canChooseBranch) {
+        <!-- Clinic Branch / Location -->
+        <div class="form-group">
+          <label class="form-label" for="clinic-branch">Branch / Location</label>
+          <select id="clinic-branch" class="form-select"
+            [ngModel]="selectedBranchId()" [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="onBranchChange($event)">
+            @if (hasMainClinicOption) {
+            <option [ngValue]="null">Main Clinic</option>
+            }
+            @for (b of clinicBranches(); track b.id) {
+            <option [ngValue]="b.id">{{ b.branchName }}{{ b.city ? ' (' + b.city + ')' : '' }}</option>
+            }
+          </select>
+        </div>
+        }
 
         <!-- Visit For -->
         <div class="form-group">

@@ -64,7 +64,7 @@
             <label class="form-label">ASSIGNED BRANCH</label>
             <select class="form-input" name="clinicBranchId" [ngModel]="staffModel().clinicBranchId"
               (ngModelChange)="onBranchChange($event)">
-              <option [ngValue]="null">All Branches (Clinic-wide)</option>
+              <option [ngValue]="null">Main Clinic (All Branches)</option>
               @for (branch of branches(); track branch.id) {
               <option [ngValue]="branch.id">
                 {{ branch.branchName }}@if (branch.city) { ({{ branch.city }})}
@@ -72,7 +72,7 @@
               }
             </select>
             <span class="field-hint">
-              Leave as All Branches for clinic-wide access, or scope to a specific branch.
+              Leave as Main Clinic (All Branches) for main clinic / clinic-wide access, or scope to a specific branch.
             </span>
           </div>
         </div>
