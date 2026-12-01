@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, OnInit, ElementRef, HostListener, PLATFORM_ID, signal, computed, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, ElementRef, HostListener, PLATFORM_ID, effect, signal, computed, inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   DoctorPatient,
   DoctorAppointment,
@@ -12,6 +13,7 @@ import {
 import { ProviderAddon } from '../../../models/mastermodel';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
+import { Authservice } from '../../../services/authservice';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 
 @Component({
@@ -21,11 +23,31 @@ import { ApiEndPoints } from '../../../helper/api-endpoints';
   templateUrl: './doctor-appointments.html',
   styleUrl: './doctor-appointments.css',
 })
-export class DoctorAppointments implements OnInit {
+export class DoctorAppointments implements OnInit, OnDestroy {
   private alertService = inject(SweetAlertService);
   private apiService = inject(ApiService);
+  private auth = inject(Authservice);
+  private route = inject(ActivatedRoute);
   private elementRef = inject(ElementRef);
   private platformId = inject(PLATFORM_ID);
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchRequestSeq = 0;
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.auth.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.patientSearchResults.set([]);
+    const q = this.patientSearchQuery().trim();
+    if (q) {
+      void this.onPatientSearchChange(q);
+    }
+  });
 
   @Input() patients: DoctorPatient[] = [];
   @Input() appointments: DoctorAppointment[] = [];
@@ -39,6 +61,14 @@ export class DoctorAppointments implements OnInit {
   patientSearchResults = signal<AppointmentPatientSearchItem[]>([]);
   isSearchingPatients = signal<boolean>(false);
   selectedPatientItem = signal<AppointmentPatientSearchItem | null>(null);
+
+  ngOnDestroy(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
+    this.searchRequestSeq++;
+  }
 
   // ─── Add-on Services (Multiselect via GetAllAddOns) ────────────────────────
   addons = signal<ProviderAddon[]>([]);
@@ -171,33 +201,56 @@ export class DoctorAppointments implements OnInit {
   }
 
   // ─── Live Patient Search via Backend API (Matching Consultancy Approach) ───
-  async onPatientSearchChange(query: string): Promise<void> {
+  onPatientSearchChange(query: string): void {
     this.patientSearchQuery.set(query);
-    this.isSearchDropdownOpen.set(true);
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
 
-    if (!query.trim()) {
+    const trimmed = query.trim();
+    const currentSeq = ++this.searchRequestSeq;
+    if (!trimmed) {
       this.patientSearchResults.set([]);
+      this.isSearchingPatients.set(false);
+      this.isSearchDropdownOpen.set(false);
       return;
     }
 
     this.isSearchingPatients.set(true);
-    try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.GetPractitionerAppointments, {
-        search: query.trim(),
-        page: 1,
-        pageSize: 10
-      });
-      if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
-        this.patientSearchResults.set(res.data as AppointmentPatientSearchItem[]);
-      } else {
+    this.isSearchDropdownOpen.set(true);
+    this.searchDebounceTimer = setTimeout(async () => {
+      try {
+        const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+        if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+          this.patientSearchResults.set([]);
+          return;
+        }
+        const payload = this.auth.buildWorkspaceFilterPayload(
+          {
+            search: trimmed,
+            page: 1,
+            pageSize: 10
+          },
+          { routeBranchId }
+        );
+        const res = await this.apiService.Post<any>(ApiEndPoints.GetPractitionerAppointments, payload);
+        if (currentSeq !== this.searchRequestSeq) return;
+        if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
+          this.patientSearchResults.set(res.data as AppointmentPatientSearchItem[]);
+        } else {
+          this.patientSearchResults.set([]);
+        }
+      } catch (e) {
+        if (currentSeq !== this.searchRequestSeq) return;
+        console.error('Patient search error', e);
         this.patientSearchResults.set([]);
+      } finally {
+        if (currentSeq === this.searchRequestSeq) {
+          this.isSearchingPatients.set(false);
+        }
       }
-    } catch (e) {
-      console.error('Patient search error', e);
-      this.patientSearchResults.set([]);
-    } finally {
-      this.isSearchingPatients.set(false);
-    }
+    }, 2500);
   }
 
   // ─── Select Patient from Search Results ─────────────────────────────────────
@@ -398,11 +451,15 @@ export class DoctorAppointments implements OnInit {
     }
 
     const addOnList = this.selectedAddOnPayload();
-    const payload: CompleteAppointmentRequest = {
-      appointmentId: apt.id,
-      clinicalNotes: this.formData.appointmentNotes?.trim() || null,
-      addOn: addOnList.length > 0 ? addOnList : null
-    };
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    const payload: CompleteAppointmentRequest = this.auth.buildWorkspaceFilterPayload(
+      {
+        appointmentId: apt.id,
+        clinicalNotes: this.formData.appointmentNotes?.trim() || null,
+        addOn: addOnList.length > 0 ? addOnList : null
+      },
+      { routeBranchId }
+    );
 
     this.isSubmitting.set(true);
     try {

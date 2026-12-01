@@ -27,6 +27,16 @@ export class ClinicRelationshipService {
    * Resolves the active clinic ID from stored session or backend workspace discovery.
    */
   async resolveCurrentClinicId(): Promise<number> {
+    const activeWs = this.authService.activeWorkspace();
+    if (activeWs) {
+      if (activeWs.workspaceType !== 'Clinic') {
+        return 0;
+      }
+      if (activeWs.clinicId && Number(activeWs.clinicId) > 0) {
+        return Number(activeWs.clinicId);
+      }
+    }
+
     const directClinicId = Number(this.authService.getClinicId() || 0);
     if (directClinicId > 0) {
       return directClinicId;
@@ -46,12 +56,13 @@ export class ClinicRelationshipService {
     try {
       const res = await this.resolveWorkspaces();
       if (res.isSuccess && res.data?.workspaces?.length) {
-        const clinicWs = res.data.workspaces.find(w => w.clinicId && Number(w.clinicId) > 0);
+        const clinicWs = res.data.workspaces.find(w => w.workspaceType === 'Clinic' && w.clinicId && Number(w.clinicId) > 0);
         if (clinicWs?.clinicId) {
           const resolvedId = Number(clinicWs.clinicId);
           this.authService.setClinicId(resolvedId);
           return resolvedId;
         }
+        return 0;
       }
     } catch {
       // Fall through to user ID check for clinic role

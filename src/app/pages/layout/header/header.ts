@@ -54,7 +54,11 @@ export class Header extends BaseComponent implements OnInit {
     if (this.isLoggedIn) {
       await this.GetAllMenu();
       this.setParentMenuFromRoute();
-      if (this.availableWorkspaces().length === 0) {
+      const wsList = this.availableWorkspaces();
+      const needsRefresh =
+        wsList.length === 0 ||
+        wsList.some(ws => ws.workspaceType === 'Clinic' && !ws.branchName?.trim());
+      if (needsRefresh) {
         this.loadAvailableWorkspaces();
       }
     }
@@ -220,6 +224,9 @@ export class Header extends BaseComponent implements OnInit {
     this.profileDropdownOpen = !this.profileDropdownOpen;
     if (this.profileDropdownOpen) {
       this.closeMobileMenu();
+      if (this.isLoggedIn) {
+        void this.loadAvailableWorkspaces();
+      }
     }
     if (
       this.profileDropdownOpen &&
@@ -282,7 +289,52 @@ export class Header extends BaseComponent implements OnInit {
     try {
       const res = await this.relationshipService.resolveWorkspaces();
       if (res.isSuccess && res.data) {
-        this.authService.buildProfileOptions(res.data, this.currentUser);
+        const rawList = res.data.workspaces ?? [];
+        const clinicsMissingNames = Array.from(
+          new Set(
+            rawList
+              .filter(ws => ws.workspaceType === 'Clinic' && Number(ws.branchId || 0) > 0 && !ws.branchName?.trim() && Number(ws.clinicId || 0) > 0)
+              .map(ws => Number(ws.clinicId))
+          )
+        );
+        if (clinicsMissingNames.length > 0) {
+          const branchNameMap = new Map<number, string>();
+          await Promise.all(
+            clinicsMissingNames.map(async cid => {
+              try {
+                const brRes = await this.relationshipService.getClinicBranches(cid);
+                if (brRes.isSuccess && Array.isArray(brRes.data)) {
+                  for (const b of brRes.data) {
+                    if (b?.id && b?.branchName) {
+                      branchNameMap.set(Number(b.id), b.branchName);
+                    }
+                  }
+                }
+              } catch {
+                // Keep fallback label if branch lookup fails
+              }
+            })
+          );
+          res.data.workspaces = rawList.map(ws => {
+            const bid = Number(ws.branchId || 0);
+            if (ws.workspaceType === 'Clinic' && bid > 0 && !ws.branchName?.trim() && branchNameMap.has(bid)) {
+              return { ...ws, branchName: branchNameMap.get(bid) ?? ws.branchName };
+            }
+            return ws;
+          });
+        }
+
+        const options = this.authService.buildProfileOptions(res.data, this.currentUser);
+        const currentActive = this.authService.activeWorkspace();
+        if (currentActive) {
+          const matched = options.find(opt => this.authService.isSameWorkspace(opt, currentActive));
+          if (matched) {
+            this.authService.setActiveWorkspace(matched, this.authService.getCurrentUser());
+          }
+        } else if (options.length > 0 && (this.currentUser?.workspaceType === 'Clinic' || res.data.workspaces?.length)) {
+          const fallback = options.find(opt => opt.isPrimary) ?? options[0];
+          this.authService.setActiveWorkspace(fallback, this.authService.getCurrentUser());
+        }
       }
     } catch {
       // Silently keep existing state if workspace discovery fails
@@ -295,7 +347,9 @@ export class Header extends BaseComponent implements OnInit {
     this.profileDropdownOpen = false;
     this.closeMobileMenu();
     const targetRoute = this.authService.getWorkspaceNavigationRoute(ws);
-    this.router.navigate([targetRoute]).then(() => {
+    const branchId = ws.workspaceType === 'Clinic' ? Number(ws.branchId || 0) : 0;
+    const navExtras = branchId > 0 ? { queryParams: { branchId } } : undefined;
+    this.router.navigate([targetRoute], navExtras).then(() => {
       this.setParentMenuFromRoute();
     });
   }

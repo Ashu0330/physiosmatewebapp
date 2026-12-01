@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, signal, computed, output } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, computed, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
@@ -21,6 +21,19 @@ export class ConsultancyList implements OnInit {
   private alertService = inject(SweetAlertService);
   private authService = inject(Authservice);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.authService.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.loadConsultancies();
+  });
 
   // Events emitted to parent (if hosted inside doctordashboard tabs)
   readonly backToDashboard = output<void>();
@@ -128,19 +141,22 @@ export class ConsultancyList implements OnInit {
 
     const now = new Date();
 
-    const branchId = Number(this.authService.getBranchId() || 0);
-    const practitionerId = !this.authService.canAssignPractitioner()
-      ? Number(this.authService.getPractitionerId() || 0)
-      : 0;
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.consultancies.set([]);
+      this.isLoading.set(false);
+      return;
+    }
 
-    const payload = {
-      page: 1,
-      pageSize: 500, // retrieve list for filtering & sorting
-      fromDate,
-      toDate,
-      ...(branchId > 0 ? { clinicBranchId: branchId, branchId } : {}),
-      ...(practitionerId > 0 ? { assignedPractitionerId: practitionerId, practitionerId } : {}),
-    };
+    const payload = this.authService.buildWorkspaceFilterPayload(
+      {
+        page: 1,
+        pageSize: 500, // retrieve list for filtering & sorting
+        fromDate,
+        toDate,
+      },
+      { routeBranchId }
+    );
 
     try {
       const res = await this.apiService.Post<PatientConsultancyDetails[]>(

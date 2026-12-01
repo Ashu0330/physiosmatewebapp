@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, signal, computed, output, HostListener } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, computed, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
@@ -28,6 +28,19 @@ export class Appointmentlist implements OnInit {
   private alertService = inject(SweetAlertService);
   private authService = inject(Authservice);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.authService.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    this.loadAppointments();
+  });
 
   // Events emitted to parent (if hosted inside tabs)
   readonly backToDashboard = output<void>();
@@ -225,12 +238,22 @@ export class Appointmentlist implements OnInit {
       toDate = lastDay.toISOString();
     }
 
-    const payload = {
-      page: 1,
-      pageSize: 100,
-      fromDate,
-      toDate,
-    };
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.appointments.set([]);
+      this.isLoading.set(false);
+      return;
+    }
+
+    const payload = this.authService.buildWorkspaceFilterPayload(
+      {
+        page: 1,
+        pageSize: 100,
+        fromDate,
+        toDate,
+      },
+      { routeBranchId }
+    );
 
     try {
       const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(

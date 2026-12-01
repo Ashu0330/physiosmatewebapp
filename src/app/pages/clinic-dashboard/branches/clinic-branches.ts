@@ -67,6 +67,19 @@ export class ClinicBranches implements OnInit {
   }
 
   private async resolveClinicInfo(): Promise<void> {
+    const ws = this.authService.activeWorkspace();
+    if (ws) {
+      if (ws.workspaceType !== 'Clinic') {
+        this.clinicId.set(0);
+        return;
+      }
+      if (ws.clinicId && Number(ws.clinicId) > 0) {
+        this.clinicId.set(Number(ws.clinicId));
+        this.clinicName.set(ws.clinicName || '');
+        return;
+      }
+    }
+
     // 1. Direct from authService or user object (must be > 0)
     const directClinicId = Number(this.authService.getClinicId() || 0);
     if (directClinicId > 0) {
@@ -87,11 +100,12 @@ export class ClinicBranches implements OnInit {
       return;
     }
 
-    // 2. Fallback: Always try workspace resolution from backend
+    // 2. Fallback: Try workspace resolution from backend
     try {
       const res = await this.relationshipService.resolveWorkspaces();
       if (res.isSuccess && res.data?.workspaces?.length) {
-        const clinicWs = res.data.workspaces.find(w => w.clinicId && Number(w.clinicId) > 0);
+        this.authService.buildProfileOptions(res.data, user);
+        const clinicWs = res.data.workspaces.find(w => w.workspaceType === 'Clinic' && w.clinicId && Number(w.clinicId) > 0);
         if (clinicWs?.clinicId) {
           const resolvedId = Number(clinicWs.clinicId);
           this.clinicId.set(resolvedId);
@@ -102,14 +116,6 @@ export class ClinicBranches implements OnInit {
       }
     } catch (e) {
       console.warn('Workspace resolution error:', e);
-    }
-
-    // 3. Last fallback: Check user's own id if role is clinic
-    if (this.authService.getRoleId() === 3) {
-      const userId = Number(this.authService.getuserid() || user?.id || user?.Id || 0);
-      if (userId > 0) {
-        this.clinicId.set(userId);
-      }
     }
   }
 
@@ -123,9 +129,10 @@ export class ClinicBranches implements OnInit {
       if (res.isSuccess) {
         let branchList = res.data || [];
         if (this.isReceptionist()) {
+          const hasClinicWide = this.authService.hasClinicWideReceptionistAccess();
           const assignedBranchIds = this.authService.getAssignedBranchIdsForActiveClinic();
           branchList = branchList.filter((b) =>
-            b.isActive && (assignedBranchIds.length === 0 || assignedBranchIds.includes(b.id))
+            b.isActive && (hasClinicWide || assignedBranchIds.includes(b.id))
           );
         }
         this.branches.set(branchList);

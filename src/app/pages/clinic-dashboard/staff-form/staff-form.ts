@@ -287,7 +287,7 @@ export class StaffFormComponent implements OnInit, OnDestroy {
       const prevBranch = this.previousBranchId();
       if (this.isEditMode() && prevBranch && prevBranch > 0 && prevBranch !== payload.clinicBranchId) {
         await this.relationshipService.removeClinicUser(new RemoveClinicUserViewModel({
-          clinicUserId: payload.userId,
+          clinicUserId: this.clinicUserId() || payload.userId,
           clinicBranchId: prevBranch
         }));
       }

@@ -50,6 +50,34 @@
   line-height: 1.4;
 }
 
+.pm-header-info {
+  flex: 1;
+}
+
+.pm-branch-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 210px;
+}
+
+.pm-branch-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.pm-branch-select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main, #0f172a);
+  background: #ffffff;
+}
+
 /* Navigation Tabs Bar */
 .pm-tabs-bar {
   display: flex;
