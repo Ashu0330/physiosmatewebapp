@@ -1242,6 +1242,7 @@
 .list_wrapper {
   display: flex;
   gap: 20px;
+  flex: 1;
 }
 
 @media (max-width: 992px) {
