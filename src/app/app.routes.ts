@@ -45,6 +45,7 @@ export const routes: Routes = [
       { path: 'doctors/:specialty', component: Doctors, data: { isClinic: false } },
       { path: 'find-clinics', component: Doctors, data: { isClinic: true } },
       { path: 'clinics', component: Doctors, data: { isClinic: true } },
+      { path: 'clinics/:specialty', component: Doctors, data: { isClinic: true } },
       { path: 'clinics-near-you', component: Doctors, data: { isClinic: true } },
       { path: 'clinic-detail/:id', component: Doctordetail, data: { isClinic: true } },
       { path: 'clinic-detail', component: Doctordetail, data: { isClinic: true } },

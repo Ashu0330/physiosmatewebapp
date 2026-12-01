@@ -79,6 +79,10 @@ export const serverRoutes: ServerRoute[] = [
 
   // Clinics
   {
+    path: 'clinics/:specialty',
+    renderMode: RenderMode.Server,
+  },
+  {
     path: 'clinic/:id',
     renderMode: RenderMode.Client,
   },

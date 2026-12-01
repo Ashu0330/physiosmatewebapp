@@ -204,7 +204,7 @@
         </h1>
         } @else {
         <h1 class="physios-results-title">
-          {{ filteredClinics().length }} Physiotherapy {{ filteredClinics().length === 1 ? 'Clinic' : 'Clinics' }} {{ selectedCity() === 'All Cities' ? 'available' : 'available in ' + selectedCity() }}
+          {{ filteredClinics().length }} {{ selectedSpecialty() === 'all' ? 'Physiotherapy' : selectedSpecialty() }} {{ filteredClinics().length === 1 ? 'Clinic' : 'Clinics' }} {{ selectedCity() === 'All Cities' ? 'available' : 'available in ' + selectedCity() }}
         </h1>
         }
         <div class="physios-verified-subtext">
