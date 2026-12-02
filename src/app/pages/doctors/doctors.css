@@ -331,8 +331,11 @@
   align-items: center;
   text-align: center;
 }
+
 .physios-doc-avatar-col {
-  flex: 1;  
+  flex: 1;
+  max-width: 275px;
+  width: 275px;
 }
 
 .physios-doc-avatar-wrapper {
@@ -1239,6 +1242,7 @@
 .list_wrapper {
   display: flex;
   gap: 20px;
+  flex: 1;
 }
 
 @media (max-width: 992px) {

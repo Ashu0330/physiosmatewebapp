@@ -176,7 +176,7 @@
         <div class="swiper-wrapper">
           @for (item of inClinicConsultations; track item.title) {
           <div class="swiper-slide">
-            <a [routerLink]="item.route" class="physios-inclinic-card">
+            <a [routerLink]="item.route" [queryParams]="{ specialty: item.specialty }" class="physios-inclinic-card">
               <div class="physios-inclinic-img-box">
                 <img [src]="item.image" [alt]="item.title" class="physios-inclinic-img" loading="lazy" />
               </div>

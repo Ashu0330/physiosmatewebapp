@@ -1,9 +1,9 @@
 <!-- =========================================================
      1. Top Floating Pill Search Bar (Matching Mockup)
      ========================================================= -->
+<!--
 <div class="cd-top-search-wrap">
   <div class="cd-search-pill">
-    <!-- City Selector Box -->
     <div class="cd-city-box">
       <button type="button" class="cd-city-btn" (click)="toggleCity()" [attr.aria-expanded]="isCityOpen()">
         <svg class="cd-pin-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -29,10 +29,8 @@
       }
     </div>
 
-    <!-- Search Divider -->
     <div class="cd-search-divider"></div>
 
-    <!-- Search Field -->
     <div class="cd-input-box">
       <svg class="cd-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -52,13 +50,14 @@
     </div>
   </div>
 </div>
+-->
 
 <!-- =========================================================
      2. Minimal Condition Header (Strictly NO Hero Banner)
      ========================================================= -->
+<!--
 <div class="cd-header-strip">
   <div class="cd-container">
-    <!-- Breadcrumbs -->
     <nav class="cd-breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/" class="cd-bc-link">Home</a>
       <span class="cd-bc-sep">
@@ -77,7 +76,6 @@
       <span class="cd-bc-current">{{ currentCondition().title }}</span>
     </nav>
 
-    <!-- Minimal Condition Title Row -->
     <div class="cd-title-block">
       <div class="cd-title-meta">
         <span class="cd-verified-badge">
@@ -93,6 +91,7 @@
     </div>
   </div>
 </div>
+-->
 
 <!-- =========================================================
      3. Section Tabs Bar (Sticky Quick-Navigation)
@@ -120,10 +119,12 @@
         (click)="setActiveTab('prevention')" role="tab">
         Prevention
       </button>
+      <!--
       <button type="button" class="cd-tab-item" [class.active]="activeTab() === 'doctors'"
         (click)="setActiveTab('doctors')" role="tab">
         Recommended Physiotherapists
       </button>
+      -->
     </div>
   </div>
 </div>
@@ -426,9 +427,7 @@
       </div>
     </section>
 
-    <!-- =======================================================
-         Section: Recommended Physiotherapists (Matching Mockup)
-         ======================================================= -->
+    <!-- Section: Recommended Physiotherapists (hidden for now while dummy data is disabled)
     <section id="sec-doctors" class="cd-section cd-doctors-section">
       <div class="cd-doctors-header">
         <div class="cd-doctors-titles">
@@ -448,11 +447,9 @@
         </button>
       </div>
 
-      <!-- Doctors 4-Card Grid -->
       <div class="cd-doctors-grid">
         @for (doc of recommendedDoctors(); track doc.id) {
         <div class="cd-doc-card">
-          <!-- Doctor Top: Avatar with Verified Icon -->
           <div class="cd-doc-avatar-wrap">
             <img [src]="doc.photo" [alt]="doc.name" class="cd-doc-avatar" (error)="onImgError($event)" />
             <div class="cd-doc-verified-dot" title="Verified Specialist">
@@ -462,11 +459,9 @@
             </div>
           </div>
 
-          <!-- Doctor Meta Details -->
           <h3 class="cd-doc-name">{{ doc.name }}</h3>
           <p class="cd-doc-spec">{{ doc.specialist }}</p>
 
-          <!-- Rating & Reviews -->
           <div class="cd-doc-rating-row">
             <div class="cd-stars">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B">
@@ -483,7 +478,6 @@
             <span class="cd-review-count">({{ doc.reviewCount }} reviews)</span>
           </div>
 
-          <!-- Experience & Location -->
           <div class="cd-doc-info-list">
             <div class="cd-info-row">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -501,14 +495,12 @@
             </div>
           </div>
 
-          <!-- Tags -->
           <div class="cd-doc-tags">
             @for (t of doc.tags; track t) {
             <span class="physios-badge-condition">{{ t }}</span>
             }
           </div>
 
-          <!-- Dual Actions (Variable CSS Buttons) -->
           <div class="cd-doc-actions">
             <button type="button" class="physios-btn-primary physios-btn-sm cd-btn-full"
               (click)="viewDoctorProfile(doc)">
@@ -523,6 +515,7 @@
         }
       </div>
     </section>
+    -->
 
     <!-- =======================================================
          Section: Bottom CTA Consultation Banner (Matching Mockup)

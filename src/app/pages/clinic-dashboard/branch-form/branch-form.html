@@ -39,7 +39,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">1</span>
-          <h2 class="section-title">[1] Branch Identity &amp; Contact</h2>
+          <h2 class="section-title">Branch Identity &amp; Contact</h2>
         </div>
 
         <div class="form-row-4">
@@ -81,7 +81,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">2</span>
-          <h2 class="section-title">[2] Location &amp; Address</h2>
+          <h2 class="section-title">Location &amp; Address</h2>
         </div>
 
         <div class="form-row-4">
@@ -127,7 +127,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">3</span>
-          <h2 class="section-title">[3] Branch Logo, Banner &amp; Gallery</h2>
+          <h2 class="section-title">Branch Logo, Banner &amp; Gallery</h2>
         </div>
 
         <div class="form-row-2">
@@ -267,7 +267,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">4</span>
-          <h2 class="section-title">[4] Specializations &amp; Services</h2>
+          <h2 class="section-title">Specializations &amp; Services</h2>
         </div>
 
         <!-- Specializations (Multi-Select Dropdown) -->
@@ -291,7 +291,7 @@
               }
             </span>
             @if (selectedSpecialities().length > 0) {
-            <span class="multiselect-count-badge">{{ selectedSpecialities().length }}</span>
+            <!-- <span class="multiselect-count-badge">{{ selectedSpecialities().length }}</span> -->
             <button type="button" class="multiselect-clear-btn" (click)="clearSpecializations($event)"
               title="Clear all">✕</button>
             }
@@ -387,7 +387,7 @@
       <!-- ───────────────────────────────────────────────────────────── -->
       <!-- Section 5: Add-on Services (Same pattern as Practice Setup)  -->
       <!-- ───────────────────────────────────────────────────────────── -->
-      <div class="form-section">
+      <div class="form-section d-none">
         <div class="section-heading">
           <span class="section-step-badge">5</span>
           <h2 class="section-title">[5] Add-on Services
@@ -455,7 +455,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">6</span>
-          <h2 class="section-title">[6] Consultancy Availability
+          <h2 class="section-title">Consultancy Availability
             @if (branchAvailabilities().length > 0) {
             <span class="multiselect-count-badge" style="margin-left:8px">{{ branchAvailabilities().length }} added</span>
             }
@@ -549,7 +549,7 @@
       <div class="form-section">
         <div class="section-heading">
           <span class="section-step-badge">7</span>
-          <h2 class="section-title">[7] Appointment Slots
+          <h2 class="section-title">Appointment Slots
             @if (branchAppointmentSlots().length > 0) {
             <span class="multiselect-count-badge" style="margin-left:8px">{{ branchAppointmentSlots().length }} added</span>
             }
@@ -648,10 +648,10 @@
       <!-- ───────────────────────────────────────────────────────────── -->
       <!-- Section 8: Operational Settings                             -->
       <!-- ───────────────────────────────────────────────────────────── -->
-      <div class="form-section">
+      <div class="form-section d-none">
         <div class="section-heading">
           <span class="section-step-badge">8</span>
-          <h2 class="section-title">[8] Operational Settings</h2>
+          <h2 class="section-title">Operational Settings</h2>
         </div>
 
         <div class="form-row-3">

@@ -88,8 +88,9 @@ export class ConditionDetail implements OnInit {
     'Gumanpura, Kota',
   ];
 
-  // Verified Physiotherapist Doctors list
+  // Verified Physiotherapist Doctors list (commented out while dummy data is disabled)
   readonly recommendedDoctors = signal<DetailDoctor[]>([
+    /*
     {
       id: 'doc-1',
       name: 'Dr. Rohan Mehta',
@@ -134,6 +135,7 @@ export class ConditionDetail implements OnInit {
       photo: 'assets/images/physio_book_consultation.jpg',
       tags: ['Back Pain', "Women's Health"],
     },
+    */
   ]);
 
   // Clinical condition database

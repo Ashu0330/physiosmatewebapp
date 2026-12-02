@@ -161,7 +161,7 @@
 
 .form-input:focus {
   border-color: var(--primary-dark);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  /* box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); */
 }
 
 .form-input[readonly] {
@@ -269,7 +269,7 @@
 
 .staff-avatar-wrap:hover {
   border-color: var(--primary-dark);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  /* box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); */
 }
 
 .staff-avatar-img {

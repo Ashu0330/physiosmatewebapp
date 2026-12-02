@@ -2,6 +2,7 @@ import { Component, signal, computed, OnInit, OnDestroy, inject, HostListener } 
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute, NavigationEnd } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { BaseComponent } from '../../helper/base-component';
 import { PractitionerModel, PractitionerFilterViewModel, ClinicFilter } from '../../models/practitioner.model';
 import { ClinicBranchDto } from '../../models/clinic.model';
@@ -42,6 +43,7 @@ export interface ClinicItem {
 export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   form: FormGroup;
   private route = inject(ActivatedRoute);
+  private navSub?: Subscription;
   private searchDebounceTimer: any = null;
   readonly PractitionerList = signal<PractitionerModel[]>([]);
   readonly isLoading = signal<boolean>(true);
@@ -128,8 +130,9 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
 
     const spec = this.selectedSpecialty();
     if (spec !== 'all') {
+      const normalized = spec.toLowerCase();
       list = list.filter(c =>
-        c.specialties.some(s => s.toLowerCase() === spec.toLowerCase())
+        c.specialties.some(s => s.toLowerCase().includes(normalized))
       );
     }
 
@@ -149,16 +152,19 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.detectMode();
+    this.applySpecialtyFromRoute();
     if (this.isClinic()) {
       this.GetAllClinics();
     } else {
       this.GetAllDoctors();
     }
-    this.router.events.subscribe(event => {
+    this.navSub = this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         const wasClinic = this.isClinic();
+        const prevSpecialty = this.selectedSpecialty();
         this.detectMode();
-        if (wasClinic !== this.isClinic()) {
+        const specialtyChanged = this.applySpecialtyFromRoute() !== prevSpecialty;
+        if (wasClinic !== this.isClinic() || (this.isClinic() && specialtyChanged)) {
           if (this.isClinic()) {
             this.GetAllClinics();
           } else {
@@ -167,6 +173,29 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         }
       }
     });
+  }
+
+  private normalizeSpecialtyFromSlug(raw?: string | null): string {
+    const trimmed = (raw || '').trim();
+    if (!trimmed || trimmed.toLowerCase() === 'all') {
+      return 'all';
+    }
+    if (!trimmed.includes(' ') && trimmed.includes('-')) {
+      return trimmed
+        .split('-')
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+    return trimmed;
+  }
+
+  private applySpecialtyFromRoute(): string {
+    const qpSpec = this.route.snapshot.queryParamMap.get('specialty');
+    const pathSpec = this.route.snapshot.paramMap.get('specialty');
+    const resolved = this.normalizeSpecialtyFromSlug(qpSpec ?? pathSpec);
+    this.selectedSpecialty.set(resolved);
+    return resolved;
   }
 
   private detectMode(): void {
@@ -193,6 +222,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   });
 
   ngOnDestroy(): void {
+    this.navSub?.unsubscribe();
     if (this.searchDebounceTimer) {
       clearTimeout(this.searchDebounceTimer);
     }
@@ -318,6 +348,12 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
     if (this.isClinic()) {
       this.selectedCity.set('All Cities');
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { specialty: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
       this.GetAllClinics(false);
     } else {
       this.GetAllDoctors();
@@ -328,6 +364,12 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     this.selectedSpecialty.set(spec);
     this.closeDropdown();
     if (this.isClinic()) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { specialty: spec === 'all' ? null : spec },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
       this.GetAllClinics(false);
     }
   }

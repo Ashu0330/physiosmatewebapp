@@ -105,33 +105,38 @@ export class Home implements AfterViewInit, OnDestroy {
   readonly inClinicConsultations = [
     {
       title: 'Orthopedic Physiotherapy',
+      specialty: 'Orthopedic',
       subtitle: 'Pain, injuries, joints, bones & musculoskeletal conditions',
       image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=500&q=80',
-      route: '/doctors/orthopedic-physiotherapy'
+      route: '/clinics'
     },
     {
       title: 'Neurological Physiotherapy',
+      specialty: 'Neurological',
       subtitle: 'Stroke recovery, nerve conditions & movement disorders',
       image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=500&q=80',
-      route: '/doctors/gynecologist'
+      route: '/clinics'
     },
     {
       title: 'Sports Physiotherapy',
+      specialty: 'Sports',
       subtitle: 'Sports injuries, performance & injury prevention',
       image: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=500&q=80',
-      route: '/doctors/dietitian'
+      route: '/clinics'
     },
     {
       title: 'Pediatric Physiotherapy',
+      specialty: 'Pediatric',
       subtitle: 'Movement, development & rehabilitation for children',
       image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=500&q=80',
-      route: '/doctors/physiotherapist'
+      route: '/clinics'
     },
     {
       title: 'Cardiopulmonary Physiotherapy',
+      specialty: 'Cardiopulmonary',
       subtitle: 'Breathing, cardiac & respiratory rehabilitation',
       image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=500&q=80',
-      route: '/doctors/physiotherapist'
+      route: '/clinics'
     }
   ];
 

@@ -40,8 +40,8 @@
           <div class="doctor-meta-block">
             <div class="doctor-title-row">
               <h1 class="doctor-name">
-                {{ doctorDetail()?.fullName }} <span class="doctor-spec-title">{{ doctorDetail()?.specialization
-                  }}</span>
+                {{ doctorDetail()?.fullName }} 
+                <sub class="doctor-spec-title">({{ doctorDetail()?.specialization}})</sub>
               </h1>
             </div>
             <div class="doctor-degree">
@@ -566,7 +566,7 @@
       }
 
       <!-- 8. Section: Consult Q&A (#qa) -->
-      <section id="qa" class="physios-detail-section">
+      <section class="physios-detail-section">
         <div class="section-card qa-card">
           <h3 class="section-header-title mb-4">Frequently Asked Questions &amp; Consult Q&amp;A</h3>
           <div class="accordion" id="faqAccordion">
