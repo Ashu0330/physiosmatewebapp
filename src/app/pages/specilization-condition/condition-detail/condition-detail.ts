@@ -1,7 +1,8 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, signal, computed, inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { SeoService } from '../../../services/seo.service';
 
 export interface FactItem {
   icon: string;
@@ -64,6 +65,8 @@ export interface DetailDoctor {
 export class ConditionDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private platformId = inject(PLATFORM_ID);
+  private seoService = inject(SeoService);
 
   // Active condition id
   readonly conditionId = signal<string>('back-pain');
@@ -641,6 +644,7 @@ export class ConditionDetail implements OnInit {
       } else {
         this.conditionId.set('back-pain');
       }
+      this.updateConditionSeo();
     });
 
     // Also check query param if any
@@ -650,14 +654,62 @@ export class ConditionDetail implements OnInit {
         const slug = cond.toLowerCase().replace(/\s+/g, '-');
         if (this.conditionsData[slug]) {
           this.conditionId.set(slug);
+          this.updateConditionSeo();
         }
       }
+    });
+  }
+
+  private updateConditionSeo(): void {
+    const c = this.currentCondition();
+    const siteUrl = this.seoService.siteUrl;
+    const rawDesc = c.overviewDescription?.trim() || `${c.title} physiotherapy causes, symptoms, exercises, and treatments on PhysiosMate.`;
+    const description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
+    const canonicalPath = `/condition/${c.id}`;
+
+    this.seoService.updateSeo({
+      title: `${c.title} Physiotherapy — Causes, Symptoms & Treatment | PhysiosMate`,
+      description,
+      canonicalPath,
+      keywords: `${c.title}, ${c.title} physiotherapy, ${c.title} treatment, physiotherapy exercises, PhysiosMate`,
+      image: 'assets/images/physio_explore_conditions.jpg',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'MedicalCondition',
+          name: c.title,
+          description: c.overviewDescription,
+          url: `${siteUrl}${canonicalPath}`,
+          signOrSymptom: c.symptoms.map((s) => ({
+            '@type': 'MedicalSymptom',
+            name: s.title,
+            description: s.desc,
+          })),
+          possibleTreatment: c.treatments.map((t) => ({
+            '@type': 'MedicalTherapy',
+            name: t.title,
+            description: t.desc,
+          })),
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Conditions', item: `${siteUrl}/conditions` },
+            { '@type': 'ListItem', position: 3, name: c.title, item: `${siteUrl}${canonicalPath}` },
+          ],
+        },
+      ],
     });
   }
 
   // Navigation Tabs Action
   setActiveTab(tab: 'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention' | 'doctors'): void {
     this.activeTab.set(tab);
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     const elementId = `sec-${tab}`;
     const el = document.getElementById(elementId);
     if (el) {

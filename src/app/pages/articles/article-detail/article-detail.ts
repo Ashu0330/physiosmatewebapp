@@ -1,6 +1,7 @@
 import { Component, signal, OnInit, inject, HostListener, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
+import { SeoService } from '../../../services/seo.service';
 
 export interface TableOfContentItem {
   id: string;
@@ -62,6 +63,7 @@ export class ArticleDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+  private seoService = inject(SeoService);
 
   readonly isSaved = signal<boolean>(false);
   readonly shareNotification = signal<string | null>(null);
@@ -192,10 +194,60 @@ export class ArticleDetail implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
+      this.updateArticleSeo(id);
       // Scroll to top on navigation in browser
       if (isPlatformBrowser(this.platformId)) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+    });
+  }
+
+  private updateArticleSeo(routeId?: string | null): void {
+    const a = this.article();
+    const siteUrl = this.seoService.siteUrl;
+    const rawDesc = a.subtitle || a.introduction || a.title;
+    const description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
+    const canonicalPath = `/article-detail/${routeId || a.id}`;
+
+    this.seoService.updateSeo({
+      title: `${a.title} | PhysiosMate Health Articles`,
+      description,
+      canonicalPath,
+      type: 'article',
+      keywords: `${a.categoryBreadcrumb}, ${a.title}, physiotherapy guide, PhysiosMate`,
+      image: a.heroImage,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: a.title,
+          description,
+          image: this.seoService.resolveImageUrl(a.heroImage),
+          author: {
+            '@type': 'Person',
+            name: a.author.name,
+            jobTitle: a.author.role,
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: 'PhysiosMate',
+            logo: {
+              '@type': 'ImageObject',
+              url: `${siteUrl}/assets/logo.png`,
+            },
+          },
+          mainEntityOfPage: `${siteUrl}${canonicalPath}`,
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Health Articles', item: `${siteUrl}/articles` },
+            { '@type': 'ListItem', position: 3, name: a.title, item: `${siteUrl}${canonicalPath}` },
+          ],
+        },
+      ],
     });
   }
 

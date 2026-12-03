@@ -8,6 +8,7 @@ import {
   AddClinicUserViewModel,
   ClinicBranchDto,
   ClinicPractitionerDto,
+  ClinicRoleDto,
   ClinicUserDto,
   ClinicUserRoles,
   RemoveClinicUserViewModel
@@ -47,11 +48,12 @@ export class StaffFormComponent implements OnInit, OnDestroy {
 
   readonly branches = signal<ClinicBranchDto[]>([]);
   readonly practitioners = signal<ClinicPractitionerDto[]>([]);
+  readonly clinicRoles = signal<ClinicRoleDto[]>([]);
   readonly staffModel = signal<AddClinicUserViewModel>(new AddClinicUserViewModel());
   readonly profileImageFile = signal<File | null>(null);
   readonly profileImagePreview = signal<string | null>(null);
 
-  readonly roleOptions: RoleOption[] = [
+  private readonly defaultRoleOptions: RoleOption[] = [
     {
       value: ClinicUserRoles.HR,
       label: 'HR',
@@ -76,9 +78,40 @@ export class StaffFormComponent implements OnInit, OnDestroy {
 
   ];
 
+  readonly roleOptions = computed<RoleOption[]>(() => {
+    const merged = [...this.defaultRoleOptions];
+    const seen = new Set(merged.map(r => r.value.toLowerCase()));
+
+    for (const cr of this.clinicRoles()) {
+      const name = (cr.roleName || '').trim();
+      const lower = name.toLowerCase();
+      if (!name || seen.has(lower) || lower === 'owner') {
+        continue;
+      }
+      seen.add(lower);
+      const count = cr.menus?.length || cr.menuIds?.length || 0;
+      merged.push({
+        value: name,
+        label: name,
+        description: `Custom clinic role (${count} permitted ${count === 1 ? 'menu' : 'menus'}).`,
+      });
+    }
+
+    const currentRole = (this.staffModel().role || '').trim();
+    if (currentRole && !seen.has(currentRole.toLowerCase())) {
+      merged.push({
+        value: currentRole,
+        label: currentRole,
+        description: 'Assigned clinic role.',
+      });
+    }
+
+    return merged;
+  });
+
   readonly selectedRoleDescription = computed(() => {
-    const role = this.staffModel().role;
-    return this.roleOptions.find(r => r.value === role)?.description ?? '';
+    const role = (this.staffModel().role || '').toLowerCase();
+    return this.roleOptions().find(r => r.value.toLowerCase() === role)?.description ?? '';
   });
 
   readonly isPractitionerRole = computed(
@@ -94,7 +127,11 @@ export class StaffFormComponent implements OnInit, OnDestroy {
     const parsedId = idParam ? Number(idParam) : 0;
 
     if (resolvedClinicId > 0) {
-      await Promise.all([this.loadBranches(resolvedClinicId), this.loadPractitioners(resolvedClinicId)]);
+      await Promise.all([
+        this.loadBranches(resolvedClinicId),
+        this.loadPractitioners(resolvedClinicId),
+        this.loadClinicRoles(resolvedClinicId),
+      ]);
     }
 
     if (parsedId > 0) {
@@ -208,6 +245,17 @@ export class StaffFormComponent implements OnInit, OnDestroy {
       }
     } catch {
       // Optional practitioner quick-link list
+    }
+  }
+
+  private async loadClinicRoles(clinicId: number): Promise<void> {
+    try {
+      const res = await this.relationshipService.getClinicRoles(clinicId, null, false);
+      if (res.isSuccess && Array.isArray(res.data)) {
+        this.clinicRoles.set(res.data);
+      }
+    } catch {
+      // Fall back to default role options if dynamic clinic roles fail to load
     }
   }
 

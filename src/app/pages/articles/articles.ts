@@ -1,7 +1,8 @@
-import { Component, signal, computed, inject, PLATFORM_ID } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
+import { SeoService } from '../../services/seo.service';
 
 export interface ArticleAuthor {
   name: string;
@@ -30,7 +31,45 @@ export interface Article {
   templateUrl: './articles.html',
   styleUrl: './articles.css',
 })
-export class Articles {
+export class Articles implements OnInit {
+  private readonly seoService = inject(SeoService);
+
+  ngOnInit(): void {
+    const siteUrl = this.seoService.siteUrl;
+    const allArticles = [this.featuredArticle, ...this.articlesList];
+    this.seoService.updateSeo({
+      title: 'Physiotherapy & Health Articles by Experts | PhysiosMate',
+      description: 'Read evidence-based physiotherapy articles on knee pain, back pain exercises, sports injury prevention, cervical care, and post-surgery recovery.',
+      canonicalPath: '/articles',
+      keywords: 'physiotherapy articles, knee pain exercises, back pain relief, sports injury prevention, post surgery rehab, PhysiosMate',
+      image: this.featuredArticle.image,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Health Articles',
+          url: `${siteUrl}/articles`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: allArticles.map((art, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: art.title,
+              url: `${siteUrl}/article-detail/${art.id}`,
+            })),
+          },
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Health Articles', item: `${siteUrl}/articles` },
+          ],
+        },
+      ],
+    });
+  }
   // Reactive signals for filtering and state
   readonly searchQuery = signal<string>('');
   readonly activeCategory = signal<string>('All');

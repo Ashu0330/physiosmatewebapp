@@ -1,0 +1,287 @@
+<div class="physios-drive-page">
+  <div class="roles-wrapper">
+
+    <!-- Top Header Ribbon -->
+    <div class="roles-header-row">
+      <div class="header-titles">
+        <h1 class="roles-title">Clinic Roles &amp; Permissions</h1>
+        <p class="roles-subtitle">
+          Create custom clinic roles and define which sidebar menus and features each role can access.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/clinic-dashboard/staff" class="btn-secondary-link">
+          Team &amp; Staff
+        </a>
+        <button type="button" class="btn-add-role" (click)="openCreateForm()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Create Role
+        </button>
+      </div>
+    </div>
+
+    <!-- Create / Update Role & Menu Authority Form -->
+    @if (isEditorOpen()) {
+      <form class="role-editor-card" (ngSubmit)="saveRole()" novalidate>
+        <div class="editor-header-row">
+          <div>
+            <h2 class="editor-title">
+              {{ isEditMode() ? 'Update Clinic Role' : 'Create New Clinic Role' }}
+            </h2>
+            <p class="editor-subtitle">
+              Set the role name, active status, and permitted sidebar menus.
+            </p>
+          </div>
+          <button type="button" class="editor-close-btn" (click)="closeForm()" aria-label="Close role editor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="editor-top-fields">
+          <div class="form-group">
+            <label class="form-label" for="clinicRoleNameInput">
+              ROLE NAME <span class="required-asterisk">*</span>
+            </label>
+            <input
+              id="clinicRoleNameInput"
+              type="text"
+              class="form-input"
+              name="roleName"
+              maxlength="100"
+              placeholder="e.g. Front Desk Lead, Billing Coordinator, Branch Manager"
+              [ngModel]="roleName()"
+              (ngModelChange)="roleName.set($event)"
+              required />
+            <span class="field-hint">
+              Custom role names work when assigning staff in Team &amp; Staff. ("Owner" is reserved.)
+            </span>
+          </div>
+
+          <div class="form-group status-toggle-group">
+            <label class="form-label">STATUS</label>
+            <label class="status-switch-row">
+              <input
+                type="checkbox"
+                name="isActive"
+                [ngModel]="roleIsActive()"
+                (ngModelChange)="roleIsActive.set($event)" />
+              <span class="status-switch-text">
+                {{ roleIsActive() ? 'Active Role (users can access assigned menus)' : 'Inactive Role (access suspended)' }}
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Menu Permissions Picker -->
+        <div class="menu-permissions-section">
+          <div class="menu-picker-header">
+            <div>
+              <h3 class="menu-picker-title">
+                Sidebar Menu Authority
+                <span class="selected-count-pill">
+                  {{ selectedMenuIds().length }} / {{ availableMenus().length }} selected
+                </span>
+              </h3>
+            </div>
+
+            <div class="menu-picker-controls">
+              <input
+                type="text"
+                class="menu-search-input"
+                name="menuSearch"
+                placeholder="Filter menus..."
+                [ngModel]="menuSearchTerm()"
+                (ngModelChange)="menuSearchTerm.set($event)" />
+              <button type="button" class="btn-outline-sm" (click)="selectAllMenus()">Select All</button>
+              <button type="button" class="btn-outline-sm" (click)="clearAllMenus()">Clear</button>
+            </div>
+          </div>
+
+          @if (isMenusLoading()) {
+            <div class="menu-loading-box">Loading available clinic sidebar menus...</div>
+          } @else if (filteredMenus().length === 0) {
+            <div class="menu-empty-box">
+              No sidebar menus found{{ menuSearchTerm() ? ' matching "' + menuSearchTerm() + '"' : '' }}.
+            </div>
+          } @else {
+            <div class="menu-checkbox-grid">
+              @for (menu of filteredMenus(); track menu.menuId) {
+                <label class="menu-checkbox-card" [class.selected]="isMenuSelected(menu.menuId)">
+                  <input
+                    type="checkbox"
+                    [checked]="isMenuSelected(menu.menuId)"
+                    (change)="toggleMenu(menu.menuId)" />
+                  <div class="menu-checkbox-info">
+                    <span class="menu-checkbox-name">{{ menu.menuName || ('Menu #' + menu.menuId) }}</span>
+                    @if (menu.routing) {
+                      <span class="menu-checkbox-route">{{ menu.routing }}</span>
+                    }
+                  </div>
+                </label>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="editor-footer-actions">
+          <button type="button" class="btn-cancel" (click)="closeForm()" [disabled]="isSaving()">Cancel</button>
+          <button type="submit" class="btn-save-role" [disabled]="isSaving()">
+            @if (isSaving()) {
+              Saving...
+            } @else {
+              {{ isEditMode() ? 'Update Role' : 'Save Role' }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- Search & Status Filter Bar -->
+    <div class="roles-filter-bar">
+      <div class="search-input-wrap">
+        <span class="search-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search roles by name or permitted menu..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)" />
+      </div>
+
+      <div class="filter-pills-wrap">
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="activeStatusFilter() === 'all'"
+          (click)="activeStatusFilter.set('all')">
+          All Roles ({{ totalCount() }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="activeStatusFilter() === 'active'"
+          (click)="activeStatusFilter.set('active')">
+          Active ({{ activeCount() }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="activeStatusFilter() === 'inactive'"
+          (click)="activeStatusFilter.set('inactive')">
+          Inactive ({{ inactiveCount() }})
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner-border text-teal" role="status">
+          <span class="visually-hidden">Loading clinic roles...</span>
+        </div>
+        <p class="mt-2 text-muted">Loading clinic roles...</p>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!isLoading() && filteredRoles().length === 0) {
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <h3 class="empty-title">No clinic roles found</h3>
+        <p class="empty-subtitle">
+          @if (searchTerm() || activeStatusFilter() !== 'all') {
+            No clinic roles match your current search or filter criteria.
+          } @else {
+            Create dynamic roles and choose which sidebar menus each role is authorized to access.
+          }
+        </p>
+        @if (!isEditorOpen()) {
+          <button type="button" class="btn-add-role mt-3" (click)="openCreateForm()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Create Role
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Roles Grid -->
+    @if (!isLoading() && filteredRoles().length > 0) {
+      <div class="roles-grid">
+        @for (role of filteredRoles(); track role.id) {
+          <div class="role-card" [class.role-card-inactive]="!role.isActive">
+            <div class="card-header-row">
+              <div class="role-title-wrap">
+                <h3 class="role-name" [title]="role.roleName">{{ role.roleName }}</h3>
+                <span class="role-meta-date">
+                  Created {{ role.createdAt | date:'dd MMM yyyy' }}
+                </span>
+              </div>
+              <span class="status-badge" [class.badge-active]="role.isActive" [class.badge-inactive]="!role.isActive">
+                {{ role.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+
+            <div class="menu-count-label">
+              {{ role.menus.length || role.menuIds.length }} Permitted {{ (role.menus.length || role.menuIds.length) === 1 ? 'Menu' : 'Menus' }}
+            </div>
+
+            @if (role.menus && role.menus.length > 0) {
+              <div class="role-menu-chips">
+                @for (menu of role.menus; track menu.menuId) {
+                  <span class="menu-chip" [title]="menu.routing || ''">
+                    {{ menu.menuName || ('Menu #' + menu.menuId) }}
+                  </span>
+                }
+              </div>
+            } @else {
+              <p class="no-menus-note">No sidebar menus assigned yet.</p>
+            }
+
+            <div class="card-divider"></div>
+
+            <div class="card-actions-row">
+              <button type="button" class="action-link" (click)="openEditForm(role)">
+                Edit Role &amp; Menus
+              </button>
+              <span class="action-divider">|</span>
+              <button
+                type="button"
+                class="action-link"
+                [class.action-danger]="role.isActive"
+                [disabled]="togglingId() === role.id"
+                (click)="toggleRoleStatus(role)">
+                @if (togglingId() === role.id) {
+                  Updating...
+                } @else {
+                  {{ role.isActive ? 'Deactivate' : 'Activate' }}
+                }
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+  </div>
+</div>

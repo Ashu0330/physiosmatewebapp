@@ -1,14 +1,15 @@
-import { Component, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
+import { SeoService } from '../../../services/seo.service';
 
 export interface ConditionItem {
   id: string;
   title: string;
   description: string;
-  therapistsCount: string;
-  therapistsNum: number;
+  // therapistsCount: string;
+  // therapistsNum: number;
   category: 'Body Area' | 'Focus Area';
   subCategory: string;
   bgColor: string;
@@ -24,7 +25,10 @@ export interface ConditionItem {
   templateUrl: './condition.html',
   styleUrl: './condition.css',
 })
-export class Condition {
+export class Condition implements OnInit {
+  private readonly seoService = inject(SeoService);
+  private readonly platformId = inject(PLATFORM_ID);
+
   // Search & Sort state
   searchQuery = signal<string>('');
   sortBy = signal<'popular' | 'therapists' | 'name'>('popular');
@@ -39,8 +43,8 @@ export class Condition {
       id: 'back-pain',
       title: 'Back Pain',
       description: 'Get relief from lower, upper or chronic back pain.',
-      therapistsCount: '1,200+ Physiotherapists',
-      therapistsNum: 1200,
+      // therapistsCount: '1,200+ Physiotherapists',
+      // therapistsNum: 1200,
       category: 'Body Area',
       subCategory: 'Back & Spine',
       bgColor: '#F0F6FC',
@@ -52,8 +56,8 @@ export class Condition {
       id: 'neck-pain',
       title: 'Neck Pain',
       description: 'Treat stiffness, tension and neck mobility issues.',
-      therapistsCount: '950+ Physiotherapists',
-      therapistsNum: 950,
+      // therapistsCount: '950+ Physiotherapists',
+      // therapistsNum: 950,
       category: 'Body Area',
       subCategory: 'Neck',
       bgColor: '#FFF5F5',
@@ -65,8 +69,8 @@ export class Condition {
       id: 'knee-pain',
       title: 'Knee Pain',
       description: 'Recover from injury, arthritis or post-surgical care.',
-      therapistsCount: '1,050+ Physiotherapists',
-      therapistsNum: 1050,
+      // therapistsCount: '1,050+ Physiotherapists',
+      // therapistsNum: 1050,
       category: 'Body Area',
       subCategory: 'Knee',
       bgColor: '#F4F0FB',
@@ -78,8 +82,8 @@ export class Condition {
       id: 'shoulder-pain',
       title: 'Shoulder Pain',
       description: 'Find care for frozen shoulder, rotator cuff and more.',
-      therapistsCount: '780+ Physiotherapists',
-      therapistsNum: 780,
+      // therapistsCount: '780+ Physiotherapists',
+      // therapistsNum: 780,
       category: 'Body Area',
       subCategory: 'Shoulder',
       bgColor: '#FFF9EE',
@@ -91,8 +95,8 @@ export class Condition {
       id: 'sports-injury',
       title: 'Sports Injury',
       description: 'Get back to your best with expert sports rehab.',
-      therapistsCount: '640+ Physiotherapists',
-      therapistsNum: 640,
+      // therapistsCount: '640+ Physiotherapists',
+      // therapistsNum: 640,
       category: 'Focus Area',
       subCategory: 'Sports Rehab',
       bgColor: '#F0FAF6',
@@ -104,8 +108,8 @@ export class Condition {
       id: 'post-surgical-rehabilitation',
       title: 'Post-Surgical Rehabilitation',
       description: 'Recover faster with personalized physiotherapy.',
-      therapistsCount: '890+ Physiotherapists',
-      therapistsNum: 890,
+      // therapistsCount: '890+ Physiotherapists',
+      // therapistsNum: 890,
       category: 'Focus Area',
       subCategory: 'Post-Surgical Care',
       bgColor: '#FDF2F4',
@@ -117,8 +121,8 @@ export class Condition {
       id: 'hip-pain',
       title: 'Hip Pain',
       description: 'Improve mobility and reduce hip discomfort.',
-      therapistsCount: '620+ Physiotherapists',
-      therapistsNum: 620,
+      // therapistsCount: '620+ Physiotherapists',
+      // therapistsNum: 620,
       category: 'Body Area',
       subCategory: 'Hip',
       bgColor: '#F0F7FD',
@@ -130,8 +134,8 @@ export class Condition {
       id: 'foot-ankle-pain',
       title: 'Foot & Ankle Pain',
       description: 'Treat sprains, fractures and chronic pain.',
-      therapistsCount: '580+ Physiotherapists',
-      therapistsNum: 580,
+      // therapistsCount: '580+ Physiotherapists',
+      // therapistsNum: 580,
       category: 'Body Area',
       subCategory: 'Foot & Ankle',
       bgColor: '#FFF6F0',
@@ -143,8 +147,8 @@ export class Condition {
       id: 'hand-wrist-pain',
       title: 'Hand & Wrist Pain',
       description: 'Relief for strain, arthritis and repetitive stress.',
-      therapistsCount: '420+ Physiotherapists',
-      therapistsNum: 420,
+      // therapistsCount: '420+ Physiotherapists',
+      // therapistsNum: 420,
       category: 'Body Area',
       subCategory: 'Hand & Wrist',
       bgColor: '#FFF1F2',
@@ -156,8 +160,8 @@ export class Condition {
       id: 'elbow-pain',
       title: 'Elbow Pain',
       description: "Manage tennis elbow, golfer's elbow and more.",
-      therapistsCount: '410+ Physiotherapists',
-      therapistsNum: 410,
+  //     therapistsCount: '410+ Physiotherapists',
+ //      therapistsNum: 410,
       category: 'Body Area',
       subCategory: 'Elbow',
       bgColor: '#FFF7ED',
@@ -169,8 +173,8 @@ export class Condition {
       id: 'womens-health',
       title: "Women's Health",
       description: 'Specialized care for pre & postnatal needs.',
-      therapistsCount: '520+ Physiotherapists',
-      therapistsNum: 520,
+  //     therapistsCount: '520+ Physiotherapists',
+ //      therapistsNum: 520,
       category: 'Focus Area',
       subCategory: "Women's Health",
       bgColor: '#FDF2F8',
@@ -182,8 +186,8 @@ export class Condition {
       id: 'pediatric-physiotherapy',
       title: 'Pediatric Physiotherapy',
       description: 'Support for developmental and movement concerns.',
-      therapistsCount: '460+ Physiotherapists',
-      therapistsNum: 460,
+      // therapistsCount: '460+ Physiotherapists',
+      // therapistsNum: 460,
       category: 'Focus Area',
       subCategory: 'Pediatric Care',
       bgColor: '#EFF6FF',
@@ -195,8 +199,8 @@ export class Condition {
       id: 'geriatric-care',
       title: 'Geriatric Care',
       description: 'Stay active and independent at every age.',
-      therapistsCount: '390+ Physiotherapists',
-      therapistsNum: 390,
+      // therapistsCount: '390+ Physiotherapists',
+      // therapistsNum: 390,
       category: 'Focus Area',
       subCategory: 'Geriatric Care',
       bgColor: '#F0FDFA',
@@ -208,8 +212,8 @@ export class Condition {
       id: 'neurological-conditions',
       title: 'Neurological Conditions',
       description: "Care for stroke, Parkinson's disease and more.",
-      therapistsCount: '350+ Physiotherapists',
-      therapistsNum: 350,
+      // therapistsCount: '350+ Physiotherapists',
+      // therapistsNum: 350,
       category: 'Focus Area',
       subCategory: 'Neurological Conditions',
       bgColor: '#FAF5FF',
@@ -221,8 +225,8 @@ export class Condition {
       id: 'posture-correction',
       title: 'Posture Correction',
       description: 'Improve posture and prevent future pain.',
-      therapistsCount: '610+ Physiotherapists',
-      therapistsNum: 610,
+      // therapistsCount: '610+ Physiotherapists',
+      // therapistsNum: 610,
       category: 'Focus Area',
       subCategory: 'Posture Correction',
       bgColor: '#FEFCE8',
@@ -234,8 +238,8 @@ export class Condition {
       id: 'general-wellness',
       title: 'General Wellness',
       description: 'Stay healthy, active and pain-free.',
-      therapistsCount: '700+ Physiotherapists',
-      therapistsNum: 700,
+      // therapistsCount: '700+ Physiotherapists',
+      // therapistsNum: 700,
       category: 'Focus Area',
       subCategory: 'General Wellness',
       bgColor: '#F5F3FF',
@@ -245,7 +249,33 @@ export class Condition {
     },
   ];
 
-  constructor(private router: Router) {}
+  constructor(private router: Router) { }
+
+  ngOnInit(): void {
+    const siteUrl = this.seoService.siteUrl;
+    this.seoService.updateSeo({
+      title: 'Physiotherapy Conditions Treated — Back, Neck, Knee & Rehab | PhysiosMate',
+      description: 'Explore orthopedic, neurological, sports, pediatric, geriatric, and post-surgical conditions treated by expert physiotherapists on PhysiosMate.',
+      canonicalPath: '/conditions',
+      keywords: 'back pain physiotherapy, neck pain treatment, knee pain rehab, sports injury physiotherapy, posture correction, PhysiosMate',
+      image: 'assets/images/physio_explore_conditions.jpg',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'All Physiotherapy Conditions',
+        url: `${siteUrl}/conditions`,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: this.allConditions.map((cond, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: cond.title,
+            url: `${siteUrl}/condition/${cond.id}`,
+          })),
+        },
+      },
+    });
+  }
 
   // Filtered and sorted conditions
   filteredConditions = computed(() => {
@@ -263,8 +293,8 @@ export class Condition {
     const sort = this.sortBy();
     return list.sort((a, b) => {
       if (sort === 'therapists') {
-        return b.therapistsNum - a.therapistsNum;
-      } else if (sort === 'name') {
+      } 
+       if (sort === 'name') {
         return a.title.localeCompare(b.title);
       } else {
         return a.popularRank - b.popularRank;
@@ -305,10 +335,12 @@ export class Condition {
   setPage(page: number): void {
     if (page >= 1 && page <= this.totalPages()) {
       this.currentPage.set(page);
-      // Smooth scroll back to top of conditions grid
-      const gridElem = document.getElementById('conditions-grid-section');
-      if (gridElem) {
-        gridElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (isPlatformBrowser(this.platformId)) {
+        // Smooth scroll back to top of conditions grid
+        const gridElem = document.getElementById('conditions-grid-section');
+        if (gridElem) {
+          gridElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
     }
   }

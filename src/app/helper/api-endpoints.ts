@@ -34,6 +34,10 @@ export const ApiEndPoints = {
     RemoveClinicUser: 'ClinicRelationship/RemoveClinicUser',
     ClinicUsers: 'ClinicRelationship/ClinicUsers',
     MyManagedClinics: 'ClinicRelationship/MyManagedClinics',
+    SaveClinicRole: 'ClinicRelationship/SaveClinicRole',
+    ClinicRoles: 'ClinicRelationship/ClinicRoles',
+    ClinicUserSidebar: 'ClinicRelationship/ClinicUserSidebar',
+    CheckClinicAccess: 'ClinicRelationship/CheckClinicAccess',
 
     // ── Explore / Discovery ─────────────────────────────────────────────────────
     GetPractitioners: 'Explore/GetPractitioners',

@@ -1,4 +1,4 @@
-import { Component, computed, OnInit, AfterViewInit, OnDestroy, HostListener, inject, ElementRef, PLATFORM_ID, signal, ViewChild } from '@angular/core';
+import { Component, computed, OnInit, AfterViewInit, OnDestroy, HostListener, inject, ElementRef, PLATFORM_ID, PendingTasks, signal, ViewChild } from '@angular/core';
 import Swiper from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,6 +7,7 @@ import { FormGroup, Validators } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ExploreService } from '../../services/explore.service';
 import { BookingService } from '../booking/booking.service';
+import { SeoService } from '../../services/seo.service';
 import { BaseComponent } from '../../helper/base-component';
 import { ApiEndPoints } from '../../helper/api-endpoints';
 import { Availability, CarouselDay, PractitionerDetailedData, providerReview, slots } from '../../models/practitioner.model';
@@ -28,6 +29,8 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   private readonly bookingService = inject(BookingService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly elRef = inject(ElementRef);
+  private readonly seoService = inject(SeoService);
+  private readonly pendingTasks = inject(PendingTasks);
   private scrollRafId: number | null = null;
 
   @ViewChild('daySwiperRef') daySwiperRef?: ElementRef<HTMLElement>;
@@ -126,7 +129,8 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   async ngOnInit(): Promise<void> {
     this.GetDate();
     const id = this.route.snapshot.paramMap.get('id');
-    this.practitionerId = id ? (ExploreService.extractIdFromSlug(id) || Number(id)) : 0;
+    const parsedId = id ? (ExploreService.extractIdFromSlug(id) ?? Number(id)) : 0;
+    this.practitionerId = Number.isFinite(parsedId) && parsedId > 0 ? parsedId : 0;
 
     const isClinicRoute =
       this.route.snapshot.data['isClinic'] === true ||
@@ -138,15 +142,18 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     this.initForms();
 
     this.createReviewForm();
+    this.updateProfileSeo();
 
-
-    // Fetch initial backend data in parallel
-    await Promise.all([
-      this.GetDoctorById(),
-      this.GetAllReview(),
-      this.loadAvailability()
-    ]);
-    this.autoSelectAvailableDay();
+    // Fetch initial backend data in parallel and hold SSR stability until resolved
+    await this.pendingTasks.run(async () => {
+      await Promise.all([
+        this.GetDoctorById(),
+        this.GetAllReview(),
+        this.loadAvailability()
+      ]);
+      this.autoSelectAvailableDay();
+      this.updateProfileSeo();
+    });
 
     if (isPlatformBrowser(this.platformId)) {
       setTimeout(() => {
@@ -593,6 +600,101 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         consultationFee: res.data.consultationFee ?? this.practitioner.consultationFee ?? 500
       });
     }
+  }
+
+  private updateProfileSeo(): void {
+    const siteUrl = this.seoService.siteUrl;
+    const clinicMode = this.isClinic();
+    const doc = this.doctorDetail() as any;
+    const idPart = this.practitionerId > 0 ? `/${this.practitionerId}` : '';
+    const canonicalPath = clinicMode ? `/clinic-detail${idPart}` : `/doctor-detail${idPart}`;
+
+    if (!doc?.fullName) {
+      this.seoService.updateSeo({
+        title: clinicMode
+          ? 'Physiotherapy Clinic Profile & Booking | PhysiosMate'
+          : 'Physiotherapist Profile & Appointment Booking | PhysiosMate',
+        description: clinicMode
+          ? 'View physiotherapy clinic details, specialist team, services, and available appointment slots on PhysiosMate.'
+          : 'View physiotherapist qualifications, patient reviews, experience, and book an appointment online on PhysiosMate.',
+        canonicalPath,
+        type: clinicMode ? 'website' : 'profile',
+      });
+      return;
+    }
+
+    const name: string = doc.fullName;
+    const rawCity = (doc.city || doc.stateName || doc.state || '').trim();
+    const citySuffix = rawCity ? ` in ${rawCity}` : '';
+    const spec = (doc.specialization || 'Physiotherapist').trim();
+    const aboutText = (doc.about || '').trim();
+    const fallbackDescription = clinicMode
+      ? `${name}${doc.clinicAddress ? ' at ' + doc.clinicAddress : ''}. View physiotherapy services, verified reviews, and book clinic visits on PhysiosMate.`
+      : `Book an appointment with ${name} (${spec})${doc.experienceYears ? `, ${doc.experienceYears} years experience` : ''}${citySuffix}. Read verified patient reviews on PhysiosMate.`;
+    const rawDescription = aboutText.length >= 40 ? aboutText : fallbackDescription;
+    const description = rawDescription.length > 160 ? `${rawDescription.slice(0, 157)}...` : rawDescription;
+    const image = clinicMode ? (this.clinicBannerUrl() || doc.profileImage) : doc.profileImage;
+    const ratingValue = Number(doc.avgRating ?? 0);
+    const reviewCount = Number(doc.totalReviews ?? 0);
+
+    const profileSchema: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': clinicMode ? 'MedicalClinic' : 'Physician',
+      name,
+      description,
+      url: `${siteUrl}${canonicalPath}`,
+      image: this.seoService.resolveImageUrl(image),
+    };
+
+    if (clinicMode) {
+      if (doc.clinicAddress) {
+        profileSchema['address'] = doc.clinicAddress;
+      }
+      if (doc.phone) {
+        profileSchema['telephone'] = doc.phone;
+      }
+    } else {
+      profileSchema['medicalSpecialty'] = spec;
+      if (doc.clinicName) {
+        profileSchema['worksFor'] = { '@type': 'MedicalClinic', name: doc.clinicName };
+      }
+    }
+
+    if (reviewCount > 0 && ratingValue > 0) {
+      profileSchema['aggregateRating'] = {
+        '@type': 'AggregateRating',
+        ratingValue,
+        reviewCount,
+      };
+    }
+
+    this.seoService.updateSeo({
+      title: clinicMode
+        ? `${name} — Physiotherapy Clinic${citySuffix} | PhysiosMate`
+        : `${name} — ${spec}${citySuffix} | PhysiosMate`,
+      description,
+      canonicalPath,
+      type: clinicMode ? 'website' : 'profile',
+      keywords: `${name}, ${spec}, physiotherapy${rawCity ? ', ' + rawCity : ''}, book appointment, PhysiosMate`,
+      image,
+      jsonLd: [
+        profileSchema,
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: clinicMode ? 'Clinics' : 'Physiotherapists',
+              item: `${siteUrl}${clinicMode ? '/clinics' : '/doctors'}`,
+            },
+            { '@type': 'ListItem', position: 3, name, item: `${siteUrl}${canonicalPath}` },
+          ],
+        },
+      ],
+    });
   }
 
   /** Bookmark / Save Doctor toggle */

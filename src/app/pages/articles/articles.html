@@ -122,10 +122,9 @@
                 <span class="meta-date-read">{{ featuredArticle.date }} &bull; {{ featuredArticle.readTime }}</span>
               </div>
 
-              <button
-                type="button"
+              <a
                 class="article-read-btn"
-                (click)="openArticle(featuredArticle)"
+                [routerLink]="['/article-detail', featuredArticle.id]"
               >
                 <span>Read Article</span>
                 <svg
@@ -142,7 +141,7 @@
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
-              </button>
+              </a>
             </div>
           </div>
         </div>
@@ -215,10 +214,9 @@
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <a
                   class="article-read-btn article-card-btn"
-                  (click)="openArticle(article)"
+                  [routerLink]="['/article-detail', article.id]"
                 >
                   <span>Read Article</span>
                   <svg
@@ -235,7 +233,7 @@
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
                   </svg>
-                </button>
+                </a>
               </div>
             </article>
           }

@@ -36,6 +36,31 @@
   margin: 0;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-manage-roles {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.btn-manage-roles:hover {
+  background-color: var(--bg-muted);
+}
+
 .btn-add-staff {
   display: inline-flex;
   align-items: center;

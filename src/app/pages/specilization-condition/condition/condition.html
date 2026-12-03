@@ -109,8 +109,7 @@
     @if (paginatedConditions().length > 0) {
     <div class="cond-grid">
       @for (cond of paginatedConditions(); track cond.id) {
-      <div class="cond-card" (click)="navigateToCondition(cond)" role="button" tabindex="0"
-        (keyup.enter)="navigateToCondition(cond)">
+      <a class="cond-card" [routerLink]="['/condition', cond.id]">
         <!-- Top Visual Banner with Condition Illustration -->
         <div class="cond-card-visual" [style.background-color]="cond.bgColor">
           <div class="cond-illustration-wrap">
@@ -357,9 +356,9 @@
 
           <!-- Card Footer (Count + Action Arrow) -->
           <div class="cond-card-footer">
-            <span class="cond-therapists-count">
+            <!-- <span class="cond-therapists-count">
               <strong>{{ cond.therapistsCount }}</strong>
-            </span>
+            </span> -->
             <div class="cond-arrow-btn" aria-label="Find physiotherapists for {{ cond.title }}">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                 stroke-linecap="round" stroke-linejoin="round">
@@ -369,7 +368,7 @@
             </div>
           </div>
         </div>
-      </div>
+      </a>
       }
     </div>
 
