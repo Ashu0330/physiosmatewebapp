@@ -84,11 +84,11 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'clinic/:id',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
   {
     path: 'clinic-detail/:id',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
 
   // Doctors / Providers
@@ -98,15 +98,15 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'doctor-detail',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
   {
     path: 'doctor-detail/:id',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
   {
     path: 'doctor/:id',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
   {
     path: 'find-doctors',
@@ -114,7 +114,7 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'providers/:id',
-    renderMode: RenderMode.Client,
+    renderMode: RenderMode.Server,
   },
 
   // ─── All other static routes — prerendered at build time ───────────────────

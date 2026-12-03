@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /complete-solo-profile
+Disallow: /booking
+Disallow: /doctor-dashboard
+Disallow: /clinic-dashboard
+Disallow: /user-dashboard
+Disallow: /settings
+Disallow: /practice-management
+Disallow: /schedule-treatment
+Disallow: /consultancy-list
+
+Sitemap: https://physiosmate.com/sitemap.xml

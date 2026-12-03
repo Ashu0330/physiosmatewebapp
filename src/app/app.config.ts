@@ -1,7 +1,7 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay, withHttpTransferCacheOptions } from '@angular/platform-browser';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './authinterceptor/authinterceptor';
@@ -17,7 +17,17 @@ export const appConfig: ApplicationConfig = {
         anchorScrolling: 'enabled'
       })
     ),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(
+      withEventReplay(),
+      withHttpTransferCacheOptions({
+        includePostRequests: true,
+        filter: (req) =>
+          req.method === 'GET' ||
+          req.method === 'HEAD' ||
+          req.url.includes('Explore/GetPractitioners') ||
+          req.url.includes('Explore/GetClinics')
+      })
+    ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor]))
   ]
 };

@@ -50,7 +50,7 @@
             </label>
             <select class="form-input" name="role" [ngModel]="staffModel().role"
               (ngModelChange)="updateField('role', $event)" required>
-              @for (opt of roleOptions; track opt.value) {
+              @for (opt of roleOptions(); track opt.value) {
               <option [ngValue]="opt.value">{{ opt.label }}</option>
               }
             </select>

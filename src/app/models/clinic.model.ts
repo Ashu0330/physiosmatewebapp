@@ -176,3 +176,64 @@ export interface ClinicPractitionerDto {
   rejectedAt?: string | null;
   leftAt?: string | null;
 }
+
+// ─── Clinic Role & Sidebar Permission Models ──────────────────────────────────
+
+/** Request payload matching C# SaveClinicRoleViewModel */
+export interface SaveClinicRoleViewModel {
+  id: number;
+  clinicId: number;
+  roleName: string;
+  isActive: boolean;
+  menuIds: number[];
+}
+
+/** Response item matching C# ClinicSidebarMenuDto */
+export interface ClinicSidebarMenuDto {
+  menuId: number;
+  menuName?: string | null;
+  parentMenuId?: number | null;
+  type?: string | null;
+  icon?: string | null;
+  routing?: string | null;
+  isActive?: boolean | null;
+  canView: boolean;
+}
+
+/** Response item matching C# ClinicRoleDto */
+export interface ClinicRoleDto {
+  id: number;
+  clinicId: number;
+  roleName: string;
+  isActive: boolean;
+  createdAt: string;
+  menuIds: number[];
+  menus: ClinicSidebarMenuDto[];
+}
+
+/** Request payload matching C# CheckClinicMenuAccessViewModel */
+export interface CheckClinicMenuAccessViewModel {
+  clinicId: number;
+  branchId?: number | null;
+  clinicBranchId?: number | null;
+  menuId?: number | null;
+  menuName?: string | null;
+  routing?: string | null;
+}
+
+/** Response item matching C# ClinicMenuAccessCheckDto */
+export interface ClinicMenuAccessCheckDto {
+  isAuthorized: boolean;
+  canView: boolean;
+  isClinicUser: boolean;
+  isOwner: boolean;
+  clinicId?: number | null;
+  branchId?: number | null;
+  roleName?: string | null;
+  clinicRoleId?: number | null;
+  menuId?: number | null;
+  menuName?: string | null;
+  routing?: string | null;
+  denialReason?: string | null;
+  permittedMenus: ClinicSidebarMenuDto[];
+}

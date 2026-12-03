@@ -1,4 +1,4 @@
-import { Component, signal, computed, OnInit, OnDestroy, inject, HostListener } from '@angular/core';
+import { Component, signal, computed, OnInit, OnDestroy, inject, HostListener, PendingTasks } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute, NavigationEnd } from '@angular/router';
@@ -9,6 +9,7 @@ import { ClinicBranchDto } from '../../models/clinic.model';
 import { ApiEndPoints } from '../../helper/api-endpoints';
 import { SharedModule } from '../../shared/shared-module';
 import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { SeoService } from '../../services/seo.service';
 
 
 export interface ClinicItem {
@@ -43,6 +44,8 @@ export interface ClinicItem {
 export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   form: FormGroup;
   private route = inject(ActivatedRoute);
+  private readonly seoService = inject(SeoService);
+  private readonly pendingTasks = inject(PendingTasks);
   private navSub?: Subscription;
   private searchDebounceTimer: any = null;
   readonly PractitionerList = signal<PractitionerModel[]>([]);
@@ -153,11 +156,16 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.detectMode();
     this.applySpecialtyFromRoute();
-    if (this.isClinic()) {
-      this.GetAllClinics();
-    } else {
-      this.GetAllDoctors();
-    }
+    this.updateListingSeo();
+
+    this.pendingTasks.run(async () => {
+      if (this.isClinic()) {
+        await this.GetAllClinics();
+      } else {
+        await this.GetAllDoctors();
+      }
+    });
+
     this.navSub = this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         const wasClinic = this.isClinic();
@@ -170,8 +178,101 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
           } else {
             this.GetAllDoctors();
           }
+        } else {
+          this.updateListingSeo();
         }
       }
+    });
+  }
+
+  private updateListingSeo(): void {
+    const siteUrl = this.seoService.siteUrl;
+    const clinicMode = this.isClinic();
+    const city = this.selectedCity();
+    const hasCity = Boolean(city && city !== 'All Cities');
+    const citySuffix = hasCity ? ` in ${city}` : '';
+    const specSlug = this.route.snapshot.paramMap.get('specialty');
+
+    if (clinicMode) {
+      const spec = this.selectedSpecialty();
+      const specLabel = spec !== 'all' ? `${spec} Physiotherapy` : 'Physiotherapy';
+      const clinics = this.filteredClinics();
+      const canonicalPath = specSlug ? `/clinics/${specSlug}` : '/clinics';
+
+      this.seoService.updateSeo({
+        title: `${specLabel} Clinics${citySuffix} — Book Appointments | PhysiosMate`,
+        description: `Browse ${clinics.length > 0 ? clinics.length + ' ' : ''}verified ${specLabel.toLowerCase()} clinics${citySuffix}. Compare specialists, clinic branches, consultation fees, and book online on PhysiosMate.`,
+        canonicalPath,
+        keywords: `${specLabel} clinics, physiotherapy clinic${hasCity ? ' ' + city : ''}, rehabilitation center, PhysiosMate`,
+        image: 'assets/images/physio_clinic_near_you.jpg',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: `${specLabel} Clinics${citySuffix}`,
+            url: `${siteUrl}${canonicalPath}`,
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: clinics.length,
+              itemListElement: clinics.slice(0, 10).map((c, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: c.name,
+                url: `${siteUrl}/clinic-detail/${c.id}`,
+              })),
+            },
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+              { '@type': 'ListItem', position: 2, name: 'Clinics', item: `${siteUrl}/clinics` },
+              ...(specSlug ? [{ '@type': 'ListItem', position: 3, name: specLabel, item: `${siteUrl}${canonicalPath}` }] : []),
+            ],
+          },
+        ],
+      });
+      return;
+    }
+
+    const docs = this.PractitionerList();
+    const roleLabel = this.currentSpecialty() || 'Physiotherapists';
+    const canonicalPath = specSlug ? `/doctors/${specSlug}` : '/doctors';
+
+    this.seoService.updateSeo({
+      title: `Best ${roleLabel}${citySuffix} — Book Online Consultation | PhysiosMate`,
+      description: `Compare ${docs.length > 0 ? docs.length + ' ' : ''}verified ${roleLabel.toLowerCase()}${citySuffix}. View qualifications, reviews, consultation fees, and book home or clinic visits on PhysiosMate.`,
+      canonicalPath,
+      keywords: `${roleLabel}, physiotherapist${hasCity ? ' ' + city : ''}, home physiotherapy, book physiotherapist, PhysiosMate`,
+      image: 'assets/images/physio_find_doctor.jpg',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: `${roleLabel}${citySuffix}`,
+          url: `${siteUrl}${canonicalPath}`,
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: docs.length,
+            itemListElement: docs.slice(0, 10).map((d, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: d.fullName,
+              url: `${siteUrl}/doctor-detail/${d.practitionerId}`,
+            })),
+          },
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Physiotherapists', item: `${siteUrl}/doctors` },
+            ...(specSlug ? [{ '@type': 'ListItem', position: 3, name: roleLabel, item: `${siteUrl}${canonicalPath}` }] : []),
+          ],
+        },
+      ],
     });
   }
 
@@ -484,6 +585,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
       this.allClinics.set([]);
     } finally {
       this.isLoading.set(false);
+      this.updateListingSeo();
     }
   }
 
@@ -547,6 +649,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
       this.PractitionerList.set([]);
     } finally {
       this.isLoading.set(false);
+      this.updateListingSeo();
     }
   }
 

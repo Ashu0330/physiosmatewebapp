@@ -57,14 +57,36 @@ export class ClinicStaff implements OnInit {
   );
   readonly leftPractitionerCount = computed(() => this.branchScopedLeftPractitioners().length);
 
-  readonly roleFilterOptions = computed(() => [
-    { value: 'all', label: 'All Team', count: this.totalCount() },
-    { value: ClinicUserRoles.Manager, label: 'Managers', count: this.managerCount() },
-    { value: ClinicUserRoles.Doctor, label: 'Doctor', count: this.practitionerCount() },
-    { value: ClinicUserRoles.Receptionist, label: 'Receptionists', count: this.receptionistCount() },
-    { value: ClinicUserRoles.Staff, label: 'Staff', count: this.staffCount() },
-    { value: LEFT_PRACTITIONERS_FILTER, label: 'Left Practitioners', count: this.leftPractitionerCount() },
-  ]);
+  readonly roleFilterOptions = computed(() => {
+    const staff = this.branchScopedStaff();
+    const baseOptions = [
+      { value: 'all', label: 'All Team', count: this.totalCount() },
+      { value: ClinicUserRoles.Manager, label: 'Managers', count: this.managerCount() },
+      { value: ClinicUserRoles.Doctor, label: 'Doctor', count: this.practitionerCount() },
+      { value: ClinicUserRoles.Receptionist, label: 'Receptionists', count: this.receptionistCount() },
+      { value: ClinicUserRoles.Staff, label: 'Staff', count: this.staffCount() },
+    ];
+    const seen = new Set(baseOptions.map(o => o.value.toLowerCase()));
+    for (const member of staff) {
+      const roleName = (member.role || '').trim();
+      const lower = roleName.toLowerCase();
+      if (!roleName || seen.has(lower) || lower === 'owner') {
+        continue;
+      }
+      seen.add(lower);
+      baseOptions.push({
+        value: roleName,
+        label: roleName,
+        count: staff.filter(u => (u.role || '').trim().toLowerCase() === lower).length,
+      });
+    }
+    baseOptions.push({
+      value: LEFT_PRACTITIONERS_FILTER,
+      label: 'Left Practitioners',
+      count: this.leftPractitionerCount(),
+    });
+    return baseOptions;
+  });
 
   private readonly branchScopedStaff = computed(() => {
     const branchId = this.selectedBranchId();

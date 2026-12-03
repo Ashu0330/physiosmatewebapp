@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, inject, OnInit, PendingTasks, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -8,6 +8,7 @@ import { ApiEndPoints } from '../../helper/api-endpoints';
 import { promises } from 'dns';
 import { PractitionerModel } from '../../models/practitioner.model';
 import { SharedModule } from '../../shared/shared-module';
+import { SeoService } from '../../services/seo.service';
 
 export interface BadgeItem {
   iconType: 'verified' | 'clinic' | 'booking';
@@ -60,6 +61,9 @@ export interface ValuePropItem {
   encapsulation: ViewEncapsulation.None,
 })
 export class Findphysiotherapist extends BaseComponent implements OnInit {
+  private readonly seoService = inject(SeoService);
+  private readonly pendingTasks = inject(PendingTasks);
+
   // Search state
   selectedCity = 'Mumbai';
   isCityOpen = false;
@@ -67,9 +71,26 @@ export class Findphysiotherapist extends BaseComponent implements OnInit {
   searchQuery = '';
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([
-      this.GetAllDoctors()
-    ]);
+    this.seoService.updateSeo({
+      title: 'Find a Physiotherapist Near You | Home & Clinic Visits — PhysiosMate',
+      description: 'Connect with verified physiotherapists for back pain, neck pain, knee rehab, sports injuries, and post-surgical care. Book home or in-clinic visits online.',
+      canonicalPath: '/find-physiotherapist',
+      keywords: 'find physiotherapist, home visit physiotherapy, sports physiotherapy, back pain specialist, PhysiosMate',
+      image: 'assets/images/physio_home_care.jpg',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'MedicalWebPage',
+        name: 'Find a Physiotherapist',
+        url: `${this.seoService.siteUrl}/find-physiotherapist`,
+        description: 'Discover and book verified physiotherapists for home visits and clinic consultations.',
+      },
+    });
+
+    await this.pendingTasks.run(async () => {
+      await Promise.all([
+        this.GetAllDoctors()
+      ]);
+    });
   }
   readonly popularCities = [
     'Mumbai', 'Delhi NCR', 'Bangalore', 'Hyderabad', 'Pune', 'Chennai', 'Kolkata', 'Kota'

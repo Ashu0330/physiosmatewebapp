@@ -5,12 +5,17 @@ import { ApiEndPoints } from '../helper/api-endpoints';
 import { ApiResponse } from '../models/apiresponse';
 import {
   AddClinicUserViewModel,
+  CheckClinicMenuAccessViewModel,
   ClinicBranchDto,
   ClinicBranchViewModel,
+  ClinicMenuAccessCheckDto,
   ClinicPractitionerDto,
+  ClinicRoleDto,
+  ClinicSidebarMenuDto,
   ClinicUserDto,
   ClinicUserRoles,
   RemoveClinicUserViewModel,
+  SaveClinicRoleViewModel,
   SetBranchStatusViewModel,
   UserWorkspaceItemDto,
   WorkspaceResolutionDto
@@ -273,5 +278,56 @@ export class ClinicRelationshipService {
       user,
       soloSetupMode: true,
     });
+  }
+
+  // ─── Clinic Roles & Sidebar Permissions ────────────────────────────────────
+
+  /** Creates or updates a clinic role and its permitted sidebar menu IDs. */
+  async saveClinicRole(model: SaveClinicRoleViewModel): Promise<ApiResponse<number>> {
+    return await this.apiService.Post<number>(ApiEndPoints.SaveClinicRole, model);
+  }
+
+  /** Retrieves clinic roles along with their assigned sidebar menu permissions. */
+  async getClinicRoles(
+    clinicId: number,
+    clinicRoleId?: number | null,
+    includeInactive = false
+  ): Promise<ApiResponse<ClinicRoleDto[]>> {
+    const params = new URLSearchParams({
+      clinicId: String(clinicId),
+      includeInactive: String(includeInactive),
+    });
+    if (clinicRoleId && clinicRoleId > 0) {
+      params.set('clinicRoleId', String(clinicRoleId));
+    }
+    return await this.apiService.Get<ClinicRoleDto[]>(
+      `${ApiEndPoints.ClinicRoles}?${params.toString()}`
+    );
+  }
+
+  /** Retrieves authorized sidebar menus for the logged-in user in a clinic or branch workspace. */
+  async getClinicUserSidebar(
+    clinicId: number,
+    branchId?: number | null,
+    type?: string | null
+  ): Promise<ApiResponse<ClinicSidebarMenuDto[]>> {
+    const params = new URLSearchParams({ clinicId: String(clinicId) });
+    if (branchId && branchId > 0) {
+      params.set('branchId', String(branchId));
+    }
+    if (type?.trim()) {
+      params.set('type', type.trim());
+    }
+    return await this.apiService.Get<ClinicSidebarMenuDto[]>(
+      `${ApiEndPoints.ClinicUserSidebar}?${params.toString()}`
+    );
+  }
+
+  /** Validates whether the logged-in clinic user is authorized for a menu/route in the clinic or branch. */
+  async checkClinicAccess(model: CheckClinicMenuAccessViewModel): Promise<ApiResponse<ClinicMenuAccessCheckDto>> {
+    return await this.apiService.Post<ClinicMenuAccessCheckDto>(
+      ApiEndPoints.CheckClinicAccess,
+      model
+    );
   }
 }

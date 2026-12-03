@@ -1,31 +1,48 @@
-import { Injectable } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import Swal, { SweetAlertIcon, SweetAlertOptions, SweetAlertResult } from 'sweetalert2';
+
+const SSR_DISMISSED_RESULT: SweetAlertResult = {
+  isConfirmed: false,
+  isDenied: false,
+  isDismissed: true,
+};
 
 @Injectable({
   providedIn: 'root'
 })
 export class SweetAlertService {
+  private readonly platformId = inject(PLATFORM_ID);
 
+  private fireSwal(options: SweetAlertOptions): Promise<SweetAlertResult> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return Promise.resolve(SSR_DISMISSED_RESULT);
+    }
+    return Swal.fire(options);
+  }
 
   success(title: string, text?: string): Promise<SweetAlertResult> {
-    return Swal.fire({ icon: 'success', title, text, confirmButtonColor: '#4f46e5' });
+    return this.fireSwal({ icon: 'success', title, text, confirmButtonColor: '#4f46e5' });
   }
 
   error(title: string, text?: string): Promise<SweetAlertResult> {
-    return Swal.fire({ icon: 'error', title, text, confirmButtonColor: '#ef4444' });
+    return this.fireSwal({ icon: 'error', title, text, confirmButtonColor: '#ef4444' });
   }
 
   warning(title: string, text?: string): Promise<SweetAlertResult> {
-    return Swal.fire({ icon: 'warning', title, text, confirmButtonColor: '#f59e0b' });
+    return this.fireSwal({ icon: 'warning', title, text, confirmButtonColor: '#f59e0b' });
   }
 
   info(title: string, text?: string): Promise<SweetAlertResult> {
-    return Swal.fire({ icon: 'info', title, text, confirmButtonColor: '#3b82f6' });
+    return this.fireSwal({ icon: 'info', title, text, confirmButtonColor: '#3b82f6' });
   }
 
   // --- Toast Notifications ---------------------------------------------------
 
   toast(icon: SweetAlertIcon, title: string, timer = 3000): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     const Toast = Swal.mixin({
       toast: true,
       position: 'top-end',
@@ -44,7 +61,7 @@ export class SweetAlertService {
     this.toast('success', title, timer);
   }
 
-    toastError(title: string, timer = 3000): void {
+  toastError(title: string, timer = 3000): void {
     this.toast('error', title, timer);
   }
 
@@ -64,7 +81,7 @@ export class SweetAlertService {
     confirmButtonText = 'Yes, confirm',
     cancelButtonText = 'Cancel'
   ): Promise<SweetAlertResult> {
-    return Swal.fire({
+    return this.fireSwal({
       icon: 'warning',
       title,
       text,
@@ -77,7 +94,7 @@ export class SweetAlertService {
   }
 
   confirmDelete(title = 'Are you sure?', text = 'This action cannot be undone.'): Promise<SweetAlertResult> {
-    return Swal.fire({
+    return this.fireSwal({
       icon: 'warning',
       title,
       text,
@@ -92,12 +109,15 @@ export class SweetAlertService {
   // --- Custom Alert ----------------------------------------------------------
 
   custom(options: SweetAlertOptions): Promise<SweetAlertResult> {
-    return Swal.fire(options);
+    return this.fireSwal(options);
   }
 
   // --- Loading / Progress ----------------------------------------------------
 
   showLoading(title = 'Please wait...', text?: string): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     Swal.fire({
       title,
       text,
@@ -108,6 +128,9 @@ export class SweetAlertService {
   }
 
   closeLoading(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     Swal.close();
   }
 }

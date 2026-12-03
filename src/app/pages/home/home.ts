@@ -1,10 +1,11 @@
-import { Component, signal, ViewChild, ElementRef, AfterViewInit, OnDestroy, inject, PLATFORM_ID } from '@angular/core';
+import { Component, signal, ViewChild, ElementRef, OnInit, AfterViewInit, OnDestroy, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import Swiper from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
+import { SeoService } from '../../services/seo.service';
 
 @Component({
   selector: 'app-home',
@@ -13,8 +14,42 @@ import { SearchBarComponent } from '../../shared/components/search-bar/search-ba
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home implements AfterViewInit, OnDestroy {
+export class Home implements OnInit, AfterViewInit, OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly seoService = inject(SeoService);
+
+  ngOnInit(): void {
+    const siteUrl = this.seoService.siteUrl;
+    this.seoService.updateSeo({
+      title: 'PhysiosMate — Book Trusted Physiotherapists & Rehab Clinics Online',
+      description: 'Find verified physiotherapists and rehabilitation clinics near you. Book home visits or in-clinic consultations for orthopedic, neurological, sports, and pediatric care.',
+      canonicalPath: '/',
+      keywords: 'physiotherapy, physiotherapist near me, home physiotherapy, physiotherapy clinic, rehabilitation, orthopedic physiotherapy, PhysiosMate',
+      image: 'assets/images/physio_find_doctor.jpg',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'MedicalOrganization',
+          name: 'PhysiosMate',
+          url: `${siteUrl}/`,
+          logo: `${siteUrl}/assets/logo.png`,
+          description: 'Online discovery and appointment booking platform for verified physiotherapists and rehabilitation clinics.',
+          email: 'support@physiosmate.com',
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'PhysiosMate',
+          url: `${siteUrl}/`,
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${siteUrl}/doctors?search={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        },
+      ],
+    });
+  }
   @ViewChild('inClinicSwiper') inClinicSwiperRef?: ElementRef<HTMLDivElement>;
   @ViewChild('conditionsSwiper') conditionsSwiperRef?: ElementRef<HTMLDivElement>;
 
