@@ -20,7 +20,8 @@
       </app-auth-form>
       } @else {
       <app-register-component [verifiedEmail]="verifiedEmail" [soloSetupMode]="isSoloSetupMode"
-        (backToAuth)="onBackToAuth()" (registrationSuccess)="onAuthSuccess()">
+        [skipDefaultRedirect]="!!returnUrl && returnUrl !== '/'"
+        (backToAuth)="onBackToAuth()" (registrationSuccess)="onRegistrationSuccess()">
       </app-register-component>
       }
     </div>

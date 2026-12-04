@@ -363,14 +363,6 @@
         </span>
       </button>
 
-      <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'treatment-plans'"
-        (click)="setSubTab('treatment-plans')">
-        <span>Treatment plans</span>
-        <span class="p-tab-badge" [class.zero-count]="(selectedPatient()!.counts.treatmentPlans || 0) === 0">
-          {{ selectedPatient()!.counts.treatmentPlans || 0 }}
-        </span>
-      </button>
-
       <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'procedures'"
         (click)="setSubTab('procedures')">
         <span>Completed procedures</span>
@@ -1010,45 +1002,6 @@
         </div>
         }
 
-
-        <!-- SUB-TAB 5: TREATMENT PLANS -->
-        @if (activeSubTab() === 'treatment-plans') {
-        <div class="subtab-panel">
-          <div class="subtab-header">
-            <div>
-              <h3 class="subtab-title">Rehabilitation Protocols & Plans ({{ selectedPatient()!.counts.treatmentPlans }})
-              </h3>
-              <p class="subtab-subtitle">Current physical therapy protocols and prescribed exercise phases</p>
-            </div>
-            <button type="button" class="btn-primary-action-sm" (click)="onPlansClick()">
-              Create Treatment Plan
-            </button>
-          </div>
-
-          <div class="plans-list-grid">
-            @for (plan of dummyTreatmentPlans; track plan.name) {
-            <div class="plan-item-card">
-              <div class="plan-card-top">
-                <div>
-                  <h4 class="plan-card-title">{{ plan.name }}</h4>
-                  <span class="plan-card-sessions">Progress: {{ plan.sessions }} Sessions</span>
-                </div>
-                <span class="status-badge" [class.completed]="plan.status === 'Ongoing'"
-                  [class.scheduled]="plan.status === 'Active'">
-                  {{ plan.status }}
-                </span>
-              </div>
-              <div class="plan-progress-wrap">
-                <div class="plan-bar-track">
-                  <div class="plan-bar-fill" [style.width.%]="plan.progress"></div>
-                </div>
-                <span class="plan-pct">{{ plan.progress }}% Completed</span>
-              </div>
-            </div>
-            }
-          </div>
-        </div>
-        }
         <!-- SUB-TAB 8: FILES -->
         @if (activeSubTab() === 'files') {
         <div class="subtab-panel">

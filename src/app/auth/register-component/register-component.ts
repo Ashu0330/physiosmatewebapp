@@ -23,8 +23,14 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
   @Input() verifiedMobile: string = '';
   @Input() verifiedEmail: string = '';
   @Input() soloSetupMode: boolean = false;
+  @Input() bookingContext: boolean = false;
+  @Input() skipDefaultRedirect: boolean = false;
   @Output() backToAuth = new EventEmitter<void>();
   @Output() registrationSuccess = new EventEmitter<void>();
+
+  private get shouldDelegateNavigation(): boolean {
+    return this.bookingContext || this.skipDefaultRedirect;
+  }
 
   // ── Signal-based view children for file inputs ────────────────────────────
   readonly profileImageInput = viewChild<ElementRef<HTMLInputElement>>('profileImageInput');
@@ -180,7 +186,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
 
   async ngOnInit(): Promise<void> {
     const pending = this.authService.getPendingVerification();
-    const isSolo = this.soloSetupMode || Boolean(pending?.soloSetupMode);
+    const isSolo = !this.bookingContext && (this.soloSetupMode || Boolean(pending?.soloSetupMode));
     this.isSoloSetup.set(isSolo);
 
     if (!this.verifiedEmail && (pending?.email || this.authService.getCurrentUser()?.email)) {
@@ -189,11 +195,15 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     const existingUser = pending?.user || (isSolo ? this.authService.getCurrentUser() : null);
     if (existingUser) {
       this.registeredUser.set(existingUser);
-      if (isSolo || existingUser.roleId === role.doctor) {
+      if (!this.bookingContext && (isSolo || existingUser.roleId === role.doctor)) {
         this.userType.set('doctor');
       }
     } else if (isSolo) {
       this.userType.set('doctor');
+    }
+    if (this.bookingContext) {
+      this.userType.set('user');
+      this.currentStep.set(1);
     }
 
     this.initForms();
@@ -237,14 +247,17 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       if (targetEmail && draftEmail && draftEmail !== targetEmail) {
         return;
       }
-      if (draft.userType && !this.isSoloSetup()) {
+      if (draft.userType && !this.isSoloSetup() && !this.bookingContext) {
         this.userType.set(draft.userType);
       }
-      if (draft.currentStep) {
+      if (draft.currentStep && !this.bookingContext) {
         this.currentStep.set(draft.currentStep);
       }
       if (draft.basicForm && this.basicForm) {
-        this.basicForm.patchValue(draft.basicForm);
+        this.basicForm.patchValue({
+          ...draft.basicForm,
+          ...(this.bookingContext ? { userType: 'user' } : {}),
+        });
         if (draft.basicForm.state) {
           await this.loadCitiesForState(draft.basicForm.state, 'basic', draft.basicForm.city);
         }
@@ -368,7 +381,12 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['soloSetupMode'] && this.soloSetupMode) {
+    if (changes['bookingContext'] && this.bookingContext) {
+      this.isSoloSetup.set(false);
+      this.userType.set('user');
+      this.currentStep.set(1);
+      this.basicForm?.patchValue({ userType: 'user' });
+    } else if (changes['soloSetupMode'] && this.soloSetupMode) {
       this.isSoloSetup.set(true);
       this.userType.set('doctor');
       this.basicForm?.patchValue({ userType: 'doctor' });
@@ -445,6 +463,9 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
   }
 
   setUserType(type: 'user' | 'doctor' | 'clinic'): void {
+    if (this.bookingContext && type !== 'user') {
+      return;
+    }
     if (this.isSoloSetup() && type !== 'doctor') {
       return;
     }
@@ -806,10 +827,12 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
 
     const regUser = this.registeredUser();
     if (this.basicStepSavedInSession && regUser) {
-      if (this.userType() === 'user' || regUser?.roleId === role.patient) {
-        this.registrationSuccess.emit();
+      if (this.bookingContext || this.userType() === 'user' || regUser?.roleId === role.patient) {
         this.alert.toastSuccess(AppMessage.RegistrationSuccess);
-        this.router.navigate(['/']);
+        this.registrationSuccess.emit();
+        if (!this.shouldDelegateNavigation) {
+          this.router.navigate(['/']);
+        }
       } else {
         if (this.userType() === 'doctor') {
           this.doctorForm.patchValue({ email: bVal.email });
@@ -857,8 +880,10 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       form.append('city', cityname || '');
 
       let roleId = role.patient;
-      if (this.userType() === 'doctor') roleId = role.doctor;
-      else if (this.userType() === 'clinic') roleId = role.clinic;
+      if (!this.bookingContext) {
+        if (this.userType() === 'doctor') roleId = role.doctor;
+        else if (this.userType() === 'clinic') roleId = role.clinic;
+      }
       form.append('roleId', roleId.toString());
 
       const profileImg = this.profileImageFile();
@@ -871,14 +896,16 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
         const user = { ...(prevUser || {}), ...(res.data || {}) };
         this.basicStepSavedInSession = true;
         this.registeredUser.set(user);
-        this.authService.saveUserSession(user, user?.token);
+        this.authService.saveUserSession(user, user?.token || this.authService.getToken() || undefined);
 
-        if (this.userType() === 'user' || user?.roleId === role.patient) {
+        if (this.bookingContext || this.userType() === 'user' || user?.roleId === role.patient) {
           this.clearDraft();
           this.authService.clearPendingVerification();
-          this.registrationSuccess.emit();
           this.alert.toastSuccess(AppMessage.RegistrationSuccess);
-          this.router.navigate(['/user-dashboard/medical-records']);
+          this.registrationSuccess.emit();
+          if (!this.shouldDelegateNavigation) {
+            this.router.navigate(['/user-dashboard/medical-records']);
+          }
         } else {
           if (this.userType() === 'doctor') {
             this.doctorForm.patchValue({ email: b.email });
@@ -987,7 +1014,10 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
             ? 'Solo Professional Profile created! Welcome to your Doctor Dashboard.'
             : 'Doctor registration complete! Welcome to PhysiosMate.'
         );
-        this.router.navigate(['/doctor-dashboard/dashboard']);
+        this.registrationSuccess.emit();
+        if (!this.shouldDelegateNavigation) {
+          this.router.navigate(['/doctor-dashboard/dashboard']);
+        }
       }
       else {
         this.alert.toastError(res.message);
@@ -1070,7 +1100,9 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
         this.authService.clearPendingVerification();
         this.alert.toastSuccess('Clinic registration submitted successfully!');
         this.registrationSuccess.emit();
-        this.router.navigate(['/clinics']);
+        if (!this.shouldDelegateNavigation) {
+          this.router.navigate(['/clinics']);
+        }
       }
     } finally {
       this.isSubmitting.set(false);

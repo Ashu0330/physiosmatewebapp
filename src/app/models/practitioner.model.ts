@@ -320,12 +320,17 @@ export interface UserSubscriptionFilter {
 
 export interface BookingState {
   providerId: number;
+  isClinic?: boolean;
+  practitionerId?: number | null;
+  clinicId?: number | null;
+  clinicBranchId?: number | null;
   providerName: string;
   providerSpecialty: string;
   providerImage?: string | null;
   clinicName?: string | null;
   clinicAddress?: string | null;
   consultationFee: number;
+  homeVisitAddress?: string | null;
   selectedDay?: string;
   selectedDate?: string | Date;
   selectedTime?: string;

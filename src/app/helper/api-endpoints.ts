@@ -86,8 +86,6 @@ export const ApiEndPoints = {
     DoctorPatients: 'Doctor/Patients',
     DoctorPatientById: 'Doctor/Patient',
     DoctorAddPatient: 'Doctor/AddPatient',
-    DoctorTreatmentPlans: 'Doctor/TreatmentPlans',
-    DoctorAddTreatmentPlan: 'Doctor/AddTreatmentPlan',
     DoctorAppointments: 'Doctor/Appointments',
     DoctorStats: 'Doctor/Stats',
     DoctorUpdateAppointmentStatus: 'Doctor/UpdateAppointmentStatus',

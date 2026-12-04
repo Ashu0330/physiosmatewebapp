@@ -94,7 +94,8 @@
             <div class="physios-profile-divider"></div>
 
             @for (item of menulist(); track item.menuId || item.path || $index) {
-            <a [routerLink]="getMenuRoutePath(item)" class="physios-profile-item" role="menuitem" (click)="selectMenuItem(item)">
+            <a [routerLink]="getMenuRoutePath(item)" class="physios-profile-item" role="menuitem"
+              (click)="selectMenuItem(item)">
               @if (item.icon && isSvgIcon(item.icon)) {
               <span class="physios-profile-item-svg" [innerHTML]="getSafeIcon(item.icon)"></span>
               } @else if (item.icon) {
@@ -126,7 +127,8 @@
             </button>
             }
             @if (canSetupSoloProfile) {
-            <button type="button" class="physios-profile-item physios-ws-setup-solo-item" (click)="openOrEnableSoloProfile()">
+            <button type="button" class="physios-profile-item physios-ws-setup-solo-item"
+              (click)="openOrEnableSoloProfile()">
               <span class="physios-ws-plus">+</span>
               <span class="physios-ws-text">{{ soloSetupActionLabel }}</span>
             </button>
@@ -134,7 +136,7 @@
             <div class="physios-profile-divider"></div>
             }
 
-            <a routerLink="/user-dashboard" class="physios-profile-item" role="menuitem"
+            <!-- <a routerLink="/user-dashboard" class="physios-profile-item" role="menuitem"
               (click)="closeProfileDropdown()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
@@ -159,7 +161,7 @@
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
               Help Center
-            </a>
+            </a> -->
 
 
             <div class="physios-profile-divider"></div>
@@ -259,13 +261,14 @@
                 </button>
                 }
                 @if (canSetupSoloProfile) {
-                <button type="button" class="physios-mobile-sublink physios-ws-setup-solo-item" (click)="openOrEnableSoloProfile()">
+                <button type="button" class="physios-mobile-sublink physios-ws-setup-solo-item"
+                  (click)="openOrEnableSoloProfile()">
                   <span class="physios-ws-plus">+</span>
                   <span class="physios-ws-text">{{ soloSetupActionLabel }}</span>
                 </button>
                 }
                 }
-                <a routerLink="/user-dashboard" class="physios-mobile-sublink" (click)="closeMobileMenu()">
+                <!-- <a routerLink="/user-dashboard" class="physios-mobile-sublink" (click)="closeMobileMenu()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -298,7 +301,7 @@
                     </path>
                   </svg>
                   <span>Settings</span>
-                </a>
+                </a> -->
               </div>
             </div>
           </div>

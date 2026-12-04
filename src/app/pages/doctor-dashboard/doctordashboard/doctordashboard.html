@@ -762,54 +762,6 @@
           </div>
           <!-- ── End Payment Modal ───────────────────────────────────────────── -->
 
-          <!-- Active Treatment Plans Quick Preview -->
-          <div class="dashboard-section-card">
-            <div class="section-card-header">
-              <div>
-                <h4 class="section-heading">Ongoing Patient Rehabilitation Plans</h4>
-                <span class="section-sub">Current protocols underway and recovery milestones</span>
-              </div>
-              <button type="button" class="link-btn-flat" (click)="selectTab('treatment-plans')">
-                Manage All Plans
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
-              </button>
-            </div>
-
-            <div class="quick-plans-grid">
-              @for (plan of treatmentPlans; track plan.id) {
-              <div class="quick-plan-card" (click)="selectTab('treatment-plans')">
-                <div class="q-plan-top">
-                  <div class="q-plan-left">
-                    <span class="q-plan-code">{{ plan.planCode }}</span>
-                    <h5 class="q-plan-title">{{ plan.title }}</h5>
-                    <span class="q-plan-patient">Patient: <strong>{{ plan.patientName }}</strong></span>
-                  </div>
-                  <div class="q-plan-badge">
-                    <span class="plan-status-badge" [class.in-prog]="plan.statusType === 'in-progress'"
-                      [class.pending]="plan.statusType === 'pending'">
-                      {{ plan.status }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="q-plan-progress">
-                  <div class="q-progress-bar">
-                    <div class="q-bar-fill" [style.width.%]="plan.progressPercent"></div>
-                  </div>
-                  <div class="q-progress-meta">
-                    <span>{{ plan.completedSessions }} of {{ plan.totalSessions }} Sessions</span>
-                    <strong class="teal-text">{{ plan.progressPercent }}% Recovered</strong>
-                  </div>
-                </div>
-              </div>
-              }
-            </div>
-          </div>
-
         </div>
         }
 
@@ -825,19 +777,11 @@
         <!-- 3. PATIENTS DIRECTORY COMPONENT                                    -->
         <!-- ────────────────────────────────────────────────────────────────── -->
         @if (activeTab === 'patients') {
-        <app-patients [patients]="patients" (navigateToAdd)="selectTab('add-patient')"
-          (navigateToPlans)="selectTab('treatment-plans')" />
+        <app-patients [patients]="patients" (navigateToAdd)="selectTab('add-patient')" />
         }
 
         <!-- ────────────────────────────────────────────────────────────────── -->
-        <!-- 4. TREATMENT PLANS COMPONENT                                       -->
-        <!-- ────────────────────────────────────────────────────────────────── -->
-        @if (activeTab === 'treatment-plans') {
-        <app-treatmentplans [treatmentPlans]="treatmentPlans" (navigateToAdd)="selectTab('add-patient')" />
-        }
-
-        <!-- ────────────────────────────────────────────────────────────────── -->
-        <!-- 5. CONSULTATIONS COMPONENT                                         -->
+        <!-- 4. CONSULTATIONS COMPONENT                                         -->
         <!-- ────────────────────────────────────────────────────────────────── -->
         @if (activeTab === 'Consultations') {
         <app-consultations [patients]="patients" [preSelectedPatientId]="preSelectedPatientId()"

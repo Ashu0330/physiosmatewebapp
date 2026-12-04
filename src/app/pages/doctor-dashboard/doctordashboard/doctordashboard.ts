@@ -7,7 +7,6 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { DoctorDashboardService } from '../../../services/doctor-dashboard.service';
 import {
   DoctorPatient,
-  DoctorTreatmentPlan,
   DoctorAppointment,
   DoctorStats,
   DoctorStatsFilter,
@@ -26,7 +25,6 @@ import {
 // Child components
 import { Addpatient } from '../addpatient/addpatient';
 import { Patients } from '../patients/patients';
-import { Treatmentplans } from '../treatmentplans/treatmentplans';
 import { Consultations } from '../consultations/consultations';
 import { DoctorAppointments } from '../appointments/doctor-appointments';
 import { ConsultancyList } from '../consultancy-list/consultancy-list';
@@ -37,7 +35,7 @@ import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 
-export type DoctorDashboardTab = 'dashboard' | 'add-patient' | 'patients' | 'treatment-plans' | 'Consultations' | 'Appointments' | 'consultancy-list';
+export type DoctorDashboardTab = 'dashboard' | 'add-patient' | 'patients' | 'Consultations' | 'Appointments' | 'consultancy-list';
 
 @Component({
   selector: 'app-doctordashboard',
@@ -46,7 +44,6 @@ export type DoctorDashboardTab = 'dashboard' | 'add-patient' | 'patients' | 'tre
     SharedModule,
     Addpatient,
     Patients,
-    Treatmentplans,
     Consultations,
     DoctorAppointments,
     // ConsultancyList
@@ -130,163 +127,6 @@ export class Doctordashboard implements OnInit {
   todayAppointmentsSchedule = signal<TodayAppointmentScheduleItem[]>([]);
   isLoadingTodayAppointments = signal<boolean>(false);
   patients: DoctorPatient[] = [];
-
-  treatmentPlans: DoctorTreatmentPlan[] = [
-    {
-      id: 'PLN-301',
-      planCode: 'PLN-301',
-      title: 'Spine Decompression & Core Stabilization Protocol',
-      patientId: 'PT-1041',
-      patientName: 'Ananya Iyer',
-      diagnosis: 'L4-L5 Disc Protrusion with Left L5 Radicular Pain',
-      totalSessions: 12,
-      completedSessions: 6,
-      frequency: '3x weekly',
-      durationWeeks: 4,
-      status: 'In Progress',
-      statusType: 'in-progress',
-      startDate: '18 Aug 2026',
-      targetEndDate: '15 Sep 2026',
-      progressPercent: 50,
-      isExpanded: true,
-      clinicalNotes: 'Avoid lumbar end-range flexion during acute morning hours. Progress to bird-dog & side-plank holds.',
-      phases: [
-        {
-          phaseNumber: 1,
-          phaseName: 'Pain De-sensitization & Gentle Mobilization',
-          description: 'Passive prone press-ups, McKenzie extension progressions, neutral spine walking.',
-          status: 'Completed',
-          targetDuration: 'Weeks 1-2'
-        },
-        {
-          phaseNumber: 2,
-          phaseName: 'Deep Core Isometric Activation',
-          description: 'Transverse abdominis co-contraction, pelvic tilts, and modified dead bugs.',
-          status: 'Current',
-          targetDuration: 'Weeks 3-4'
-        },
-        {
-          phaseNumber: 3,
-          phaseName: 'Functional Dynamic Loading & Return to Activity',
-          description: 'Hip hinge patterning, goblet squats with neutral spine, multi-planar carries.',
-          status: 'Upcoming',
-          targetDuration: 'Weeks 5-6'
-        }
-      ]
-    },
-    {
-      id: 'PLN-302',
-      planCode: 'PLN-302',
-      title: 'ACL Accelerated Rehabilitation (Post-Op Phase II)',
-      patientId: 'PT-1042',
-      patientName: 'Vikramaditya Rao',
-      diagnosis: 'Right Knee Bone-Patellar-Tendon-Bone ACL Reconstruction',
-      totalSessions: 16,
-      completedSessions: 10,
-      frequency: '3x weekly',
-      durationWeeks: 6,
-      status: 'In Progress',
-      statusType: 'in-progress',
-      startDate: '10 Jul 2026',
-      targetEndDate: '20 Sep 2026',
-      progressPercent: 62,
-      isExpanded: false,
-      clinicalNotes: 'Ensure symmetric terminal knee extension before adding heavy closed-kinetic chain load.',
-      phases: [
-        {
-          phaseNumber: 1,
-          phaseName: 'Full Extension & Swelling Control',
-          description: 'Cryotherapy, passive extension hangs, patellar glides, quad sets.',
-          status: 'Completed',
-          targetDuration: 'Weeks 1-4'
-        },
-        {
-          phaseNumber: 2,
-          phaseName: 'Closed Kinetic Chain Loading & Proprioception',
-          description: 'Leg press (0-60 deg), step-ups, single leg balance on Airex pad.',
-          status: 'Current',
-          targetDuration: 'Weeks 5-10'
-        },
-        {
-          phaseNumber: 3,
-          phaseName: 'Agility, Plyometrics & Sport-Specific Drills',
-          description: 'Double to single leg landing drills, cutting mechanics, treadmill intervals.',
-          status: 'Upcoming',
-          targetDuration: 'Weeks 11-16'
-        }
-      ]
-    },
-    {
-      id: 'PLN-303',
-      planCode: 'PLN-303',
-      title: 'Glenohumeral Joint Mobilization & Scapular Dyskinesis',
-      patientId: 'PT-1043',
-      patientName: 'Meera Nambiar',
-      diagnosis: 'Stage 2 Left Adhesive Capsulitis with Subacromial Impingement',
-      totalSessions: 10,
-      completedSessions: 4,
-      frequency: '2x weekly',
-      durationWeeks: 5,
-      status: 'In Progress',
-      statusType: 'in-progress',
-      startDate: '20 Aug 2026',
-      targetEndDate: '25 Sep 2026',
-      progressPercent: 40,
-      isExpanded: false,
-      clinicalNotes: 'Tolerate to mild discomfort only (NPRS < 4/10). Apply moist heat before joint capsule stretches.',
-      phases: [
-        {
-          phaseNumber: 1,
-          phaseName: 'Capsular Distraction & Passive ROM',
-          description: 'Pendulum exercises, pulley elevation, posterior glide mobilizations.',
-          status: 'Completed',
-          targetDuration: 'Weeks 1-2'
-        },
-        {
-          phaseNumber: 2,
-          phaseName: 'Scapular Stabilizer Strengthening',
-          description: 'Serratus punches, prone Ts and Ys, wall slides with resistance band.',
-          status: 'Current',
-          targetDuration: 'Weeks 3-4'
-        }
-      ]
-    },
-    {
-      id: 'PLN-304',
-      planCode: 'PLN-304',
-      title: 'Cervical Postural & Deep Neck Flexor Protocol',
-      patientId: 'PT-1044',
-      patientName: 'Rohan Deshmukh',
-      diagnosis: 'C5-C6 Cervical Spondylosis with Forward Head Posture',
-      totalSessions: 8,
-      completedSessions: 2,
-      frequency: '2x weekly',
-      durationWeeks: 4,
-      status: 'Pending Approval',
-      statusType: 'pending',
-      startDate: '01 Sep 2026',
-      targetEndDate: '30 Sep 2026',
-      progressPercent: 25,
-      isExpanded: false,
-      clinicalNotes: 'Awaiting updated cervical spine lateral X-ray before commencing traction therapy.',
-      phases: [
-        {
-          phaseNumber: 1,
-          phaseName: 'Craniocervical Flexion Training',
-          description: 'Biofeedback pressure stabilizer, chin tucks in supine position.',
-          status: 'Current',
-          targetDuration: 'Weeks 1-2'
-        },
-        {
-          phaseNumber: 2,
-          phaseName: 'Thoracic Extension & Ergonomic Integration',
-          description: 'Foam roller thoracic mobilization, standing angel slides.',
-          status: 'Upcoming',
-          targetDuration: 'Weeks 3-4'
-        }
-      ]
-    }
-  ];
 
   todayAppointments: DoctorAppointment[] = [
     {
@@ -486,7 +326,6 @@ export class Doctordashboard implements OnInit {
     'dashboard': 'dashboard',
     'add-patient': 'add-patient',
     'patients': 'patients',
-    'treatment-plans': 'treatment-plans',
     'consultations': 'Consultations',
     'Consultations': 'Consultations',
     'appointments': 'Appointments',
@@ -500,7 +339,6 @@ export class Doctordashboard implements OnInit {
     'dashboard': 'dashboard',
     'add-patient': 'add-patient',
     'patients': 'patients',
-    'treatment-plans': 'treatment-plans',
     'Consultations': 'Consultations',
     'Appointments': 'Appointments',
     'consultancy-list': 'consultancy-list',
@@ -543,16 +381,6 @@ export class Doctordashboard implements OnInit {
       next: (res) => {
         if (res?.data && res.data.length > 0) {
           this.patients = res.data;
-        }
-      },
-      error: () => {
-      }
-    });
-
-    this.doctorService.GetTreatmentPlans().subscribe({
-      next: (res) => {
-        if (res?.data && res.data.length > 0) {
-          this.treatmentPlans = res.data;
         }
       },
       error: () => {
@@ -642,47 +470,6 @@ export class Doctordashboard implements OnInit {
     // Add to patient state
     this.patients = [newPatient, ...this.patients];
 
-    // Create corresponding clinical treatment plan
-    const newPlan: DoctorTreatmentPlan = {
-      id: `PLN-${300 + this.treatmentPlans.length + 1}`,
-      planCode: `PLN-${300 + this.treatmentPlans.length + 1}`,
-      title: `${condition} Rehabilitation Plan`,
-      patientId: patientCode,
-      patientName: formData.fullName,
-      diagnosis: condition,
-      totalSessions: 10,
-      completedSessions: 0,
-      frequency: '3x weekly',
-      durationWeeks: 4,
-      status: 'In Progress',
-      statusType: 'in-progress',
-      startDate: '05 Sep 2026',
-      targetEndDate: '03 Oct 2026',
-      progressPercent: 0,
-      isExpanded: true,
-      clinicalNotes: formData.precautionNotes && formData.precautionNotes.length
-        ? `Precautions: ${formData.precautionNotes.join('; ')}. ${formData.initialNotes || ''}`
-        : (formData.initialNotes || 'Clinical baseline registered.'),
-      phases: [
-        {
-          phaseNumber: 1,
-          phaseName: 'Acute Relief & Symptom Reduction',
-          description: 'Pain desensitization, gentle ROM exercises, modalities as needed.',
-          status: 'Current',
-          targetDuration: 'Weeks 1-2'
-        },
-        {
-          phaseNumber: 2,
-          phaseName: 'Strength & Stabilization',
-          description: 'Targeted strengthening of stabilizing musculature and posture correction.',
-          status: 'Upcoming',
-          targetDuration: 'Weeks 3-4'
-        }
-      ]
-    };
-
-    this.treatmentPlans = [newPlan, ...this.treatmentPlans];
-
     // Fire API call via Pure Service
     this.doctorService.AddPatient(newPatient).subscribe({
       next: () => { },
@@ -722,12 +509,6 @@ export class Doctordashboard implements OnInit {
         if (pt && pt.sessionsCompleted < pt.totalSessions) {
           pt.sessionsCompleted++;
           pt.lastVisit = 'Today';
-        }
-        // Update treatment plan progress
-        const plan = this.treatmentPlans.find(p => p.patientId === apt.patientId);
-        if (plan && plan.completedSessions < plan.totalSessions) {
-          plan.completedSessions++;
-          plan.progressPercent = Math.round((plan.completedSessions / plan.totalSessions) * 100);
         }
       }
 

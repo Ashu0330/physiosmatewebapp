@@ -20,7 +20,6 @@ const routes: Routes = [
       { path: 'dashboard', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard] },
       { path: 'add-patient', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard] },
       { path: 'patients', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard] },
-      { path: 'treatment-plans', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard, receptionistRestrictedGuard] },
       { path: 'consultations', component: Doctordashboard, canActivate: [receptionistRestrictedGuard] },
       { path: 'Consultations', component: Doctordashboard, canActivate: [receptionistRestrictedGuard] },
       { path: 'appointments', component: Doctordashboard, canActivate: [receptionistRestrictedGuard] },

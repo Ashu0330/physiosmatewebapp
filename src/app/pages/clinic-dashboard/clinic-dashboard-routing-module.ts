@@ -32,7 +32,6 @@ const routes: Routes = [
       { path: 'appointment-list', component: Appointmentlist, canActivate: [receptionistRestrictedGuard] },
       { path: 'patients', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard] },
       { path: 'add-patient', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard] },
-      { path: 'treatment-plans', component: Doctordashboard, canActivate: [clinicPractitionerRestrictedGuard, receptionistRestrictedGuard] },
       { path: 'consultations', component: Doctordashboard, canActivate: [receptionistRestrictedGuard] },
       { path: 'consultancy-list', component: ConsultancyList, canActivate: [receptionistRestrictedGuard] },
       { path: 'schedule-treatment', component: ScheduleTreatment, canActivate: [clinicPractitionerRestrictedGuard] },

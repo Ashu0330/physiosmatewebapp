@@ -75,7 +75,7 @@
     </div>
 
     <!-- Account Type -->
-    @if (!isSoloSetup()) {
+    @if (!isSoloSetup() && !bookingContext) {
     <div class="form-group">
       <label class="form-label">Select Account Type <span class="required-star">*</span></label>
       <div class="gender-pills account-type-pills">

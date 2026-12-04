@@ -10,7 +10,7 @@ import { BookingService } from '../booking/booking.service';
 import { SeoService } from '../../services/seo.service';
 import { BaseComponent } from '../../helper/base-component';
 import { ApiEndPoints } from '../../helper/api-endpoints';
-import { Availability, CarouselDay, PractitionerDetailedData, providerReview, slots } from '../../models/practitioner.model';
+import { Availability, BookingState, CarouselDay, PractitionerDetailedData, providerReview, slots } from '../../models/practitioner.model';
 import { SharedModule } from '../../shared/shared-module';
 import { DateHelper } from '../../helper/utilities';
 
@@ -190,16 +190,17 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
             };
             this.confirmAppointmentDirectly(
               dayObj,
-              pending.selectedTime || '',
+              pending,
               pending.bookingId,
               pending.startTime,
               pending.endTime
             );
           }
 
+          const remainingBranchId = this.isClinic() ? this.selectedBranchId() : null;
           this.router.navigate([], {
             relativeTo: this.route,
-            queryParams: {},
+            queryParams: remainingBranchId && remainingBranchId > 0 ? { branchId: remainingBranchId } : {},
             replaceUrl: true
           });
         }
@@ -1155,8 +1156,41 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     this.scrollToSection('appointment-slots');
   }
 
+  private buildBookingTarget(source?: (Partial<BookingState> & Record<string, any>) | null): {
+    isClinic: boolean;
+    practitionerId?: number;
+    clinicId?: number;
+    clinicBranchId?: number;
+  } {
+    const doc = this.doctorDetail() as any;
+    const clinicMode = typeof source?.isClinic === 'boolean' ? source.isClinic : this.isClinic();
+
+    if (clinicMode) {
+      const clinicId = Number(
+        source?.clinicId || this.clinicRawDetail()?.id || this.practitionerId || doc?.clinicId || 0
+      );
+      const rawBranchId = source?.clinicBranchId ?? this.selectedBranchId();
+      const clinicBranchId = rawBranchId !== null && rawBranchId !== undefined && Number(rawBranchId) > 0
+        ? Number(rawBranchId)
+        : undefined;
+
+      return {
+        isClinic: true,
+        ...(clinicId > 0 ? { clinicId } : {}),
+        ...(clinicBranchId ? { clinicBranchId } : {}),
+      };
+    }
+
+    const practitionerId = Number(
+      source?.practitionerId || this.practitionerId || doc?.practitionerId || 0
+    );
+    return {
+      isClinic: false,
+      ...(practitionerId > 0 ? { practitionerId } : {}),
+    };
+  }
+
   async confirmAppointmentDirectly(day: any, slotTimeOrForm?: any, existingRef?: string, startTime?: string, endTime?: string): Promise<void> {
-    debugger;
     const user = this.authService.getCurrentUser();
     const doc = this.doctorDetail();
     const ref = existingRef || `PHY - ${Math.floor(100000 + Math.random() * 900000)} `;
@@ -1171,17 +1205,27 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
     const isFormObj = typeof slotTimeOrForm === 'object' && slotTimeOrForm !== null;
     const formValues = isFormObj ? slotTimeOrForm : (this.bookingForm ? this.bookingForm.value : {});
-    const slotTime = isFormObj ? (formValues.slotTime || this.selectedSlotTime()) : (slotTimeOrForm || this.selectedSlotTime());
+    const pendingSlot = isFormObj && 'selectedTime' in slotTimeOrForm ? slotTimeOrForm as BookingState : null;
+    const slotTime = pendingSlot?.selectedTime
+      || (isFormObj ? (formValues.slotTime || this.selectedSlotTime()) : (slotTimeOrForm || this.selectedSlotTime()));
     const startTimeVal = startTime || formValues.startTime || this.selectedStartTime() || (slotTime ? slotTime.split(/[–\-]/)[0]?.trim() : '');
     const endTimeVal = endTime || formValues.endTime || this.selectedEndTime() || (slotTime ? slotTime.split(/[–\-]/)[1]?.trim() : '');
+    const target = this.buildBookingTarget(formValues);
 
     // Send booking to backend API
     if (this.isLoggedIn) {
       try {
         const payload = {
-          practitionerId: formValues.practitionerId || this.practitionerId || doc?.practitionerId || 1,
+          ...(target.isClinic
+            ? {
+                ...(target.clinicId ? { clinicId: target.clinicId } : {}),
+                ...(target.clinicBranchId ? { clinicBranchId: target.clinicBranchId } : {}),
+              }
+            : {
+                ...(target.practitionerId ? { practitionerId: target.practitionerId } : {}),
+              }),
           doctorName,
-          visitType: this.isClinic() ? 'Clinic' : 'Home',
+          visitType: target.isClinic ? 'Clinic' : 'Home',
           bookingRefId: ref,
           consultancydate: formattedDate,
           appointmentDate: formattedDate,
@@ -1192,13 +1236,21 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           starttime: startTimeVal,
           endtime: endTimeVal,
           amount: doc?.consultationFee ?? this.practitioner.consultationFee,
-          mode: this.isClinic() ? ' Clinic' : 'Home',
+          mode: target.isClinic ? 'Clinic' : 'Home',
           patientName: user?.fullName || this.authService.getUserName() || 'Patient',
           homeVisitAddress: formValues.homeVisitAddress || formValues.address || null,
         };
-        await this.BookConsultancyApi(payload);
+        const res = await this.BookConsultancyApi(payload);
+        if (!res?.isSuccess) {
+          this.showError(res?.message || 'Unable to book consultation.');
+          this.bookingService.clearPendingSlot();
+          return;
+        }
       } catch (err) {
         console.error('BookConsultancy API error:', err);
+        this.showError('Unable to book consultation. Please try again.');
+        this.bookingService.clearPendingSlot();
+        return;
       }
     }
 
@@ -1216,7 +1268,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       patientName: user?.fullName || this.authService.getUserName() || 'Patient'
     });
 
-    this.bookingMessage.set(`Appointment confirmed with ${doctorName} for ${dateDisplay} at ${slotTime} !`);
+    this.bookingMessage.set('Your consultation has been booked successfully.');
     this.bookingSuccess.set(true);
     this.bookingService.clearPendingSlot();
   }
@@ -1243,18 +1295,23 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const doc = this.doctorDetail();
     const paramId = this.route.snapshot.paramMap.get('id') || '1';
     const providerId = ExploreService.extractIdFromSlug(paramId) || paramId || this.practitionerId || 1;
-    debugger;
     if (this.authService.isLoggedIn()) {
       this.confirmAppointmentDirectly(day, formVal);
     } else {
+      const target = this.buildBookingTarget(formVal);
       this.bookingService.savePendingSlot({
         providerId: Number(providerId) || 1,
+        isClinic: target.isClinic,
+        practitionerId: target.practitionerId ?? null,
+        clinicId: target.clinicId ?? null,
+        clinicBranchId: target.clinicBranchId ?? null,
         providerName: doc?.fullName || this.practitioner.name,
         providerSpecialty: doc?.specialization || this.practitioner.specializations || 'Physiotherapist',
         providerImage: doc?.profileImage || this.practitioner.photoUrl,
         clinicName: doc?.clinicName || this.practitioner.clinicName,
         clinicAddress: (doc as any)?.clinicAddress || this.practitioner.clinicAddress,
         consultationFee: doc?.consultationFee ?? this.practitioner.consultationFee,
+        homeVisitAddress: formVal.homeVisitAddress || formVal.address || null,
         selectedTime: formVal.slotTime || this.selectedSlotTime(),
         selectedDay: (day as any).label,
         selectedDate: (day as any).date,
@@ -1262,7 +1319,20 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         endTime: formVal.endTime || this.selectedEndTime()
       });
 
-      this.router.navigate(['/booking/consultancy', providerId]);
+      const returnPath = target.isClinic
+        ? `/clinic-detail/${providerId}`
+        : `/doctor-detail/${providerId}`;
+      const returnUrl = target.clinicBranchId
+        ? `${returnPath}?branchId=${target.clinicBranchId}`
+        : returnPath;
+
+      this.router.navigate(['/booking/consultancy', providerId], {
+        queryParams: {
+          returnUrl,
+          ...(target.isClinic ? { isClinic: 'true' } : {}),
+          ...(target.clinicBranchId ? { branchId: target.clinicBranchId } : {}),
+        },
+      });
     }
   }
 

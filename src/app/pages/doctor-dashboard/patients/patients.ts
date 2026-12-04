@@ -71,7 +71,6 @@ export class Patients implements OnInit {
   // Inputs & Outputs for parent component
   patients = input<DoctorPatient[]>([]);
   navigateToAdd = output<void>();
-  navigateToPlans = output<void>();
 
   // View mode: starts on 'cards' (the patient directory cards screen from screenshot), switches to 'emr' on card click
   viewMode = signal<'cards' | 'emr'>('cards');
@@ -298,16 +297,6 @@ export class Patients implements OnInit {
 
 
 
-  // Dummy Treatment Plans
-  dummyTreatmentPlans = [
-    { name: 'Cervical Spine Decompression Protocol', sessions: '6 / 12', status: 'Active', progress: 50 },
-    { name: 'Deep Neck Flexor & Scapular Stabilization', sessions: '4 / 8', status: 'Active', progress: 50 },
-    { name: 'Postural Kyphosis Ergonomic Re-education', sessions: '2 / 6', status: 'Active', progress: 33 },
-    { name: 'Upper Trapezius Trigger Point Release', sessions: '3 / 4', status: 'In Progress', progress: 75 },
-    { name: 'Home Neck Isometric Exercise Regimen', sessions: 'Daily', status: 'Ongoing', progress: 80 },
-    { name: 'Final Proprioceptive Maintenance Phase', sessions: '0 / 4', status: 'Upcoming', progress: 0 }
-  ];
-
   // Dummy Completed Procedures
   dummyProcedures = [
     { name: 'Motorized Intermittent Cervical Traction', date: '25 Oct 2026', duration: '20 mins', therapist: 'Dr. Himanshu Suman' },
@@ -468,10 +457,6 @@ export class Patients implements OnInit {
 
   onAddPatientClick(): void {
     this.navigateToAdd.emit();
-  }
-
-  onPlansClick(): void {
-    this.navigateToPlans.emit();
   }
 
   onScheduleTreatment(): void {

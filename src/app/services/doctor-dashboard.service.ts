@@ -21,14 +21,6 @@ export class DoctorDashboardService {
     return this.http.post<ApiResponse<any>>(environment.baseUrl + `Doctor/AddPatient`, model);
   }
 
-  GetTreatmentPlans() {
-    return this.http.get<ApiResponse<any[]>>(environment.baseUrl + `Doctor/TreatmentPlans`);
-  }
-
-  AddTreatmentPlan(model: any) {
-    return this.http.post<ApiResponse<any>>(environment.baseUrl + `Doctor/AddTreatmentPlan`, model);
-  }
-
   GetAppointments() {
     return this.http.get<ApiResponse<any[]>>(environment.baseUrl + `Doctor/Appointments`);
   }

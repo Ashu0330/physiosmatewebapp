@@ -103,11 +103,19 @@
   box-sizing: border-box;
 }
 
+.booking-main-body--register {
+  max-width: 1240px;
+}
+
 .booking-grid {
   display: grid;
   grid-template-columns: 440px 1fr;
   gap: 36px;
   align-items: start;
+}
+
+.booking-grid--register {
+  grid-template-columns: 380px 1fr;
 }
 
 .booking-left-col {

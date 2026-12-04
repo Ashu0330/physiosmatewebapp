@@ -51,7 +51,7 @@ export class AuthPageComponent extends BaseComponent implements OnInit {
       this.isOtpVerified = true;
       this.verifiedEmail = pending.email;
       if (!isRegisterRoute && !isSoloRoute) {
-        this.router.navigate(['/register'], { replaceUrl: true });
+        this.router.navigate(['/register'], { queryParamsHandling: 'preserve', replaceUrl: true });
       }
     } else {
       if (isRegisterRoute || isSoloRoute) {
@@ -92,7 +92,7 @@ export class AuthPageComponent extends BaseComponent implements OnInit {
     const isBrowser = typeof window !== 'undefined';
     const currentPath = isBrowser ? window.location.pathname : this.router.url;
     if (!currentPath.includes('/register') && !currentPath.includes('/complete-solo-profile')) {
-      this.router.navigate(['/register'], { replaceUrl: true });
+      this.router.navigate(['/register'], { queryParamsHandling: 'preserve', replaceUrl: true });
     }
   }
 
@@ -111,6 +111,13 @@ export class AuthPageComponent extends BaseComponent implements OnInit {
       return;
     }
     this.router.navigate(['/login'], { replaceUrl: true });
+  }
+
+  onRegistrationSuccess(): void {
+    this.authService.clearPendingVerification();
+    if (this.returnUrl && this.returnUrl !== '/') {
+      this.router.navigateByUrl(this.returnUrl);
+    }
   }
 
   onAuthSuccess(): void {
