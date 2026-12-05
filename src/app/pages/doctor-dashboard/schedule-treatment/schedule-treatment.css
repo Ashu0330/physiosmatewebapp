@@ -21,7 +21,7 @@
   box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .schedule-treatment-page {
     width: 100%;
     margin-left: 0;

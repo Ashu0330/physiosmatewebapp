@@ -220,6 +220,13 @@
   color: var(--primary-dark) !important;
 }
 
+@media (max-width: 1024px) {
+  .physios-drive-page {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 768px) {
   .physios-drive-page {
     width: 100%;

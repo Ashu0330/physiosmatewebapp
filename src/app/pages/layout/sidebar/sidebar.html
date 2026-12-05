@@ -1,8 +1,7 @@
 <!-- Sidebar Navigation -->
 
 @if (isSidebarActive()) {
-<!-- <div class="top-grey-div"></div> -->
-<aside class="physios-sidebar">
+<ng-template #sidebarContent>
   <button class="physios-nav-btn sidebar-console-header" type="button">
     <span class="sidebar-console-titles">
       <h1 class="drive-heading">{{ consoleTitle() }}</h1>
@@ -27,5 +26,33 @@
     </button>
   </div>
   }
+</ng-template>
+
+<!-- Desktop Sidebar (>= 1025px) -->
+<aside class="physios-sidebar physios-sidebar-desktop">
+  <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
 </aside>
+
+<!-- Mobile / Tablet Bootstrap 5 Offcanvas (<= 1024px) -->
+<div class="offcanvas offcanvas-start physios-sidebar-offcanvas" [class.show]="offcanvasOpen()"
+  [style.visibility]="offcanvasOpen() ? 'visible' : 'hidden'" tabindex="-1" id="sidebarOffcanvas"
+  aria-labelledby="sidebarOffcanvasLabel" [attr.aria-modal]="offcanvasOpen() ? 'true' : null"
+  [attr.role]="offcanvasOpen() ? 'dialog' : null">
+  <div class="offcanvas-header physios-sidebar-offcanvas-header">
+    <div class="offcanvas-title" id="sidebarOffcanvasLabel">
+      <span class="brand-name">physios<span class="brand-accent">mate</span></span>
+    </div>
+    <button type="button" class="btn-close text-reset physios-sidebar-btn-close" (click)="closeOffcanvas()"
+      aria-label="Close sidebar"></button>
+  </div>
+  <div class="offcanvas-body physios-sidebar-offcanvas-body">
+    <aside class="physios-sidebar physios-sidebar-mobile">
+      <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
+    </aside>
+  </div>
+</div>
+
+@if (offcanvasOpen()) {
+<div class="offcanvas-backdrop fade show physios-sidebar-backdrop" (click)="closeOffcanvas()"></div>
+}
 }

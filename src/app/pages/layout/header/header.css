@@ -25,9 +25,10 @@
 }
 
 /* =========================================================
- * Mobile Hamburger Toggle Button
+ * Mobile & Sidebar Hamburger Toggle Buttons
  * ========================================================= */
-.physios-mobile-toggle {
+.physios-mobile-toggle,
+.physios-sidebar-toggle {
   display: none;
   background: transparent;
   border: 1px solid #e2e8f0;
@@ -40,16 +41,19 @@
   gap: 4px;
   cursor: pointer;
   padding: 0;
+  flex-shrink: 0;
   transition: all 0.2s ease;
   user-select: none;
 }
 
-.physios-mobile-toggle:hover {
+.physios-mobile-toggle:hover,
+.physios-sidebar-toggle:hover {
   border-color: var(--primary-color, #10A896);
   background-color: var(--primary-light, #E8F8F5);
 }
 
-.physios-mobile-toggle .hamburger-line {
+.physios-mobile-toggle .hamburger-line,
+.physios-sidebar-toggle .hamburger-line {
   display: block;
   width: 20px;
   height: 2px;
@@ -61,25 +65,30 @@
   transform-origin: center;
 }
 
-.physios-mobile-toggle.active {
+.physios-mobile-toggle.active,
+.physios-sidebar-toggle.active {
   background-color: var(--primary-light, #E8F8F5);
   border-color: var(--primary-color, #10A896);
 }
 
-.physios-mobile-toggle.active .hamburger-line {
+.physios-mobile-toggle.active .hamburger-line,
+.physios-sidebar-toggle.active .hamburger-line {
   background-color: var(--primary-dark, #087F76);
 }
 
-.physios-mobile-toggle.active .top-line {
+.physios-mobile-toggle.active .top-line,
+.physios-sidebar-toggle.active .top-line {
   transform: translateY(6px) rotate(45deg);
 }
 
-.physios-mobile-toggle.active .middle-line {
+.physios-mobile-toggle.active .middle-line,
+.physios-sidebar-toggle.active .middle-line {
   opacity: 0;
   transform: scaleX(0);
 }
 
-.physios-mobile-toggle.active .bottom-line {
+.physios-mobile-toggle.active .bottom-line,
+.physios-sidebar-toggle.active .bottom-line {
   transform: translateY(-6px) rotate(-45deg);
 }
 
@@ -460,6 +469,14 @@
  * Responsive Breakpoints (max-width: 1024px)
  * ========================================================= */
 @media (max-width: 1024px) {
+  .physios-nav-left {
+    gap: 0.75rem;
+  }
+
+  .physios-sidebar-toggle {
+    display: inline-flex;
+  }
+
   /* Hide desktop-only elements */
   .physios-main-nav {
     display: none !important;
@@ -473,19 +490,20 @@
     display: none !important;
   }
 
-  .physios-nav-right .physios-profile-wrapper {
+  /* .physios-nav-right .physios-profile-wrapper {
     display: none !important;
-  }
+  } */
 
   /* Show mobile toggle button */
-  .physios-mobile-toggle {
+  /* .physios-mobile-toggle {
     display: flex !important;
-  }
+  } */
 }
 
 /* Desktop styles (> 1024px): hide offcanvas elements */
 @media (min-width: 1025px) {
-  .physios-mobile-toggle {
+  .physios-mobile-toggle,
+  .physios-sidebar-toggle {
     display: none !important;
   }
 

@@ -85,7 +85,7 @@
         </div>
 
         <!-- Section: Clinical Groups -->
-        <div class="filter-group-box">
+        <!-- <div class="filter-group-box">
           <div class="filter-header-row">
             <h4 class="filter-green-header">Groups</h4>
             <button type="button" class="link-manage-blue">Manage</button>
@@ -104,7 +104,7 @@
               <span>Shoulder & Joint ROM</span>
             </button>
           </div>
-        </div>
+        </div> -->
 
         <!-- Section: Smart Groups -->
         <div class="filter-group-box">
@@ -124,12 +124,7 @@
               (click)="setGroupFilter('active')">
               <span>Active Treatment Plans</span>
               <span class="count-badge">14</span>
-            </button>
-            <button type="button" class="filter-link-btn" [class.active]="selectedGroupFilter() === 'completed'"
-              (click)="setGroupFilter('completed')">
-              <span>Discharged / Completed</span>
-              <span class="count-badge">1</span>
-            </button>
+            </button>            
           </div>
         </div>
 

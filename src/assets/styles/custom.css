@@ -27,6 +27,14 @@ a {
   position: absolute;
 }
 
+@media (max-width: 1024px) {
+  .sidebar-container {
+    max-width: none;
+    width: 0;
+    position: static;
+  }
+}
+
 .top-grey-div {
   height: 24px;
   background-color: var(--bg-page, #F4F5F8) !important;
