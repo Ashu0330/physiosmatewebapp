@@ -31,6 +31,7 @@ export class Authservice {
   private verifiedTokenCache: string | null = null;
   private inFlightVerifyPromise: Promise<boolean> | null = null;
 
+  readonly currentUser = signal<any>(null);
   readonly activeWorkspace = signal<UserWorkspaceItemDto | null>(null);
   readonly availableWorkspaces = signal<UserWorkspaceItemDto[]>([]);
   readonly isSoloPracticeEnabled = signal<boolean>(false);
@@ -39,6 +40,7 @@ export class Authservice {
   private hydrateWorkspaceSignals(): void {
     if (typeof localStorage === 'undefined') return;
     if (!this.hasValidToken()) {
+      this.currentUser.set(null);
       localStorage.removeItem('user');
       localStorage.removeItem('token');
       localStorage.removeItem('parentId');
@@ -62,6 +64,7 @@ export class Authservice {
       const userRaw = localStorage.getItem('user');
       if (userRaw) {
         const user = JSON.parse(userRaw);
+        this.currentUser.set(user);
         if (user?.isSoloPracticeEnabled !== undefined) {
           this.isSoloPracticeEnabled.set(Boolean(user.isSoloPracticeEnabled));
         }
@@ -70,6 +73,7 @@ export class Authservice {
         }
       }
     } catch {
+      this.currentUser.set(null);
       this.activeWorkspace.set(null);
       this.availableWorkspaces.set([]);
     }
@@ -159,12 +163,9 @@ export class Authservice {
     }
     return null;
   }
-  getUserProfilePic() {
-    const user = typeof localStorage !== 'undefined' ? localStorage.getItem('user') : null;
-    if (user) {
-      return JSON.parse(user).profilePictureUrl;
-    }
-    return null;
+  getUserProfilePic(): string | null {
+    const user = this.currentUser() ?? this.getCurrentUser();
+    return user?.profilePictureUrl || user?.profileImage || user?.profileImageUrl || null;
   }
 
 
@@ -214,6 +215,7 @@ export class Authservice {
       .then(res => {
         if (res?.isSuccess && res.data) {
           this.verifiedTokenCache = token;
+          this.syncUserProfileFromDto(res.data);
           return true;
         }
         this.logout();
@@ -233,6 +235,57 @@ export class Authservice {
         this.inFlightVerifyPromise = null;
       }
     });
+  }
+
+  private persistUser(user: any): void {
+    const next = user ? { ...user } : null;
+    this.currentUser.set(next);
+    if (typeof localStorage === 'undefined') return;
+    if (next) {
+      localStorage.setItem('user', JSON.stringify(next));
+    } else {
+      localStorage.removeItem('user');
+    }
+  }
+
+  updateCurrentUser(patch: Record<string, any>): void {
+    if (!patch || typeof patch !== 'object') return;
+    const base = this.currentUser() ?? this.getCurrentUser();
+    if (!base && typeof localStorage === 'undefined') return;
+    const merged: Record<string, any> = { ...(base ?? {}) };
+    for (const [key, value] of Object.entries(patch)) {
+      if (value !== undefined) {
+        merged[key] = value;
+      }
+    }
+    const imageUrl = patch['profileImageUrl'] ?? patch['profilePictureUrl'] ?? patch['profileImage'];
+    if (typeof imageUrl === 'string' && imageUrl.trim()) {
+      merged['profileImage'] = imageUrl;
+      merged['profilePictureUrl'] = imageUrl;
+    }
+    this.persistUser(merged);
+  }
+
+  syncUserProfileFromDto(profile: any): void {
+    if (!profile || typeof profile !== 'object') return;
+    const patch: Record<string, any> = {};
+    if (profile.fullName) patch['fullName'] = profile.fullName;
+    if (profile.email) patch['email'] = profile.email;
+    if (profile.mobile) patch['mobile'] = profile.mobile;
+    if (profile.gender !== undefined && profile.gender !== null) patch['gender'] = profile.gender;
+    if (profile.dob) patch['dob'] = profile.dob;
+    if (profile.city !== undefined && profile.city !== null) patch['city'] = profile.city;
+    if (profile.state !== undefined && profile.state !== null) patch['state'] = profile.state;
+
+    const imageUrl = profile.profileImageUrl || profile.profilePictureUrl || profile.profileImage;
+    if (typeof imageUrl === 'string' && imageUrl.trim()) {
+      patch['profileImage'] = imageUrl;
+      patch['profilePictureUrl'] = imageUrl;
+    }
+
+    if (Object.keys(patch).length > 0 && (this.currentUser() ?? this.getCurrentUser())) {
+      this.updateCurrentUser(patch);
+    }
   }
 
   getCurrentUser(): any {
@@ -283,7 +336,7 @@ export class Authservice {
     const user = this.getCurrentUser();
     if (user) {
       user.clinicId = clinicId;
-      localStorage.setItem('user', JSON.stringify(user));
+      this.persistUser(user);
     }
   }
 
@@ -297,7 +350,7 @@ export class Authservice {
     const user = this.getCurrentUser();
     if (user) {
       user.practitionerId = practitionerId;
-      localStorage.setItem('user', JSON.stringify(user));
+      this.persistUser(user);
     }
   }
 
@@ -423,6 +476,7 @@ export class Authservice {
         options.unshift({
           workspaceType: 'Patient',
           accessLevel: 'Patient',
+          roleId: 1,
           clinicId: null,
           clinicName: null,
           branchId: null,
@@ -452,7 +506,7 @@ export class Authservice {
       if (resolution?.practitionerId && resolution.practitionerId > 0) {
         stored.practitionerId = resolution.practitionerId;
       }
-      localStorage.setItem('user', JSON.stringify(stored));
+      this.persistUser(stored);
     }
     if (userData && userData !== stored) {
       userData.isSoloPracticeEnabled = soloEnabled;
@@ -530,7 +584,7 @@ export class Authservice {
       user.workspaceType = null;
       user.workspaceAccessLevel = null;
     }
-    localStorage.setItem('user', JSON.stringify(user));
+    this.persistUser(user);
   }
 
   isSameWorkspace(a?: UserWorkspaceItemDto | null, b?: UserWorkspaceItemDto | null): boolean {
@@ -627,9 +681,28 @@ export class Authservice {
     );
   }
 
+  getWorkspaceRoleId(workspace: UserWorkspaceItemDto | null = this.activeWorkspace()): number | null {
+    if (!workspace) {
+      return this.getRoleId();
+    }
+    if (workspace.roleId && Number(workspace.roleId) > 0) {
+      return Number(workspace.roleId);
+    }
+    if (workspace.workspaceType === 'Solo') {
+      return 2;
+    }
+    if (workspace.workspaceType === 'Patient') {
+      return 1;
+    }
+    if (workspace.workspaceType === 'Clinic') {
+      return 3;
+    }
+    return this.getRoleId();
+  }
+
   getWorkspaceKey(ws: UserWorkspaceItemDto | null = this.activeWorkspace()): string {
     return ws
-      ? `${ws.workspaceType}|${ws.clinicId ?? ''}|${ws.branchId ?? ''}|${ws.accessLevel ?? ''}`
+      ? `${ws.workspaceType}|${ws.roleId ?? ''}|${ws.clinicId ?? ''}|${ws.branchId ?? ''}|${ws.accessLevel ?? ''}`
       : 'none';
   }
 
@@ -794,6 +867,7 @@ export class Authservice {
   }
 
   getWorkspaceNavigationRoute(workspace?: UserWorkspaceItemDto | null, roleId?: number | null): string {
+    debugger;
     const effectiveRole = roleId ?? this.getRoleId();
     if (workspace?.workspaceType === 'Solo') {
       return '/doctor-dashboard/dashboard';
@@ -824,12 +898,13 @@ export class Authservice {
     localStorage.removeItem('parentId');
     localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
     localStorage.removeItem(AVAILABLE_WORKSPACES_KEY);
+    this.currentUser.set(null);
     this.activeWorkspace.set(null);
     this.availableWorkspaces.set([]);
     this.isSoloPracticeEnabled.set(Boolean(userData?.isSoloPracticeEnabled));
     this.isProfileCompleted.set(Boolean(userData?.isProfileCompleted));
     if (userData) {
-      localStorage.setItem('user', JSON.stringify(userData));
+      this.persistUser(userData);
     }
     const resolvedToken = normalizeTokenString(token) ?? normalizeTokenString(userData?.token);
     if (resolvedToken) {
@@ -846,6 +921,7 @@ export class Authservice {
     this.clearPendingUserId();
     this.verifiedTokenCache = null;
     this.inFlightVerifyPromise = null;
+    this.currentUser.set(null);
     this.activeWorkspace.set(null);
     this.availableWorkspaces.set([]);
     this.isSoloPracticeEnabled.set(false);

@@ -54,7 +54,7 @@ export abstract class BaseComponent {
 
 
     get currentUser(): any {
-        return this.authService.getCurrentUser();
+        return this.authService.currentUser() ?? this.authService.getCurrentUser();
     }
 
     /** Returns true when a user session exists. */

@@ -48,8 +48,17 @@ export class UserDashboard implements OnInit {
   appointmentFilter: 'upcoming' | 'past' | 'all' = 'upcoming';
   isLoading = false;
 
-  currentUser: any = null;
+  private readonly fallbackUser = {
+    fullName: 'User',
+    mobile: '9632587412',
+    email: 'User@physiosmate.com',
+    profilePictureUrl: null
+  };
   isLoggedIn = false;
+
+  get currentUser(): any {
+    return this.authService.currentUser() ?? this.authService.getCurrentUser() ?? this.fallbackUser;
+  }
 
   bookings: MyBooking[] = [];
   userSubscriptions: UserSubscription[] = [];
@@ -62,17 +71,6 @@ export class UserDashboard implements OnInit {
 
   initUser(): void {
     this.isLoggedIn = this.authService.isLoggedIn();
-    const storedUser = this.authService.getCurrentUser();
-    if (storedUser) {
-      this.currentUser = storedUser;
-    } else {
-      this.currentUser = {
-        fullName: 'Himanshu Suman',
-        mobile: '+919571670547',
-        email: 'himanshu@physiosmate.com',
-        profilePictureUrl: null
-      };
-    }
   }
 
   /** Map each URL path segment → the tab that should be active */

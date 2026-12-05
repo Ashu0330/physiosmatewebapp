@@ -126,6 +126,35 @@ export class Header extends BaseComponent implements OnInit {
   private setParentMenuFromRoute(): void {
     const currentUrl = this.cleanRoutePath(this.router.url);
     const menus = this.menulist();
+    const ws = this.activeWorkspace();
+
+    if (ws?.workspaceType === 'Patient' || currentUrl.startsWith('/user-dashboard')) {
+      const patientMenu = menus.find(
+        m => m.menuId === 2 || this.cleanRoutePath(m.path).startsWith('/user-dashboard')
+      );
+      this.selectedParentMenuId.set(patientMenu?.menuId ?? 2);
+      return;
+    }
+
+    if (ws?.workspaceType === 'Solo' && (currentUrl === '/doctor-dashboard' || currentUrl.startsWith('/doctor-dashboard/'))) {
+      const soloMenu = menus.find(
+        m => m.menuId === 12 || (m.menuId !== 22 && this.cleanRoutePath(m.path).startsWith('/doctor-dashboard'))
+      );
+      this.selectedParentMenuId.set(soloMenu?.menuId ?? 12);
+      return;
+    }
+
+    if (
+      ws?.workspaceType === 'Clinic' &&
+      (currentUrl.startsWith('/clinic-dashboard') || currentUrl === '/doctor-dashboard' || currentUrl.startsWith('/doctor-dashboard/'))
+    ) {
+      const clinicMenu = menus.find(
+        m => m.menuId === 22 || this.cleanRoutePath(m.path).startsWith('/clinic-dashboard')
+      );
+      this.selectedParentMenuId.set(clinicMenu?.menuId ?? 22);
+      return;
+    }
+
     if (!menus.length || !currentUrl) {
       return;
     }
@@ -272,12 +301,15 @@ export class Header extends BaseComponent implements OnInit {
     this.router.navigate(['/']);
   }
 
-  async GetAllMenu(): Promise<void> {
+  async GetAllMenu(roleIdOverride?: number | null): Promise<void> {
     if (!this.isLoggedIn) {
       return;
     }
+    debugger
+    const wsRoleId = roleIdOverride ?? this.authService.getWorkspaceRoleId();
+    const roleParam = wsRoleId && wsRoleId > 0 ? `&roleId=${wsRoleId}` : '';
     const res = await this.apiService.Get<MenusModel[]>(
-      `${ApiEndPoints.GetAllMenu}?Type=Profile`,
+      `${ApiEndPoints.GetAllMenu}?Type=Profile${roleParam}`,
     );
 
     this.menulist.set(res.isSuccess ? (res.data ?? []) : []);
@@ -335,6 +367,7 @@ export class Header extends BaseComponent implements OnInit {
           const fallback = options.find(opt => opt.isPrimary) ?? options[0];
           this.authService.setActiveWorkspace(fallback, this.authService.getCurrentUser());
         }
+        void this.GetAllMenu();
       }
     } catch {
       // Silently keep existing state if workspace discovery fails
@@ -342,6 +375,7 @@ export class Header extends BaseComponent implements OnInit {
   }
 
   switchWorkspace(ws: UserWorkspaceItemDto): void {
+    debugger;
     this.authService.setActiveWorkspace(ws);
     this.selectedParentMenuId.set(null);
     this.profileDropdownOpen = false;
@@ -349,6 +383,7 @@ export class Header extends BaseComponent implements OnInit {
     const targetRoute = this.authService.getWorkspaceNavigationRoute(ws);
     const branchId = ws.workspaceType === 'Clinic' ? Number(ws.branchId || 0) : 0;
     const navExtras = branchId > 0 ? { queryParams: { branchId } } : undefined;
+    void this.GetAllMenu(this.authService.getWorkspaceRoleId(ws));
     this.router.navigate([targetRoute], navExtras).then(() => {
       this.setParentMenuFromRoute();
     });
@@ -364,6 +399,7 @@ export class Header extends BaseComponent implements OnInit {
       if (soloWs) {
         this.selectedParentMenuId.set(null);
         this.alert.toastSuccess('Switched to Solo Practitioner profile!');
+        void this.GetAllMenu(this.authService.getWorkspaceRoleId(soloWs));
         this.router.navigate(['/doctor-dashboard/dashboard']).then(() => {
           this.setParentMenuFromRoute();
         });

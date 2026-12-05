@@ -26,6 +26,7 @@ export class Sidebar extends BaseComponent {
   private platformId = inject(PLATFORM_ID);
   private relationshipService = inject(ClinicRelationshipService);
   private previousParentMenuId: number | null = null;
+  private previousMenuLoadKey = '';
   private latestMenuRequestToken = 0;
   private latestClinicSidebarToken = 0;
   private latestClinicWorkspaceKey = '';
@@ -96,6 +97,14 @@ export class Sidebar extends BaseComponent {
     }
 
     const list = this.menulist();
+    const ws = this.activeWorkspace();
+    if (ws?.workspaceType === 'Clinic' && (ws.accessLevel || '').toLowerCase() === 'owner') {
+      if (list && list.length > 0) {
+        return list;
+      }
+      return this.dynamicClinicMenus() ?? [];
+    }
+
     if (!this.isClinicPractitionerOnly()) {
       return list ?? [];
     }
@@ -219,27 +228,32 @@ export class Sidebar extends BaseComponent {
     effect(() => {
       if (!this.authService.isLoggedIn()) {
         this.previousParentMenuId = null;
+        this.previousMenuLoadKey = '';
         this.wasSidebarVisible = false;
         this.menulist.set([]);
         return;
       }
+      const ws = this.activeWorkspace();
+      const targetRoleId = this.authService.getWorkspaceRoleId(ws);
+      const wsKey = this.authService.getWorkspaceKey(ws);
       const parentId = this.parentMenuId();
-      if (parentId !== null && parentId !== undefined) {
-        // Valid ID received from header — persist it and load menus
-        if (parentId !== this.previousParentMenuId || this.menulist().length === 0) {
-          this.previousParentMenuId = parentId;
+      const effectiveId = parentId !== null && parentId !== undefined ? parentId : this.getStoredParentId();
+
+      if (effectiveId !== null && effectiveId !== undefined) {
+        if (parentId !== null && parentId !== undefined) {
           this.setStoredParentId(parentId);
-          this.GetAllMenu(parentId);
         }
-      } else {
-        const storedId = this.getStoredParentId();
-        if (storedId && storedId !== this.previousParentMenuId) {
-          this.previousParentMenuId = storedId;
-          this.GetAllMenu(storedId);
-        } else if (!storedId && this.previousParentMenuId !== null) {
-          this.previousParentMenuId = null;
+        const loadKey = `${effectiveId}|${targetRoleId ?? ''}|${wsKey}`;
+        if (loadKey !== this.previousMenuLoadKey || (effectiveId !== this.previousParentMenuId && this.menulist().length === 0)) {
+          this.previousParentMenuId = effectiveId;
+          this.previousMenuLoadKey = loadKey;
           this.menulist.set([]);
+          this.GetAllMenu(effectiveId, targetRoleId);
         }
+      } else if (this.previousParentMenuId !== null || this.previousMenuLoadKey) {
+        this.previousParentMenuId = null;
+        this.previousMenuLoadKey = '';
+        this.menulist.set([]);
       }
     });
 
@@ -253,7 +267,6 @@ export class Sidebar extends BaseComponent {
         !isPlatformBrowser(this.platformId) ||
         url.startsWith('/user-dashboard') ||
         ws?.workspaceType !== 'Clinic' ||
-        (ws.accessLevel || '').toLowerCase() === 'owner' ||
         !ws.clinicId ||
         Number(ws.clinicId) <= 0
       ) {
@@ -263,10 +276,20 @@ export class Sidebar extends BaseComponent {
         return;
       }
 
+      const isOwner = (ws.accessLevel || '').toLowerCase() === 'owner';
       const key = `${ws.clinicId}|${ws.branchId ?? ''}|${ws.accessLevel ?? ''}`;
       if (key !== this.latestClinicWorkspaceKey) {
         this.latestClinicWorkspaceKey = key;
-        void this.loadDynamicClinicSidebar(Number(ws.clinicId), ws.branchId ?? null);
+        if (isOwner) {
+          this.dynamicClinicHasRoleConfig.set(false);
+          if (this.authService.getRoleId() === 3) {
+            this.dynamicClinicMenus.set(null);
+          } else {
+            void this.loadOwnerClinicSidebar(Number(ws.clinicId), ws.branchId ?? null);
+          }
+        } else {
+          void this.loadDynamicClinicSidebar(Number(ws.clinicId), ws.branchId ?? null);
+        }
       }
     });
 
@@ -362,21 +385,55 @@ export class Sidebar extends BaseComponent {
     }
   }
 
-  async GetAllMenu(parentId?: number | null): Promise<void> {
+  async GetAllMenu(parentId?: number | null, roleIdOverride?: number | null): Promise<void> {
     const id = parentId !== undefined ? parentId : this.parentMenuId();
     if (id === null || id === undefined) {
       this.menulist.set([]);
       return;
     }
+    const targetRoleId = roleIdOverride ?? this.authService.getWorkspaceRoleId();
+    const roleParam = targetRoleId && targetRoleId > 0 ? `&roleId=${targetRoleId}` : '';
     const token = ++this.latestMenuRequestToken;
     const res = await this.apiService.Get<MenusModel[]>(
-      `${ApiEndPoints.GetAllMenu}?Type=Sidebar&parentMenuId=${id}`
+      `${ApiEndPoints.GetAllMenu}?Type=Sidebar&parentMenuId=${id}${roleParam}`
     );
     if (token !== this.latestMenuRequestToken) {
       return;
     }
 
     this.menulist.set(res.isSuccess ? (res.data ?? []) : []);
+  }
+
+  private async loadOwnerClinicSidebar(clinicId: number, branchId: number | null): Promise<void> {
+    const token = ++this.latestClinicSidebarToken;
+    try {
+      const res = await this.relationshipService.getClinicUserSidebar(clinicId, branchId);
+      if (token !== this.latestClinicSidebarToken) {
+        return;
+      }
+
+      const allMenus = res.isSuccess ? (res.data ?? []).filter(m => m.canView !== false) : [];
+      const sidebarOnly = allMenus.filter(m => (m.type || '').toLowerCase() !== 'profile');
+      const clinicParentMenus = sidebarOnly.filter(m => m.parentMenuId === 22);
+      const selected = clinicParentMenus.length > 0 ? clinicParentMenus : sidebarOnly;
+
+      this.dynamicClinicHasRoleConfig.set(false);
+      this.dynamicClinicMenus.set(
+        selected.length > 0
+          ? selected.map(m => ({
+              menuId: m.menuId,
+              menuName: m.menuName || '',
+              icon: m.icon || '',
+              path: m.routing || '',
+            }))
+          : null,
+      );
+    } catch {
+      if (token === this.latestClinicSidebarToken) {
+        this.dynamicClinicHasRoleConfig.set(false);
+        this.dynamicClinicMenus.set(null);
+      }
+    }
   }
 
   private async loadDynamicClinicSidebar(clinicId: number, branchId: number | null): Promise<void> {

@@ -81,6 +81,7 @@ export interface WorkspaceResolutionDto {
 export interface UserWorkspaceItemDto {
   workspaceType: string;
   accessLevel: string;
+  roleId?: number | null;
   clinicId?: number | null;
   clinicName?: string | null;
   branchId?: number | null;

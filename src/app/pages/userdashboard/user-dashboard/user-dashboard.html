@@ -7,8 +7,8 @@
       <div class="topbar-right">
         <div class="user-profile-header">
           <div class="user-avatar-box">
-            @if (currentUser?.profilePictureUrl) {
-            <img [src]="currentUser.profilePictureUrl" [alt]="currentUser?.fullName" class="user-avatar-img" />
+            @if (currentUser?.profilePictureUrl || currentUser?.profileImage) {
+            <img [src]="currentUser.profilePictureUrl || currentUser.profileImage" [alt]="currentUser?.fullName" class="user-avatar-img" />
             } @else {
             <svg class="user-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="#B0B0B0">
               <path

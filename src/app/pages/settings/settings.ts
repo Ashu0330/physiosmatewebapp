@@ -331,8 +331,9 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
     // Seed personal photo preview from cached user session
     const user = this.currentUser;
-    if (user?.profilePictureUrl) {
-      this.photoPreview.set(user.profilePictureUrl);
+    const cachedPhoto = user?.profilePictureUrl || user?.profileImage || user?.profileImageUrl;
+    if (cachedPhoto) {
+      this.photoPreview.set(cachedPhoto);
     }
 
     // Check query params for initial tab selection (e.g. ?tab=notifications)
@@ -593,12 +594,63 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
       const res = await this.apiService.Post<boolean>(ApiEndPoints.UpdateProfile, form);
       if (res.isSuccess) {
-        const name: string = data.fullName;
+        this.photoFile = null;
+
+        let updatedProfile: UserProfileModel | null = null;
+        try {
+          const profileRes = await this.apiService.Get<UserProfileModel>(ApiEndPoints.GetPatientProfile);
+          if (profileRes?.isSuccess && profileRes.data) {
+            updatedProfile = profileRes.data;
+          }
+        } catch {
+          // Keep locally submitted fields if profile refresh fails transiently
+        }
+
+        const resolvedPhoto = updatedProfile?.profileImageUrl?.trim() || '';
+        if (updatedProfile) {
+          this.form.patchValue({
+            fullName: updatedProfile.fullName ?? data.fullName,
+            email: updatedProfile.email ?? data.email,
+            mobile: updatedProfile.mobile ?? data.mobile,
+            gender: updatedProfile.gender ?? data.gender,
+            dob: updatedProfile.dob ?? data.dob,
+            city: updatedProfile.city ?? data.city,
+            state: updatedProfile.state ?? data.state,
+            ...(resolvedPhoto ? { profileImageUrl: resolvedPhoto, profileImage: resolvedPhoto } : {}),
+          });
+        }
+
+        if (resolvedPhoto) {
+          const prevPreview = this.photoPreview();
+          if (prevPreview && prevPreview.startsWith('blob:')) {
+            URL.revokeObjectURL(prevPreview);
+          }
+          this.photoPreview.set(resolvedPhoto);
+        }
+
+        const resolvedName: string = String(updatedProfile?.fullName ?? data.fullName ?? '').trim();
         this.doctorName.set(
           this.roleId === 2
-            ? (name.startsWith('Dr.') ? name : `Dr. ${name}`)
-            : name
+            ? (resolvedName.startsWith('Dr.') ? resolvedName : resolvedName ? `Dr. ${resolvedName}` : '')
+            : resolvedName
         );
+
+        this.authService.updateCurrentUser({
+          fullName: resolvedName || undefined,
+          email: updatedProfile?.email ?? data.email,
+          mobile: updatedProfile?.mobile ?? data.mobile,
+          gender: updatedProfile?.gender ?? data.gender,
+          dob: updatedProfile?.dob ?? data.dob,
+          city: updatedProfile?.city ?? data.city,
+          state: updatedProfile?.state ?? data.state,
+          ...(resolvedPhoto
+            ? {
+                profileImage: resolvedPhoto,
+                profilePictureUrl: resolvedPhoto,
+              }
+            : {}),
+        });
+
         this.alert.toastSuccess('Personal information updated successfully!');
       } else {
         this.alert.toastError(res.message || 'Failed to update personal info.');
@@ -1033,6 +1085,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
     const name: string = res.data.fullName ?? '';
     this.doctorName.set(name || this.currentUser?.fullName || '');
     if (res.data.profileImageUrl) this.photoPreview.set(res.data.profileImageUrl);
+    this.authService.syncUserProfileFromDto(res.data);
   }
 
   async GetPractitionerProfile(): Promise<void> {
