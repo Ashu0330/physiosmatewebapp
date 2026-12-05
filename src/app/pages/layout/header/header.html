@@ -2,8 +2,20 @@
   <div class="physios-header-inner">
     <!-- Left: Logo & Primary Nav -->
     <div class="physios-nav-left">
+      <!-- Sidebar Offcanvas Hamburger Toggle (Mobile/Tablet <= 1024px) -->
+      @if (sidebarActive()) {
+      <button type="button" class="physios-sidebar-toggle" (click)="toggleSidebarOffcanvas()"
+        [class.active]="sidebarOffcanvasOpen()" [attr.aria-expanded]="sidebarOffcanvasOpen()"
+        aria-controls="sidebarOffcanvas" aria-label="Toggle console sidebar">
+        <span class="hamburger-line top-line"></span>
+        <span class="hamburger-line middle-line"></span>
+        <span class="hamburger-line bottom-line"></span>
+      </button>
+      }
+
       <!-- Brand Logo - Physiosmate -->
-      <a routerLink="/" class="physios-brand-link" aria-label="Physiosmate Home" (click)="closeMobileMenu()">
+      <a routerLink="/" class="physios-brand-link" aria-label="Physiosmate Home"
+        (click)="closeMobileMenu(); closeSidebarOffcanvas()">
         <span class="brand-name">physios<span class="brand-accent">mate</span></span>
       </a>
 
@@ -465,4 +477,5 @@
   <!-- Bootstrap Offcanvas Backdrop -->
   <div class="offcanvas-backdrop fade show" *ngIf="mobileMenuOpen" (click)="closeMobileMenu()"></div>
 </header>
-<app-sidebar class="sidebar-container" [parentMenuId]="selectedParentMenuId()"></app-sidebar>
+<app-sidebar class="sidebar-container" [parentMenuId]="selectedParentMenuId()" [offcanvasOpen]="sidebarOffcanvasOpen()"
+  (offcanvasClose)="closeSidebarOffcanvas()" (sidebarActiveChange)="onSidebarActiveChange($event)"></app-sidebar>

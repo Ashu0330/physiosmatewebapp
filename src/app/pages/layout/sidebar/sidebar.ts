@@ -22,6 +22,9 @@ export class Sidebar extends BaseComponent {
   readonly dynamicClinicMenus = signal<MenusModel[] | null>(null);
   readonly dynamicClinicHasRoleConfig = signal<boolean>(false);
   readonly parentMenuId = input<number | null>(null);
+  readonly offcanvasOpen = input<boolean>(false);
+  readonly offcanvasClose = output<void>();
+  readonly sidebarActiveChange = output<boolean>();
 
   private platformId = inject(PLATFORM_ID);
   private relationshipService = inject(ClinicRelationshipService);
@@ -295,6 +298,7 @@ export class Sidebar extends BaseComponent {
 
     effect(() => {
       const isVisible = this.isSidebarActive();
+      queueMicrotask(() => this.sidebarActiveChange.emit(isVisible));
       if (isVisible && !this.wasSidebarVisible && isPlatformBrowser(this.platformId)) {
         this.wasSidebarVisible = true;
         void this.verifyActiveWorkspace(false);
@@ -487,17 +491,20 @@ export class Sidebar extends BaseComponent {
     const clickToken = ++this.latestClickToken;
     const canProceed = await this.verifyActiveWorkspace(true);
     if (!canProceed || clickToken !== this.latestClickToken) {
+      this.closeOffcanvas();
       return;
     }
     if (typeof itemOrTab === 'string') {
       this.activeTab.set(itemOrTab);
       this.tabChange.emit(itemOrTab);
+      this.closeOffcanvas();
       return;
     }
     const targetPath = this.normalizeRoutePath(itemOrTab.path);
     const tab = targetPath || itemOrTab.menuName || '';
     this.activeTab.set(tab);
     this.tabChange.emit(tab);
+    this.closeOffcanvas();
     if (targetPath) {
       this.router.navigateByUrl(targetPath);
     }
@@ -525,7 +532,14 @@ export class Sidebar extends BaseComponent {
     return false;
   }
 
+  closeOffcanvas(): void {
+    if (this.offcanvasOpen()) {
+      this.offcanvasClose.emit();
+    }
+  }
+
   async openOrEnableSoloProfile(): Promise<void> {
+    this.closeOffcanvas();
     const user = this.authService.getCurrentUser();
     if (this.authService.isProfileCompleted()) {
       const soloWs = await this.relationshipService.activateExistingSoloWorkspace(user);

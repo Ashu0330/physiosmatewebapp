@@ -1298,8 +1298,23 @@
 }
 
 /* --------------------------------------------------------------------------
-   Responsive (Mobile view)
+   Responsive (Mobile & Tablet view)
    -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .physios-drive-topbar .topbar-left,
+  .physios-drive-body .topbar-left {
+    display: none;
+  }
+
+  .topbar-right {
+    border-left: none;
+  }
+
+  .physios-content {
+    border-left: none;
+  }
+}
+
 @media (max-width: 768px) {
   .physios-drive-page {
     padding: 12px 8px;

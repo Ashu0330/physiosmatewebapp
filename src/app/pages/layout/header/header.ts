@@ -21,6 +21,8 @@ import { ClinicRelationshipService } from '../../../services/clinic-relationship
 export class Header extends BaseComponent implements OnInit {
   readonly menulist = signal<MenusModel[]>([]);
   readonly selectedParentMenuId = signal<number | null>(null);
+  readonly sidebarActive = signal<boolean>(false);
+  readonly sidebarOffcanvasOpen = signal<boolean>(false);
   profileDropdownOpen = false;
   mobileMenuOpen = false;
   mobileProvidersOpen = false;
@@ -65,28 +67,54 @@ export class Header extends BaseComponent implements OnInit {
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => {
-        this.closeMobileMenu(); if (!this.isLoggedIn) {
+        this.closeMobileMenu();
+        this.closeSidebarOffcanvas();
+        if (!this.isLoggedIn) {
           return;
         }
         this.setParentMenuFromRoute();
       });
   }
 
+  onSidebarActiveChange(active: boolean): void {
+    this.sidebarActive.set(active);
+    if (!active) {
+      this.closeSidebarOffcanvas();
+    }
+  }
+
+  toggleSidebarOffcanvas(): void {
+    const next = !this.sidebarOffcanvasOpen();
+    this.sidebarOffcanvasOpen.set(next);
+    if (next) {
+      this.profileDropdownOpen = false;
+      this.mobileMenuOpen = false;
+      this.mobileProfileOpen = false;
+    }
+    this.syncBodyScrollLock();
+  }
+
+  closeSidebarOffcanvas(): void {
+    if (this.sidebarOffcanvasOpen()) {
+      this.sidebarOffcanvasOpen.set(false);
+      this.syncBodyScrollLock();
+    }
+  }
+
   toggleMobileMenu(): void {
     this.mobileMenuOpen = !this.mobileMenuOpen;
     if (this.mobileMenuOpen) {
       this.profileDropdownOpen = false;
-      this.lockBodyScroll();
-    } else {
-      this.unlockBodyScroll();
+      this.sidebarOffcanvasOpen.set(false);
     }
+    this.syncBodyScrollLock();
   }
 
   closeMobileMenu(): void {
     if (this.mobileMenuOpen) {
       this.mobileMenuOpen = false;
       this.mobileProfileOpen = false;
-      this.unlockBodyScroll();
+      this.syncBodyScrollLock();
     }
   }
 
@@ -109,6 +137,14 @@ export class Header extends BaseComponent implements OnInit {
       event.stopPropagation();
     }
     this.mobileHelpOpen = !this.mobileHelpOpen;
+  }
+
+  private syncBodyScrollLock(): void {
+    if (this.mobileMenuOpen || this.sidebarOffcanvasOpen()) {
+      this.lockBodyScroll();
+    } else {
+      this.unlockBodyScroll();
+    }
   }
 
   private lockBodyScroll(): void {
@@ -274,7 +310,15 @@ export class Header extends BaseComponent implements OnInit {
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     this.closeMobileMenu();
+    this.closeSidebarOffcanvas();
     this.profileDropdownOpen = false;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (isPlatformBrowser(this.platformId) && window.innerWidth > 1024) {
+      this.closeSidebarOffcanvas();
+    }
   }
 
   selectMenuItem(item: MenusModel): void {
@@ -298,6 +342,7 @@ export class Header extends BaseComponent implements OnInit {
     this.selectedParentMenuId.set(null);
     this.profileDropdownOpen = false;
     this.closeMobileMenu();
+    this.closeSidebarOffcanvas();
     this.router.navigate(['/']);
   }
 

@@ -389,9 +389,10 @@
   color: #0F766E !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .physios-drive-page {
     width: 100%;
+    margin-left: 0;
     padding: 16px;
   }
 }

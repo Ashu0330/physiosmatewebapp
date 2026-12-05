@@ -1391,6 +1391,11 @@
 
 /* ── RESPONSIVE MEDIA QUERIES ──────────────────────────────────────────── */
 @media (max-width: 1024px) {
+  .physios-drive-page {
+    width: 100%;
+    margin-left: 0;
+  }
+
   .form-row-4 {
     grid-template-columns: repeat(2, 1fr);
   }
