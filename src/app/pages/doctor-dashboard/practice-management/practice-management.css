@@ -883,7 +883,7 @@ input:checked+.pm-slider:before {
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-md, 12px);
   padding: 0;
-  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0,0,0,0.04));
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.04));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1183,7 +1183,7 @@ input:checked+.pm-slider:before {
   .pm-section-title-wrap {
     align-items: flex-start;
     gap: 12px;
-    flex: 1 1 220px;
+    flex: 1 1 100px;
     min-width: 0;
   }
 
