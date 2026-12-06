@@ -2492,22 +2492,58 @@
  * Responsive Breakpoints
  * ========================================================= */
 @media (max-width: 991px) {
+  .physios-detail-container {
+    padding: 0 1.25rem;
+    box-sizing: border-box;
+  }
+
   .physios-detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .physios-detail-right-col {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
   }
 
   .sticky-booking-widget {
     position: static;
-    margin-top: 2rem;
+    margin-top: 0.5rem;
+    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .booking-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .day-carousel-strip {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .day-tabs-slider.swiper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
   }
 
   .clinic-info-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 
   .full-gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .doctor-photo-wrap {
@@ -2515,25 +2551,98 @@
   }
 }
 
+@media (max-width: 768px) {
+  .physios-search-bar-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    box-sizing: border-box;
+  }
+
+  .doctordetail-search-bar {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .physios-search-prime-callout {
+    align-items: flex-start;
+  }
+
+  .physios-detail-container {
+    padding: 0 1rem;
+  }
+
+  .main-layout-wrap {
+    padding-top: 1rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .physios-doctor-hero-card:not(.has-clinic-banner) {
+    padding: 1.25rem;
+  }
+
+  .section-card {
+    padding: 1.25rem;
+  }
+
+  .associated-doctor-item {
+    padding: 1rem;
+    gap: 1rem;
+  }
+}
+
 @media (max-width: 640px) {
+  .physios-detail-container {
+    padding: 0 0.75rem;
+  }
+
   .hero-card-inner {
     flex-direction: column;
+    gap: 1rem;
+  }
+
+  .doctor-photo-wrap {
+    width: 112px;
+    height: 124px;
   }
 
   .doctor-meta-block {
+    width: 100%;
+    min-width: 0;
     text-align: left;
   }
 
-  /* .doctor-title-row {
-    justify-content: center;
-  } */
-
-  .treatments-grid {
-    grid-template-columns: 1fr;
+  .doctor-title-row {
+    padding-right: 36px;
   }
 
-  .full-gallery-grid {
-    grid-template-columns: 1fr;
+  .doctor-name {
+    font-size: 1.25rem;
+  }
+
+  .saved_icon {
+    top: 10px;
+    right: 10px;
+  }
+
+  .saved_icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .treatments-grid,
+  .full-gallery-grid,
+  .plans-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plans-grid {
+    gap: 1rem;
+  }
+
+  .rehab-plan-item {
+    padding: 1.15rem;
   }
 
   .treatments-header-row {
@@ -2543,10 +2652,11 @@
 
   .treatments-search-box {
     width: 100%;
+    box-sizing: border-box;
   }
 
   .slots-chips-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .physios-scroll-nav-sticky {
@@ -2562,6 +2672,175 @@
   .scroll-nav-btn {
     padding: 0.75rem 0.95rem;
     font-size: 0.82rem;
+  }
+
+  .section-card {
+    padding: 1.1rem;
+  }
+
+  .section-header-title {
+    font-size: 1.08rem;
+    margin-bottom: 1rem;
+  }
+
+  .add-review-card {
+    padding: 1rem;
+  }
+
+  .review-rating-picker {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .associated-doctor-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .associated-doc-avatar-wrap {
+    width: 68px;
+    height: 68px;
+  }
+
+  .doc-name-row {
+    flex-wrap: wrap;
+  }
+
+  .associated-doc-action-col {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .doc-fee-box {
+    text-align: left;
+  }
+
+  .branches-section-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .gallery-thumbs-list {
+    flex-wrap: wrap;
+  }
+
+  .booking-card-header {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .booking-clinic-meta {
+    padding: 12px;
+  }
+
+  .day-carousel-strip {
+    padding: 6px 2px;
+  }
+
+  .day-nav-arrow {
+    padding: 0.35rem;
+    font-size: 1.05rem;
+  }
+
+  .day-tabs-slider:not(.swiper-initialized) .swiper-wrapper {
+    gap: 4px !important;
+  }
+
+  .day-tabs-slider:not(.swiper-initialized) .swiper-slide {
+    flex: 0 0 calc((100% - 12px) / 4) !important;
+    width: calc((100% - 12px) / 4) !important;
+    max-width: calc((100% - 12px) / 4) !important;
+  }
+
+  .day-tab-box {
+    padding: 6px 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .day-tab-box span {
+    font-size: 10.5px;
+  }
+
+  .slot-content-body {
+    padding: 12px;
+  }
+
+  .no-slots-alert {
+    gap: 8px;
+    min-height: 64px;
+    margin-bottom: 14px;
+  }
+
+  .user_home_address textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .booking-modal-card {
+    padding: 1.5rem 1.15rem;
+  }
+
+  .modal-actions-row {
+    flex-direction: column-reverse;
+  }
+
+  .modal-btn-print,
+  .modal-btn-close {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .physios-breadcrumb-strip {
+    font-size: 0.75rem;
+  }
+
+  .physios-breadcrumbs {
+    gap: 0.35rem;
+  }
+
+  .review-feedback-tabs-section .nav-tabs {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .review-feedback-tabs-section .nav-link {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .review_btns {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .review_btns button,
+  .review_btns .btn-submit-review {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .sub-header-line,
+  .sub-meta-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .sub-payment-status {
+    text-align: left;
+  }
+
+  .day-tab-box span {
+    font-size: 10px;
+  }
+
+  .day-nav-arrow {
+    padding: 0.25rem;
+    font-size: 0.95rem;
   }
 }
 
