@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BaseComponent } from '../../../helper/base-component';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
@@ -19,6 +19,8 @@ export interface AvailabilitySlot {
   maxCapacity: number;
   isActive: boolean;
 }
+
+type PmDropdownId = 'branch' | 'availDay' | 'availStart' | 'availEnd' | 'apptDay' | 'apptStart' | 'apptEnd';
 
 @Component({
   selector: 'app-practice-management',
@@ -43,6 +45,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   });
 
   readonly activeTab = signal<string>('Availability');
+  readonly openDropdown = signal<PmDropdownId | null>(null);
   clinicBranches = signal<ClinicBranchDto[]>([]);
   selectedBranchId = signal<number | null>(null);
   availabilitySlots = signal<Availability[]>([]);
@@ -80,7 +83,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   readonly planName = signal<string>('');
   readonly planTotalSessions = signal<number>(10);
   readonly planValidityDays = signal<number>(30);
-  readonly planPrice = signal<number>(0);
+  readonly planPrice = signal<number | null>(null);
   readonly planIsPopular = signal<boolean>(false);
   readonly planIsActive = signal<boolean>(true);
   readonly planBenefitsInput = signal<string>('');  // newline-separated input
@@ -92,7 +95,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   readonly showAddonForm = signal<boolean>(true);
   readonly editingAddonId = signal<number>(0);
   readonly addonName = signal<string>('');
-  readonly addonPrice = signal<number>(0);
+  readonly addonPrice = signal<number | null>(null);
   readonly isLoadingAddons = signal<boolean>(false);
   readonly isSavingAddon = signal<boolean>(false);
 
@@ -151,6 +154,20 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
+
+  readonly selectedBranchLabel = computed<string>(() => {
+    const currentId = this.clinicBranchId;
+    if (currentId && currentId > 0) {
+      const match = this.clinicBranches().find(b => b.id === currentId);
+      if (match?.branchName) {
+        return match.branchName;
+      }
+    }
+    if (this.hasMainClinicOption) {
+      return 'Main Clinic';
+    }
+    return this.clinicBranches()[0]?.branchName || 'Select Branch';
+  });
 
   get roleId(): number | null {
     return this.authService.getRoleId() ?? this.currentUser?.roleId ?? null;
@@ -263,14 +280,53 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     void this.loadAppointmentSlots();
   }
 
+  toggleDropdown(id: PmDropdownId, event?: Event): void {
+    event?.stopPropagation();
+    this.openDropdown.update(current => (current === id ? null : id));
+  }
+
+  closeDropdown(): void {
+    this.openDropdown.set(null);
+  }
+
+  selectBranch(branchId: number | null, event?: Event): void {
+    event?.stopPropagation();
+    this.closeDropdown();
+    this.onBranchChange(branchId);
+  }
+
+  getTimeLabel(value: string): string {
+    return this.timeOptions.find(t => t.value === value)?.label || this.formatTime(value) || value;
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.openDropdown()) return;
+    const target = event.target as HTMLElement | null;
+    if (target && !target.closest('.pm-dropdown')) {
+      this.openDropdown.set(null);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.openDropdown()) {
+      this.openDropdown.set(null);
+    }
+  }
+
   // ─── Availability ──────────────────────────────────────────────────
 
-  toNumberValue(value: unknown, fallback: number = 0): number {
+  toNullableNumberValue(value: unknown): number | null {
     if (value === null || value === undefined || value === '') {
-      return fallback;
+      return null;
     }
     const num = Number(value);
-    return Number.isFinite(num) ? num : fallback;
+    return Number.isFinite(num) ? num : null;
+  }
+
+  toNumberValue(value: unknown, fallback: number = 0): number {
+    return this.toNullableNumberValue(value) ?? fallback;
   }
 
   private hasMissingAssignedBranch(branchId: number | null): boolean {
@@ -580,7 +636,12 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('Please enter a plan name.');
       return;
     }
-    if (this.planPrice() < 0) {
+    const price = this.planPrice();
+    if (price === null) {
+      this.showError('Please enter a price.');
+      return;
+    }
+    if (price < 0) {
       this.showError('Price cannot be negative.');
       return;
     }
@@ -600,7 +661,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         planName: this.planName().trim(),
         totalSessions: Number(this.planTotalSessions()),
         validityDays: Number(this.planValidityDays()),
-        price: Number(this.planPrice()),
+        price,
         isPopular: this.planIsPopular(),
         isActive: this.planIsActive(),
         benefits
@@ -634,7 +695,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.planName.set('');
     this.planTotalSessions.set(10);
     this.planValidityDays.set(30);
-    this.planPrice.set(0);
+    this.planPrice.set(null);
     this.planIsPopular.set(false);
     this.planIsActive.set(true);
     this.planBenefitsInput.set('');
@@ -645,7 +706,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.planName.set(plan.planName);
     this.planTotalSessions.set(plan.totalSessions);
     this.planValidityDays.set(plan.validityDays);
-    this.planPrice.set(plan.price);
+    this.planPrice.set(plan.price ?? null);
     this.planIsPopular.set(plan.isPopular);
     this.planIsActive.set(plan.isActive);
     this.planBenefitsInput.set((plan.benefits || []).map((b: PlanBenefit) => b.benefitName).join('\n'));
@@ -676,7 +737,12 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('Please enter an add-on name.');
       return;
     }
-    if (this.addonPrice() < 0) {
+    const price = this.addonPrice();
+    if (price === null) {
+      this.showError('Please enter a price.');
+      return;
+    }
+    if (price < 0) {
       this.showError('Price cannot be negative.');
       return;
     }
@@ -685,7 +751,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       const payload = {
         id: this.editingAddonId(),
         addOnName: this.addonName().trim(),
-        price: Number(this.addonPrice()),
+        price,
       };
       const res = await this.apiService.Post<any>(ApiEndPoints.AddAddons, payload);
       if (res && res.isSuccess) {
@@ -714,13 +780,13 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   resetAddonForm(): void {
     this.editingAddonId.set(0);
     this.addonName.set('');
-    this.addonPrice.set(0);
+    this.addonPrice.set(null);
   }
 
   onEditAddon(addon: ProviderAddon): void {
     this.editingAddonId.set(addon.id);
     this.addonName.set(addon.addOnName);
-    this.addonPrice.set(addon.price);
+    this.addonPrice.set(addon.price ?? null);
     this.showAddonForm.set(true);
   }
 }

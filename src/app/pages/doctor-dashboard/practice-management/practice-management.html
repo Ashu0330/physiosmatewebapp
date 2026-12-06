@@ -15,16 +15,47 @@
     </div>
     @if (canChooseBranch) {
     <div class="pm-branch-filter">
-      <label class="pm-branch-label" for="pm-branch-select">Branch / Location</label>
-      <select id="pm-branch-select" class="pm-branch-select" [ngModel]="selectedBranchId()"
-        (ngModelChange)="onBranchChange($event)">
-        @if (hasMainClinicOption) {
-        <option [ngValue]="null">Main Clinic</option>
+      <label class="pm-branch-label" id="pm-branch-label">Branch / Location</label>
+      <div class="pm-dropdown" [class.is-open]="openDropdown() === 'branch'">
+        <button type="button" id="pm-branch-select" class="pm-branch-select pm-dropdown-trigger"
+          aria-labelledby="pm-branch-label" aria-haspopup="listbox"
+          [attr.aria-expanded]="openDropdown() === 'branch'" (click)="toggleDropdown('branch', $event)">
+          <span class="pm-dropdown-text">{{ selectedBranchLabel() }}</span>
+          <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'branch'" width="14" height="14"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+        @if (openDropdown() === 'branch') {
+        <div class="pm-dropdown-panel" role="listbox" aria-labelledby="pm-branch-label">
+          @if (hasMainClinicOption) {
+          <button type="button" class="pm-dropdown-option" [class.active]="!clinicBranchId" role="option"
+            [attr.aria-selected]="!clinicBranchId" (click)="selectBranch(null, $event)">
+            <span class="pm-dropdown-option-label">Main Clinic</span>
+            @if (!clinicBranchId) {
+            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            }
+          </button>
+          }
+          @for (b of clinicBranches(); track b.id) {
+          <button type="button" class="pm-dropdown-option" [class.active]="clinicBranchId === b.id" role="option"
+            [attr.aria-selected]="clinicBranchId === b.id" (click)="selectBranch(b.id, $event)">
+            <span class="pm-dropdown-option-label">{{ b.branchName }}</span>
+            @if (clinicBranchId === b.id) {
+            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            }
+          </button>
+          }
+        </div>
         }
-        @for (b of clinicBranches(); track b.id) {
-        <option [ngValue]="b.id">{{ b.branchName }}</option>
-        }
-      </select>
+      </div>
     </div>
     }
   </div>
@@ -32,7 +63,7 @@
   <!-- Navigation Tabs -->
   <div class="pm-tabs-bar">
     <button *ngFor="let tab of tabs" type="button" class="pm-tab-btn" [class.active]="activeTab() === tab"
-      (click)="activeTab.set(tab)">
+      (click)="activeTab.set(tab); closeDropdown()">
       <span class="pm-tab-icon" [ngSwitch]="tab">
         <svg *ngSwitchCase="'Availability'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="2">
@@ -110,10 +141,34 @@
           <div class="pm-form-group">
             <label class="pm-label">Day of Week</label>
             <div class="pm-input-wrapper">
-              <select class="pm-select" [ngModel]="selectedDay()"
-                (ngModelChange)="selectedDay.set(toNumberValue($event))">
-                <option *ngFor="let d of daysList" [value]="d.id">{{ d.name }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'availDay'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'availDay'" (click)="toggleDropdown('availDay', $event)">
+                  <span class="pm-dropdown-text">{{ getDayName(selectedDay()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availDay'" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'availDay') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="Day of Week">
+                  @for (d of daysList; track d.id) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="selectedDay() === d.id" role="option"
+                    [attr.aria-selected]="selectedDay() === d.id"
+                    (click)="selectedDay.set(d.id); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ d.name }}</span>
+                    @if (selectedDay() === d.id) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -121,16 +176,40 @@
           <div class="pm-form-group">
             <label class="pm-label">Start Time</label>
             <div class="pm-input-wrapper">
-              <span class="pm-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </span>
-              <select class="pm-select pm-select-with-icon" [ngModel]="startTime()"
-                (ngModelChange)="startTime.set($event)">
-                <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'availStart'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'availStart'"
+                  (click)="toggleDropdown('availStart', $event)">
+                  <svg class="pm-dropdown-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span class="pm-dropdown-text">{{ getTimeLabel(startTime()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availStart'" width="13"
+                    height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'availStart') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="Start Time">
+                  @for (t of timeOptions; track t.value) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="startTime() === t.value"
+                    role="option" [attr.aria-selected]="startTime() === t.value"
+                    (click)="startTime.set(t.value); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ t.label }}</span>
+                    @if (startTime() === t.value) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -138,15 +217,38 @@
           <div class="pm-form-group">
             <label class="pm-label">End Time</label>
             <div class="pm-input-wrapper">
-              <span class="pm-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </span>
-              <select class="pm-select pm-select-with-icon" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)">
-                <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'availEnd'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'availEnd'" (click)="toggleDropdown('availEnd', $event)">
+                  <svg class="pm-dropdown-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span class="pm-dropdown-text">{{ getTimeLabel(endTime()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availEnd'" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'availEnd') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="End Time">
+                  @for (t of timeOptions; track t.value) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="endTime() === t.value" role="option"
+                    [attr.aria-selected]="endTime() === t.value" (click)="endTime.set(t.value); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ t.label }}</span>
+                    @if (endTime() === t.value) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -313,10 +415,34 @@
           <div class="pm-form-group">
             <label class="pm-label">Day of Week <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
-              <select class="pm-select" [ngModel]="apptSlotDay()"
-                (ngModelChange)="apptSlotDay.set(toNumberValue($event))">
-                <option *ngFor="let d of daysList" [value]="d.id">{{ d.name }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'apptDay'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'apptDay'" (click)="toggleDropdown('apptDay', $event)">
+                  <span class="pm-dropdown-text">{{ getDayName(apptSlotDay()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'apptDay'" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'apptDay') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="Day of Week">
+                  @for (d of daysList; track d.id) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="apptSlotDay() === d.id"
+                    role="option" [attr.aria-selected]="apptSlotDay() === d.id"
+                    (click)="apptSlotDay.set(d.id); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ d.name }}</span>
+                    @if (apptSlotDay() === d.id) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -324,16 +450,39 @@
           <div class="pm-form-group">
             <label class="pm-label">Start Time <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
-              <span class="pm-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </span>
-              <select class="pm-select pm-select-with-icon" [ngModel]="apptSlotStartTime()"
-                (ngModelChange)="apptSlotStartTime.set($event)">
-                <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'apptStart'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'apptStart'" (click)="toggleDropdown('apptStart', $event)">
+                  <svg class="pm-dropdown-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span class="pm-dropdown-text">{{ getTimeLabel(apptSlotStartTime()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'apptStart'" width="13"
+                    height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'apptStart') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="Start Time">
+                  @for (t of timeOptions; track t.value) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="apptSlotStartTime() === t.value"
+                    role="option" [attr.aria-selected]="apptSlotStartTime() === t.value"
+                    (click)="apptSlotStartTime.set(t.value); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ t.label }}</span>
+                    @if (apptSlotStartTime() === t.value) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -341,16 +490,39 @@
           <div class="pm-form-group">
             <label class="pm-label">End Time <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
-              <span class="pm-input-icon">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </span>
-              <select class="pm-select pm-select-with-icon" [ngModel]="apptSlotEndTime()"
-                (ngModelChange)="apptSlotEndTime.set($event)">
-                <option *ngFor="let t of timeOptions" [value]="t.value">{{ t.label }}</option>
-              </select>
+              <div class="pm-dropdown" [class.is-open]="openDropdown() === 'apptEnd'">
+                <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
+                  [attr.aria-expanded]="openDropdown() === 'apptEnd'" (click)="toggleDropdown('apptEnd', $event)">
+                  <svg class="pm-dropdown-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span class="pm-dropdown-text">{{ getTimeLabel(apptSlotEndTime()) }}</span>
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'apptEnd'" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                @if (openDropdown() === 'apptEnd') {
+                <div class="pm-dropdown-panel" role="listbox" aria-label="End Time">
+                  @for (t of timeOptions; track t.value) {
+                  <button type="button" class="pm-dropdown-option" [class.active]="apptSlotEndTime() === t.value"
+                    role="option" [attr.aria-selected]="apptSlotEndTime() === t.value"
+                    (click)="apptSlotEndTime.set(t.value); closeDropdown()">
+                    <span class="pm-dropdown-option-label">{{ t.label }}</span>
+                    @if (apptSlotEndTime() === t.value) {
+                    <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    }
+                  </button>
+                  }
+                </div>
+                }
+              </div>
             </div>
           </div>
 
@@ -561,7 +733,7 @@
             <label class="pm-label">Price (₹) <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
               <input type="number" class="pm-input" [ngModel]="planPrice()"
-                (ngModelChange)="planPrice.set(toNumberValue($event))" min="0" placeholder="0" />
+                (ngModelChange)="planPrice.set(toNullableNumberValue($event))" min="0" placeholder="0" />
             </div>
           </div>
 
@@ -794,7 +966,7 @@
             <label class="pm-label">Price (&#8377;) <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
               <input type="number" class="pm-input" [ngModel]="addonPrice()"
-                (ngModelChange)="addonPrice.set(toNumberValue($event))" min="0" placeholder="500" />
+                (ngModelChange)="addonPrice.set(toNullableNumberValue($event))" min="0" placeholder="500" />
             </div>
           </div>
         </div>

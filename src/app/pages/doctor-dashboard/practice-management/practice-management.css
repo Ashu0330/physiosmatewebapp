@@ -13,6 +13,7 @@
 .pm-header-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   background: var(--bg-card, #ffffff);
   border: 1px solid var(--border-color, #e2e8f0);
@@ -52,6 +53,7 @@
 
 .pm-header-info {
   flex: 1;
+  min-width: 0;
 }
 
 .pm-branch-filter {
@@ -68,6 +70,7 @@
 }
 
 .pm-branch-select {
+  width: 100%;
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--border-color, #e2e8f0);
@@ -76,6 +79,118 @@
   font-weight: 600;
   color: var(--text-main, #0f172a);
   background: #ffffff;
+  box-sizing: border-box;
+}
+
+/* Custom Bounded Dropdown (prevents mobile OS select popup overflow) */
+.pm-dropdown {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+
+.pm-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  background-image: none;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.pm-dropdown.is-open .pm-dropdown-trigger {
+  border-color: var(--primary-color, #10a896);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(16, 168, 150, 0.12);
+}
+
+.pm-dropdown-leading-icon {
+  color: var(--text-muted, #64748b);
+  flex-shrink: 0;
+}
+
+.pm-dropdown-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-dropdown-chevron {
+  color: var(--text-muted, #64748b);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.pm-dropdown-chevron.rotated {
+  transform: rotate(180deg);
+  color: var(--primary-color, #10a896);
+}
+
+.pm-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  padding: 4px;
+  z-index: 60;
+  box-sizing: border-box;
+}
+
+.pm-dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-family: var(--font-body, 'Manrope', sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pm-dropdown-option:hover {
+  background: var(--primary-subtle, #f0fdfa);
+  color: var(--primary-dark, #087f76);
+}
+
+.pm-dropdown-option.active {
+  background: var(--primary-light, #e8f8f5);
+  color: var(--primary-dark, #087f76);
+  font-weight: 700;
+}
+
+.pm-dropdown-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-dropdown-check {
+  color: var(--primary-color, #10a896);
+  flex-shrink: 0;
 }
 
 /* Navigation Tabs Bar */
@@ -161,6 +276,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .pm-section-title {
@@ -248,7 +364,7 @@
   gap: 20px;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 1200px) {
   .pm-grid-layout {
     grid-template-columns: 1fr;
   }
@@ -290,6 +406,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .pm-label {
@@ -302,6 +419,8 @@
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 0;
 }
 
 .pm-input-icon {
@@ -326,10 +445,15 @@
   outline: none;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-sizing: border-box;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
+}
+
+.pm-select.pm-dropdown-trigger {
+  background-image: none;
 }
 
 .pm-select-with-icon {
@@ -466,11 +590,13 @@ input:checked+.pm-slider:before {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .pm-table-wrapper {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .pm-table {
@@ -711,6 +837,7 @@ input:checked+.pm-slider:before {
   font-size: 14px;
   color: var(--text-main, #0f172a);
   outline: none;
+  box-sizing: border-box;
   transition: all 0.2s ease;
 }
 
@@ -955,8 +1082,234 @@ input:checked+.pm-slider:before {
   margin-top: 4px;
 }
 
+/* =========================================================
+ * Responsive Media Queries
+ * ========================================================= */
+@media (max-width: 1024px) {
+  .physios-drive-page {
+    overflow-x: hidden;
+  }
+
+  .pm-page-container {
+    padding: 16px 16px 36px;
+  }
+
+  .pm-header-card {
+    padding: 18px 20px;
+  }
+
+  .pm-tabs-bar {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .pm-tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .pm-header-card {
+    padding: 16px;
+    gap: 12px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+
+  .pm-header-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+  }
+
+  .pm-header-info {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .pm-title {
+    font-size: 20px;
+  }
+
+  .pm-subtitle {
+    font-size: 13px;
+  }
+
+  .pm-branch-filter {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pm-branch-select {
+    width: 100%;
+  }
+
+  .pm-tabs-bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-bottom: none;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .pm-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 12px;
+    font-size: 13px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 8px;
+    margin-bottom: 0;
+    background: var(--bg-card, #ffffff);
+  }
+
+  .pm-tab-btn:hover,
+  .pm-tab-btn.active {
+    border-radius: 8px;
+    border-color: var(--primary-color, #10a896);
+  }
+
+  .pm-tab-content {
+    gap: 16px;
+  }
+
+  .pm-section-card-header {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .pm-section-title-wrap {
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .pm-section-title {
+    font-size: 18px;
+  }
+
+  .pm-card {
+    padding: 16px;
+  }
+
+  .pm-table-card {
+    padding: 0;
+  }
+
+  .pm-table-header {
+    padding: 16px;
+  }
+
+  .pm-form-grid,
+  .pm-plan-form-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .pm-toggle-group {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 4px;
+  }
+
+  .pm-table th,
+  .pm-table td {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 640px) {
+  .physios-drive-page {
+    padding: 12px;
+  }
+
+  .pm-page-container {
+    padding: 12px 12px 32px;
+  }
+
+  .pm-section-card-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pm-section-card-header .pm-btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
   .pm-plans-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .pm-form-actions {
+    justify-content: stretch;
+  }
+
+  .pm-form-actions .pm-btn-secondary,
+  .pm-form-actions .pm-btn-submit {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .pm-loading-state,
+  .pm-empty-state {
+    padding: 32px 16px;
+  }
+
+  .pm-slot-chip {
+    max-width: 100%;
+    white-space: normal;
+    flex-wrap: wrap;
+    padding: 5px 8px;
+    gap: 5px;
+  }
+
+  .pm-slot-time {
+    font-size: 12.5px;
+  }
+
+  .pm-plan-header,
+  .pm-plan-price-row,
+  .pm-plan-benefits,
+  .pm-plan-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .pm-plan-price {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pm-title {
+    font-size: 18px;
+  }
+
+  .pm-section-title {
+    font-size: 16.5px;
+  }
+
+  .pm-tab-btn {
+    flex: 1 1 140px;
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .pm-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pm-form-actions .pm-btn-secondary,
+  .pm-form-actions .pm-btn-submit {
+    width: 100%;
   }
 }
