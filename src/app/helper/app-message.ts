@@ -1,4 +1,3 @@
-// ─── Standard confirmation / error messages ─────────────────────────────────
 
 export const AppMessage = {
     Delete: 'This action cannot be undone.',
@@ -13,7 +12,7 @@ export const AppMessage = {
     NoData: 'No data available.',
     BookingSuccess: 'Appointment booked successfully!',
     BookingCancelled: 'Appointment was cancelled.',
-    OtpSent: 'OTP sent to your registered mobile number.',
+    OtpSent: 'OTP sent to your registered Email.',
     OtpVerified: 'OTP verified successfully.',
     ProfileUpdateSuccess: 'Profile updated successfully.',
     RegistrationSuccess: 'Registration successful! Welcome to PhysiosMate.',
