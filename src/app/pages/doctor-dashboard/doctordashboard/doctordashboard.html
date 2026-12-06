@@ -209,7 +209,7 @@
                     </div>
                   </div>
                 </div>
-              </div>            
+              </div>
 
               <!-- 6. Active Patients -->
               <div class="metric-card">
@@ -313,7 +313,7 @@
                     <span class="metric-meta">{{ stats.totalReviews }} Patient review(s)</span>
                   </div>
                 </div>
-              </div>            
+              </div>
 
             </div>
 
@@ -416,10 +416,18 @@
 
                     <!-- Action -->
                     <td>
-                      <button type="button" class="btn-status-action start" data-bs-toggle="modal"
-                        data-bs-target="#paymentModal" (click)="openPaymentModal(item)">
-                        Payment
-                      </button>
+                      <div class="action-btn-row">
+                        <button type="button" class="btn-status-action start" data-bs-toggle="modal"
+                          data-bs-target="#paymentModal" (click)="openPaymentModal(item)">
+                          Payment
+                        </button>
+                        @if (!item.assignedPractitionerId) {}
+                        <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
+                          data-bs-target="#assignPatientModal">
+                          Assign Patient
+                        </button>
+
+                      </div>
                     </td>
                   </tr>
                   } @empty {
@@ -565,14 +573,20 @@
 
                     <!-- Action -->
                     <td>
-                      @if (!isBothPaid(item)) {
-                      <button type="button" class="btn-status-action start" data-bs-toggle="modal"
-                        data-bs-target="#paymentModal" (click)="openAppointmentPaymentModal(item, 'all')">
-                        Pay
-                      </button>
-                      } @else {
-                      <span class="completed-text">&#10003; Paid</span>
-                      }
+                      <div class="action-btn-row">
+                        @if (!isBothPaid(item)) {
+                        <button type="button" class="btn-status-action start" data-bs-toggle="modal"
+                          data-bs-target="#paymentModal" (click)="openAppointmentPaymentModal(item, 'all')">
+                          Pay
+                        </button>
+                        } @else {
+                        <span class="completed-text">&#10003; Paid</span>
+                        }
+                        <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
+                          data-bs-target="#assignPatientModal">
+                          Assign Patient
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   } @empty {
@@ -756,6 +770,66 @@
             </div>
           </div>
           <!-- ── End Payment Modal ───────────────────────────────────────────── -->
+
+          <!-- ── Assign Patient Modal (HTML/CSS) ─────────────────────────────── -->
+          <div class="modal fade" id="assignPatientModal" tabindex="-1" aria-labelledby="assignPatientModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered payment-modal-dialog" role="document">
+              <div class="modal-content payment-modal-content">
+                <form>
+                  <div class="modal-header payment-modal-header">
+                    <div class="payment-modal-heading">
+                      <span class="payment-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                          <circle cx="8.5" cy="7" r="4"></circle>
+                          <polyline points="17 11 19 13 23 9"></polyline>
+                        </svg>
+                      </span>
+                      <span>
+                        <h5 class="modal-title" id="assignPatientModalLabel">Assign Practitioner</h5>
+                        <span class="payment-modal-subtitle">Select a practitioner for this patient</span>
+                      </span>
+                    </div>
+                    <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
+                      aria-label="Close"></button>
+                  </div>
+
+                  <div class="modal-body payment-modal-body">
+                    <div class="payment-details-form">
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="assignPractitionerSelect">
+                          ASSIGNED PRACTITIONER <span class="text-danger">*</span>
+                        </label>
+                        <select id="assignPractitionerSelect" class="form-select form-select-sm" name="practitionerId">
+                          <option value="">Select practitioner</option>
+                        </select>
+                      </div>
+
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="assignNotesInput">
+                          NOTES (OPTIONAL)
+                        </label>
+                        <textarea id="assignNotesInput" class="form-control form-control-sm" rows="2" name="notes"
+                          placeholder="Optional notes..."></textarea>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="modal-footer payment-modal-footer">
+                    <button type="button" class="payment-close-button" data-bs-dismiss="modal">
+                      Cancel
+                    </button>
+                    <button type="submit" class="payment-submit-button">
+                      Assign Practitioner
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          <!-- ── End Assign Patient Modal ────────────────────────────────────── -->
 
         </div>
         }

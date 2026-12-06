@@ -1361,3 +1361,23 @@
   margin-left: auto;
   flex-shrink: 0;
 }
+
+/* Action buttons side-by-side (Payment + Assign Patient) */
+.action-btn-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.btn-status-action.assign-patient-btn {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  border: 1px solid #0D9488;
+}
+
+.btn-status-action.assign-patient-btn:hover {
+  background-color: #F0FDFA;
+  color: #0F766E;
+  border-color: #087F76;
+}

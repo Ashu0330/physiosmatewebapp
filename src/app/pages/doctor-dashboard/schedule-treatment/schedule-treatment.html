@@ -15,8 +15,8 @@
           @if (canChooseBranch) {
           <div class="branch-scope-control">
             <label class="branch-scope-label" for="schedule-branch-select">Branch:</label>
-            <select id="schedule-branch-select" class="branch-scope-select"
-              [ngModel]="selectedBranchId()" (ngModelChange)="onBranchChange($event)">
+            <select id="schedule-branch-select" class="branch-scope-select" [ngModel]="selectedBranchId()"
+              (ngModelChange)="onBranchChange($event)">
               @if (hasMainClinicOption) {
               <option [ngValue]="null">Main Clinic</option>
               }
@@ -27,24 +27,24 @@
           </div>
           }
 
-        <div class="filter-pills">
-          <button type="button" class="filter-pill" [class.active]="activeTab() === 'daily'"
-            (click)="activeTab.set('daily')">
-            Daily Treatment
-          </button>
-          <button type="button" class="filter-pill" [class.active]="activeTab() === 'weekly'"
-            (click)="activeTab.set('weekly')">
-            Weekly Plan
-          </button>
-          <button type="button" class="filter-pill" [class.active]="activeTab() === 'assign-plan'"
-            (click)="activeTab.set('assign-plan')">
-            + Add Plan
-          </button>
-          <button type="button" class="filter-pill" [class.active]="activeTab() === 'list'"
-            (click)="activeTab.set('list')">
-            Scheduled List ({{ scheduledBookings().length }})
-          </button>
-        </div>
+          <div class="filter-pills">
+            <button type="button" class="filter-pill" [class.active]="activeTab() === 'daily'"
+              (click)="activeTab.set('daily')">
+              Daily Treatment
+            </button>
+            <button type="button" class="filter-pill" [class.active]="activeTab() === 'weekly'"
+              (click)="activeTab.set('weekly')">
+              Weekly Plan
+            </button>
+            <button type="button" class="filter-pill" [class.active]="activeTab() === 'assign-plan'"
+              (click)="activeTab.set('assign-plan')">
+              + Add Plan
+            </button>
+            <button type="button" class="filter-pill" [class.active]="activeTab() === 'list'"
+              (click)="activeTab.set('list')">
+              Scheduled List ({{ scheduledBookings().length }})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -60,8 +60,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input type="text" class="search-input" placeholder="Search patient by name, mobile, or email..."
-              [ngModel]="patientSearchQuery()"
-              (ngModelChange)="onPatientSearchChange($event)"
+              [ngModel]="patientSearchQuery()" (ngModelChange)="onPatientSearchChange($event)"
               (focus)="isSearchDropdownOpen.set(true)" />
             @if (isSearchingPatients()) {
             <span class="search-spinner"></span>
@@ -206,9 +205,11 @@
             <h4 class="card-heading">Schedule Daily Treatment</h4>
             <span class="card-subheading">
               @if (activePlanDetails()) {
-                {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, and available slot.' : 'Select booking date, visit mode, and available slot.' }}
+              {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, and available slot.' :
+              'Select booking date, visit mode, and available slot.' }}
               } @else {
-                {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, available slot, and payment details.' : 'Select booking date, visit mode, available slot, and payment details.' }}
+              {{ canAssignPractitioner ? 'Select booking date, assigned practitioner, visit mode, available slot, and
+              payment details.' : 'Select booking date, visit mode, available slot, and payment details.' }}
               }
             </span>
           </div>
@@ -269,7 +270,8 @@
             <div class="slots-loading-msg">Loading available slots...</div>
             } @else if (availableSlots().length === 0) {
             <div class="slots-empty-msg">
-              {{ canAssignPractitioner ? 'No available treatment slots found for the selected date and practitioner.' : 'No available treatment slots found for the selected date.' }}
+              {{ canAssignPractitioner ? 'No available treatment slots found for the selected date and practitioner.' :
+              'No available treatment slots found for the selected date.' }}
             </div>
             } @else {
             <div class="slots-grid">
@@ -280,9 +282,9 @@
                 <span class="slot-time">{{ formatSlotTime(slot.startTime) }} – {{ formatSlotTime(slot.endTime) }}</span>
                 <span class="slot-status" [class.booked]="!slot.isOpen || slot.remainingSpots <= 0">
                   @if (slot.isOpen && slot.remainingSpots > 0) {
-                    Available ({{ slot.remainingSpots }} {{ slot.remainingSpots === 1 ? 'spot' : 'spots' }} left)
+                  Available ({{ slot.remainingSpots }} {{ slot.remainingSpots === 1 ? 'spot' : 'spots' }} left)
                   } @else {
-                    Booked
+                  Booked
                   }
                 </span>
               </button>
@@ -317,304 +319,52 @@
               </div>
             </div>
 
-            @if (planInfo.remainingSessions <= 0) {
-            <div class="due-msg-box text-danger">
+            @if (planInfo.remainingSessions <= 0) { <div class="due-msg-box text-danger">
               No remaining sessions left in this plan. Please assign or renew a plan before scheduling.
-            </div>
-            }
-          </div>
-          } @else {
-          <!-- Fees & Payment Options -->
-          <div class="payment-block">
-            <label class="form-label">Treatment Fee & Payment</label>
-
-            <div class="payment-row">
-              <div class="fee-input-wrap">
-                <span class="currency-tag">₹</span>
-                <input type="number" class="form-input fee-input" [ngModel]="treatmentFee()"
-                  (ngModelChange)="treatmentFee.set(+$event); onFeeChange()" placeholder="600" />
-              </div>
-
-              <div class="pay-choice-pills">
-                <button type="button" class="pay-pill" [class.active]="paymentType() === 'advance'"
-                  (click)="setPaymentType('advance')">
-                  Advance Payment
-                </button>
-                <button type="button" class="pay-pill" [class.active]="paymentType() === 'due'"
-                  (click)="setPaymentType('due')">
-                  Payment Due
-                </button>
-              </div>
-            </div>
-
-            @if (paymentType() === 'advance') {
-            <div class="advance-subform">
-              <div class="form-grid-3">
-                <div class="form-group">
-                  <label class="form-sublabel">Advance Paid (₹)</label>
-                  <input type="number" class="form-input" [ngModel]="advanceAmount()"
-                    (ngModelChange)="advanceAmount.set(+$event)" />
-                </div>
-
-                <div class="form-group">
-                  <label class="form-sublabel">Balance Due (₹)</label>
-                  <div class="readonly-due">₹{{ balanceDue() }}</div>
-                </div>
-
-                <div class="form-group">
-                  <label class="form-sublabel">Payment Mode</label>
-                  <select class="form-select" [ngModel]="paymentMode()" (ngModelChange)="paymentMode.set($event)">
-                    <option value="UPI">UPI</option>
-                    <option value="Cash">Cash</option>
-                    <option value="Card">Card</option>
-                    <option value="NetBanking">Net Banking</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            } @else {
-            <div class="due-msg-box">
-              Full treatment fee of <strong>₹{{ treatmentFee() }}</strong> is marked as <strong>Payment Due</strong>.
-            </div>
-            }
           </div>
           }
-
-          <!-- Submit -->
-          <div class="action-footer">
-            <button type="button" class="btn-primary"
-              [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0)"
-              (click)="submitDailyTreatment()">
-              {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
-            </button>
-          </div>
         </div>
-        }
+        } @else {
+        <!-- Fees & Payment Options -->
+        <div class="payment-block">
+          <label class="form-label">Treatment Fee & Payment</label>
 
-        @if (activeTab() === 'weekly') {
-        <div class="workspace-card">
-
-          <div class="section-title-bar">
-            <h4 class="card-heading">Weekly Treatment Scheduling</h4>
-            <span class="card-subheading">View patient's purchased plan, click to expand accordion, and pick dates &
-              slots.</span>
-          </div>
-
-          @if (patientAllPlans().length > 0) {
-          <div class="plans-accordion-list">
-            @for (plan of patientAllPlans(); track plan.id) {
-            <div class="accordion-item" [class.open]="expandedPlanId() === plan.id">
-
-              <!-- ACCORDION HEADER (Click to Expand / Drop Down) -->
-              <div class="accordion-header" (click)="toggleAccordion(plan.id)">
-                <div class="plan-summary">
-                  <span class="plan-code-tag">{{ plan.planCode }}</span>
-                  <strong class="plan-name">{{ plan.title }}</strong>
-                  <span class="plan-freq">{{ plan.frequency }}</span>
-                </div>
-
-                <div class="plan-meta-right">
-                  <span class="plan-count">{{ plan.completedSessions }} / {{ plan.totalSessions }} Sessions</span>
-                  <span class="chevron" [class.rotated]="expandedPlanId() === plan.id">▼</span>
-                </div>
-              </div>
-
-              <!-- ACCORDION BODY -->
-              @if (expandedPlanId() === plan.id) {
-              <div class="accordion-body">
-
-                <div class="body-top">
-                  <span>Diagnosis: <strong>{{ plan.diagnosis }}</strong></span>
-                  <span>Remaining Sessions: <strong>{{ plan.totalSessions - plan.completedSessions }}</strong></span>
-                </div>
-
-                <!-- Multi-Date Weekly Session Rows -->
-                <div class="weekly-rows-container">
-                  <div class="rows-header">
-                    <label class="form-label">Weekly Schedule Dates & Slots</label>
-                    <button type="button" class="btn-secondary-sm" (click)="addWeeklySession()">
-                      + Add Session Date
-                    </button>
-                  </div>
-
-                  <div class="session-rows">
-                    @for (sess of weeklyDraftSessions(); track sess.id; let idx = $index) {
-                    <div class="session-row" [class.no-doctor]="!canAssignPractitioner">
-                      <span class="row-num">Day {{ idx + 1 }}</span>
-
-                      <input type="date" class="form-input date-col" [ngModel]="sess.date" (ngModelChange)="onDraftDateChange(sess, $event)" />
-
-                      <select class="form-select slot-col" [ngModel]="sess.slotId" (ngModelChange)="onDraftSlotChange(sess, $event)">
-                        @if (sess.daySlots && sess.daySlots.length > 0) {
-                          @for (slot of sess.daySlots; track slot.id) {
-                          <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}</option>
-                          }
-                        } @else if (slotTemplates().length > 0) {
-                          @for (slot of slotTemplates(); track slot.id) {
-                          <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}</option>
-                          }
-                        } @else {
-                          <option [ngValue]="null" disabled>No slots configured</option>
-                        }
-                      </select>
-
-                      @if (canAssignPractitioner) {
-                      <select class="form-select doc-col" [(ngModel)]="sess.therapist">
-                        @for (doc of practitioners(); track doc.id) {
-                        <option [value]="doc.name">{{ doc.name }}</option>
-                        }
-                      </select>
-                      }
-
-                      <button type="button" class="btn-remove" (click)="removeWeeklySession(idx)" title="Remove day">
-                        ✕
-                      </button>
-                    </div>
-                    } @empty {
-                    <div class="empty-rows-hint">
-                      No sessions added for this week yet. Click "+ Add Session Date" above.
-                    </div>
-                    }
-                  </div>
-                </div>
-
-                <div class="action-footer">
-                  <button type="button" class="btn-primary" [disabled]="weeklyDraftSessions().length === 0 || isSavingWeeklySchedule()"
-                    (click)="submitWeeklySchedule(plan)">
-                    {{ isSavingWeeklySchedule() ? 'Saving Weekly Schedule...' : ('Save Weekly Schedule (' + weeklyDraftSessions().length + ' Days)') }}
-                  </button>
-                </div>
-
-              </div>
-              }
-
+          <div class="payment-row">
+            <div class="fee-input-wrap">
+              <span class="currency-tag">₹</span>
+              <input type="number" class="form-input fee-input" [ngModel]="treatmentFee()"
+                (ngModelChange)="treatmentFee.set(+$event); onFeeChange()" placeholder="600" />
             </div>
-            }
-          </div>
-          } @else {
-          <div class="empty-state-box">
-            <p>This patient has no active treatment plan purchased.</p>
-            <button type="button" class="btn-primary" (click)="activeTab.set('assign-plan')">
-              + Add Plan to Patient
-            </button>
-          </div>
-          }
-
-        </div>
-        }
-
-        <!-- ====================================================================
-           TAB 3: ASSIGN PLAN TO PATIENT
-           ==================================================================== -->
-        @if (activeTab() === 'assign-plan') {
-        <div class="workspace-card">
-
-          <div class="section-title-bar">
-            <h4 class="card-heading">Assign Treatment Plan</h4>
-            <span class="card-subheading">Enroll patient in a treatment package with sessions and payment option.</span>
-          </div>
-
-          <!-- Patient indicator -->
-          @if (selectedPatient(); as pt) {
-          <div class="assign-patient-card mb-3">
-            <div class="ap-avatar">{{ getInitials(pt.fullName) }}</div>
-            <div class="ap-details">
-              <strong class="ap-name">{{ pt.fullName }}</strong>
-              <span class="ap-sub">{{ pt.patientCode }} &bull; {{ pt.phone || pt.mobile }} &bull; {{ pt.gender }}</span>
-            </div>
-            <span class="ap-badge">Selected Patient</span>
-          </div>
-          } @else {
-          <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-2 flex-shrink-0">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <span>Please search and select a patient in the top search bar first.</span>
-          </div>
-          }
-
-          <!-- Plan selector from catalog -->
-          <div class="form-group mb-3">
-            <label class="form-label">Select Treatment Plan / Package <span class="text-danger">*</span></label>
-            @if (isLoadingPlans()) {
-            <div class="small text-muted py-2">Loading provider subscription plans...</div>
-            } @else {
-            <select class="form-select" [ngModel]="selectedPlanId()" (ngModelChange)="onPlanSelect($event)">
-              <option [ngValue]="null">-- Select a Subscription Plan --</option>
-              @for (p of availablePlans(); track p.id) {
-              <option [value]="p.id">
-                {{ p.planName }} &bull; {{ p.totalSessions }} Sessions &bull; &#8377;{{ p.price }} ({{ p.validityDays }} Days)
-              </option>
-              }
-              <option value="0">+ Custom / New Plan</option>
-            </select>
-            }
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label">Plan Name / Protocol</label>
-              <input type="text" class="form-input" [ngModel]="newPlanTitle()"
-                (ngModelChange)="newPlanTitle.set($event)" placeholder="e.g. Cervical Spondylosis Care Plan" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Total Sessions</label>
-              <input type="number" class="form-input" [ngModel]="newPlanSessions()"
-                (ngModelChange)="newPlanSessions.set(+$event)" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Duration (Weeks)</label>
-              <input type="number" class="form-input" [ngModel]="newPlanWeeks()"
-                (ngModelChange)="newPlanWeeks.set(+$event)" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Plan Fee (₹)</label>
-              <input type="number" class="form-input" [ngModel]="newPlanPrice()"
-                (ngModelChange)="newPlanPrice.set(+$event)" />
-            </div>
-          </div>
-
-          <!-- Payment Options for Plan -->
-          <div class="payment-block">
-            <label class="form-label">Payment Terms</label>
 
             <div class="pay-choice-pills">
-              <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'full'"
-                (click)="setNewPlanPaymentType('full')">
-                Full Advance
+              <button type="button" class="pay-pill" [class.active]="paymentType() === 'advance'"
+                (click)="setPaymentType('advance')">
+                Advance Payment
               </button>
-              <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'advance'"
-                (click)="setNewPlanPaymentType('advance')">
-                Partial Advance
-              </button>
-              <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'due'"
-                (click)="setNewPlanPaymentType('due')">
+              <button type="button" class="pay-pill" [class.active]="paymentType() === 'due'"
+                (click)="setPaymentType('due')">
                 Payment Due
               </button>
             </div>
+          </div>
 
-            <div class="form-grid-3" style="margin-top: 12px;">
+          @if (paymentType() === 'advance') {
+          <div class="advance-subform">
+            <div class="form-grid-3">
               <div class="form-group">
-                <label class="form-sublabel">Advance Amount (₹)</label>
-                <input type="number" class="form-input"
-                  [disabled]="newPlanPaymentType() === 'full' || newPlanPaymentType() === 'due'"
-                  [ngModel]="newPlanAdvance()" (ngModelChange)="newPlanAdvance.set(+$event)" />
+                <label class="form-sublabel">Advance Paid (₹)</label>
+                <input type="number" class="form-input" [ngModel]="advanceAmount()"
+                  (ngModelChange)="advanceAmount.set(+$event)" />
               </div>
 
               <div class="form-group">
                 <label class="form-sublabel">Balance Due (₹)</label>
-                <div class="readonly-due">₹{{ assignBalanceDue() }}</div>
+                <div class="readonly-due">₹{{ balanceDue() }}</div>
               </div>
 
               <div class="form-group">
                 <label class="form-sublabel">Payment Mode</label>
-                <select class="form-select" [ngModel]="newPlanPaymentMode()"
-                  (ngModelChange)="newPlanPaymentMode.set($event)">
+                <select class="form-select" [ngModel]="paymentMode()" (ngModelChange)="paymentMode.set($event)">
                   <option value="UPI">UPI</option>
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
@@ -623,200 +373,463 @@
               </div>
             </div>
           </div>
-
-          <div class="action-footer">
-            <button type="button" class="btn-primary" [disabled]="!selectedPatient() || isAssigningPlan()" (click)="submitAssignPlan()">
-              {{ isAssigningPlan() ? 'Assigning Subscription...' : ('Assign Plan to ' + (selectedPatient()?.fullName || 'Patient')) }}
-            </button>
+          } @else {
+          <div class="due-msg-box">
+            Full treatment fee of <strong>₹{{ treatmentFee() }}</strong> is marked as <strong>Payment Due</strong>.
           </div>
-
+          }
         </div>
         }
 
-        <!-- ====================================================================
+        <!-- Submit -->
+        <div class="action-footer">
+          <button type="button" class="btn-primary"
+            [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0)"
+            (click)="submitDailyTreatment()">
+            {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
+          </button>
+        </div>
+    </div>
+    }
+
+    @if (activeTab() === 'weekly') {
+    <div class="workspace-card">
+
+      <div class="section-title-bar">
+        <h4 class="card-heading">Weekly Treatment Scheduling</h4>
+        <span class="card-subheading">View patient's purchased plan, click to expand accordion, and pick dates &
+          slots.</span>
+      </div>
+
+      @if (patientAllPlans().length > 0) {
+      <div class="plans-accordion-list">
+        @for (plan of patientAllPlans(); track plan.id) {
+        <div class="accordion-item" [class.open]="expandedPlanId() === plan.id">
+
+          <!-- ACCORDION HEADER (Click to Expand / Drop Down) -->
+          <div class="accordion-header" (click)="toggleAccordion(plan.id)">
+            <div class="plan-summary">
+              <span class="plan-code-tag">{{ plan.planCode }}</span>
+              <strong class="plan-name">{{ plan.title }}</strong>
+              <span class="plan-freq">{{ plan.frequency }}</span>
+            </div>
+
+            <div class="plan-meta-right">
+              <span class="plan-count">{{ plan.completedSessions }} / {{ plan.totalSessions }} Sessions</span>
+              <span class="chevron" [class.rotated]="expandedPlanId() === plan.id">▼</span>
+            </div>
+          </div>
+
+          <!-- ACCORDION BODY -->
+          @if (expandedPlanId() === plan.id) {
+          <div class="accordion-body">
+
+            <div class="body-top">
+              <span>Diagnosis: <strong>{{ plan.diagnosis }}</strong></span>
+              <span>Remaining Sessions: <strong>{{ plan.totalSessions - plan.completedSessions }}</strong></span>
+            </div>
+
+            <!-- Multi-Date Weekly Session Rows -->
+            <div class="weekly-rows-container">
+              <div class="rows-header">
+                <label class="form-label">Weekly Schedule Dates & Slots</label>
+                <button type="button" class="btn-secondary-sm" (click)="addWeeklySession()">
+                  + Add Session Date
+                </button>
+              </div>
+
+              <div class="session-rows">
+                @for (sess of weeklyDraftSessions(); track sess.id; let idx = $index) {
+                <div class="session-row" [class.no-doctor]="!canAssignPractitioner">
+                  <span class="row-num">Day {{ idx + 1 }}</span>
+
+                  <input type="date" class="form-input date-col" [ngModel]="sess.date"
+                    (ngModelChange)="onDraftDateChange(sess, $event)" />
+
+                  <select class="form-select slot-col" [ngModel]="sess.slotId"
+                    (ngModelChange)="onDraftSlotChange(sess, $event)">
+                    @if (sess.daySlots && sess.daySlots.length > 0) {
+                    @for (slot of sess.daySlots; track slot.id) {
+                    <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}
+                    </option>
+                    }
+                    } @else if (slotTemplates().length > 0) {
+                    @for (slot of slotTemplates(); track slot.id) {
+                    <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}
+                    </option>
+                    }
+                    } @else {
+                    <option [ngValue]="null" disabled>No slots configured</option>
+                    }
+                  </select>
+
+                  @if (canAssignPractitioner) {
+                  <select class="form-select doc-col" [(ngModel)]="sess.therapist">
+                    @for (doc of practitioners(); track doc.id) {
+                    <option [value]="doc.name">{{ doc.name }}</option>
+                    }
+                  </select>
+                  }
+
+                  <button type="button" class="btn-remove" (click)="removeWeeklySession(idx)" title="Remove day">
+                    ✕
+                  </button>
+                </div>
+                } @empty {
+                <div class="empty-rows-hint">
+                  No sessions added for this week yet. Click "+ Add Session Date" above.
+                </div>
+                }
+              </div>
+            </div>
+
+            <div class="action-footer">
+              <button type="button" class="btn-primary"
+                [disabled]="weeklyDraftSessions().length === 0 || isSavingWeeklySchedule()"
+                (click)="submitWeeklySchedule(plan)">
+                {{ isSavingWeeklySchedule() ? 'Saving Weekly Schedule...' : ('Save Weekly Schedule (' +
+                weeklyDraftSessions().length + ' Days)') }}
+              </button>
+            </div>
+
+          </div>
+          }
+
+        </div>
+        }
+      </div>
+      } @else {
+      <div class="empty-state-box">
+        <p>This patient has no active treatment plan purchased.</p>
+        <button type="button" class="btn-primary" (click)="activeTab.set('assign-plan')">
+          + Add Plan to Patient
+        </button>
+      </div>
+      }
+
+    </div>
+    }
+
+    <!-- ====================================================================
+           TAB 3: ASSIGN PLAN TO PATIENT
+           ==================================================================== -->
+    @if (activeTab() === 'assign-plan') {
+    <div class="workspace-card">
+
+      <div class="section-title-bar">
+        <h4 class="card-heading">Assign Treatment Plan</h4>
+        <span class="card-subheading">Enroll patient in a treatment package with sessions and payment option.</span>
+      </div>
+
+      <!-- Patient indicator -->
+      @if (selectedPatient(); as pt) {
+      <div class="assign-patient-card mb-3">
+        <div class="ap-avatar">{{ getInitials(pt.fullName) }}</div>
+        <div class="ap-details">
+          <strong class="ap-name">{{ pt.fullName }}</strong>
+          <span class="ap-sub">{{ pt.patientCode }} &bull; {{ pt.phone || pt.mobile }} &bull; {{ pt.gender }}</span>
+        </div>
+        <span class="ap-badge">Selected Patient</span>
+      </div>
+      } @else {
+      <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          class="me-2 flex-shrink-0">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Please search and select a patient in the top search bar first.</span>
+      </div>
+      }
+
+      <!-- Plan selector from catalog -->
+      <div class="form-group mb-3">
+        <label class="form-label">Select Treatment Plan / Package <span class="text-danger">*</span></label>
+        @if (isLoadingPlans()) {
+        <div class="small text-muted py-2">Loading provider subscription plans...</div>
+        } @else {
+        <select class="form-select" [ngModel]="selectedPlanId()" (ngModelChange)="onPlanSelect($event)">
+          <option [ngValue]="null">-- Select a Subscription Plan --</option>
+          @for (p of availablePlans(); track p.id) {
+          <option [value]="p.id">
+            {{ p.planName }} &bull; {{ p.totalSessions }} Sessions &bull; &#8377;{{ p.price }} ({{ p.validityDays }}
+            Days)
+          </option>
+          }
+          <option value="0">+ Custom / New Plan</option>
+        </select>
+        }
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Plan Name / Protocol</label>
+          <input type="text" class="form-input" [ngModel]="newPlanTitle()" (ngModelChange)="newPlanTitle.set($event)"
+            placeholder="e.g. Cervical Spondylosis Care Plan" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Total Sessions</label>
+          <input type="number" class="form-input" [ngModel]="newPlanSessions()"
+            (ngModelChange)="newPlanSessions.set(+$event)" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Duration (Weeks)</label>
+          <input type="number" class="form-input" [ngModel]="newPlanWeeks()"
+            (ngModelChange)="newPlanWeeks.set(+$event)" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Plan Fee (₹)</label>
+          <input type="number" class="form-input" [ngModel]="newPlanPrice()"
+            (ngModelChange)="newPlanPrice.set(+$event)" />
+        </div>
+      </div>
+
+      <!-- Payment Options for Plan -->
+      <div class="payment-block">
+        <label class="form-label">Payment Terms</label>
+
+        <div class="pay-choice-pills">
+          <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'full'"
+            (click)="setNewPlanPaymentType('full')">
+            Full Advance
+          </button>
+          <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'advance'"
+            (click)="setNewPlanPaymentType('advance')">
+            Partial Advance
+          </button>
+          <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'due'"
+            (click)="setNewPlanPaymentType('due')">
+            Payment Due
+          </button>
+        </div>
+
+        <div class="form-grid-3" style="margin-top: 12px;">
+          <div class="form-group">
+            <label class="form-sublabel">Advance Amount (₹)</label>
+            <input type="number" class="form-input"
+              [disabled]="newPlanPaymentType() === 'full' || newPlanPaymentType() === 'due'"
+              [ngModel]="newPlanAdvance()" (ngModelChange)="newPlanAdvance.set(+$event)" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-sublabel">Balance Due (₹)</label>
+            <div class="readonly-due">₹{{ assignBalanceDue() }}</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-sublabel">Payment Mode</label>
+            <select class="form-select" [ngModel]="newPlanPaymentMode()"
+              (ngModelChange)="newPlanPaymentMode.set($event)">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="NetBanking">Net Banking</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-footer">
+        <button type="button" class="btn-primary" [disabled]="!selectedPatient() || isAssigningPlan()"
+          (click)="submitAssignPlan()">
+          {{ isAssigningPlan() ? 'Assigning Subscription...' : ('Assign Plan to ' + (selectedPatient()?.fullName ||
+          'Patient')) }}
+        </button>
+      </div>
+
+    </div>
+    }
+
+    <!-- ====================================================================
            TAB 4: SCHEDULED LIST (TABLE)
            ==================================================================== -->
-        @if (activeTab() === 'list') {
-        <div class="workspace-card">
+    @if (activeTab() === 'list') {
+    <div class="workspace-card">
 
-          <div class="section-title-bar">
-            <h4 class="card-heading">Scheduled Treatments</h4>
-            <span class="card-subheading">All scheduled therapy sessions and payment statuses.</span>
-          </div>
+      <div class="section-title-bar">
+        <h4 class="card-heading">Scheduled Treatments</h4>
+        <span class="card-subheading">All scheduled therapy sessions and payment statuses.</span>
+      </div>
 
-          <div class="table-wrap">
-            <table class="minimal-table">
-              <thead>
-                <tr>
-                  <th>Booking Code</th>
-                  <th>Patient</th>
-                  <th>Date & Slot</th>
-                  <th>Treatment</th>
-                  <th>Attending Doctor</th>
-                  <th>Fee & Payment</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of scheduledBookings(); track b.id) {
-                <tr>
-                  <td><strong>{{ b.bookingCode }}</strong></td>
-                  <td>
-                    <div>{{ b.patientName }}</div>
-                    <span class="table-sub">{{ b.phone }}</span>
-                  </td>
-                  <td>
-                    <div>{{ b.date }}</div>
-                    <span class="table-sub">{{ b.timeSlot }}</span>
-                  </td>
-                  <td>{{ b.treatmentName }}</td>
-                  <td>{{ b.therapist }}</td>
-                  <td>
-                    <div>₹{{ b.fee }}</div>
-                    <span class="table-sub" [class.due-text]="b.balanceDue > 0">
-                      {{ b.paymentStatus }} (Paid ₹{{ b.advancePaid }}, Due ₹{{ b.balanceDue }})
-                    </span>
-                  </td>
-                  <td>
-                    <span class="status-pill">{{ b.status }}</span>
-                  </td>
-                </tr>
-                } @empty {
-                <tr>
-                  <td colspan="7" class="table-empty">No treatments scheduled yet.</td>
-                </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-        </div>
-        }
-
-      </main>
+      <div class="table-wrap">
+        <table class="minimal-table">
+          <thead>
+            <tr>
+              <th>Booking Code</th>
+              <th>Patient</th>
+              <th>Date & Slot</th>
+              <th>Treatment</th>
+              <th>Attending Doctor</th>
+              <th>Fee & Payment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of scheduledBookings(); track b.id) {
+            <tr>
+              <td><strong>{{ b.bookingCode }}</strong></td>
+              <td>
+                <div>{{ b.patientName }}</div>
+                <span class="table-sub">{{ b.phone }}</span>
+              </td>
+              <td>
+                <div>{{ b.date }}</div>
+                <span class="table-sub">{{ b.timeSlot }}</span>
+              </td>
+              <td>{{ b.treatmentName }}</td>
+              <td>{{ b.therapist }}</td>
+              <td>
+                <div>₹{{ b.fee }}</div>
+                <span class="table-sub" [class.due-text]="b.balanceDue > 0">
+                  {{ b.paymentStatus }} (Paid ₹{{ b.advancePaid }}, Due ₹{{ b.balanceDue }})
+                </span>
+              </td>
+              <td>
+                <span class="status-pill">{{ b.status }}</span>
+              </td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="7" class="table-empty">No treatments scheduled yet.</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
     </div>
-    <div class="schedule-left">
-      <div class="patient-overview-card">
+    }
 
-        <!-- Card Title -->
-        <div class="po-card-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="po-title-icon">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-          <h3>Patient Overview</h3>
-        </div>
+    </main>
 
-        @if (selectedPatient(); as pt) {
-        <!-- Patient Info Card -->
-        <div class="po-patient-header">
-          <div class="po-patient-avatar">
-            <span>{{ getInitials(pt.fullName) }}</span>
-          </div>
-          <div class="po-patient-meta">
-            <div class="po-name-row">
-              <strong class="po-patient-name">{{ pt.fullName }}</strong>
-              <span class="po-patient-code">{{ pt.patientCode }}</span>
-            </div>
-            @if (pt.age || pt.gender) {
-            <span class="po-patient-sub">
-              @if (pt.age) { {{ pt.age }} yrs }
-              @if (pt.age && pt.gender) { , }
-              @if (pt.gender) { {{ pt.gender }} }
-            </span>
-            }
-          </div>
-        </div>
+  </div>
+  <div class="schedule-left">
+    <div class="patient-overview-card">
 
-        <!-- 3-Col Metric Boxes -->
-        <div class="po-metrics-row">
-          <div class="po-metric-box">
-            <div class="po-metric-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-            </div>
-            <div class="po-metric-data">
-              <span class="po-metric-label">Last Visit</span>
-              <strong class="po-metric-val">{{ pt.lastVisit || 'N/A' }}</strong>
-            </div>
-          </div>
-
-          <div class="po-metric-box">
-            <div class="po-metric-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-              </svg>
-            </div>
-            <div class="po-metric-data">
-              <span class="po-metric-label">Total Visits</span>
-              <strong class="po-metric-val">{{ patientBookings().length }}</strong>
-            </div>
-          </div>
-
-          <div class="po-metric-box">
-            <div class="po-metric-icon rupee-icon">
-              <span>&#8377;</span>
-            </div>
-            <div class="po-metric-data">
-              <span class="po-metric-label">Pending</span>
-              <strong class="po-metric-val">&#8377;{{ patientPendingAmount() }}</strong>
-            </div>
-          </div>
-        </div>
-
-        <!-- Last Visits Section -->
-        <div class="po-visits-section">
-          <div class="po-visits-header">
-            <div class="po-vh-left">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              <h4>Last Visits</h4>
-            </div>
-            <button type="button" class="btn-po-view-all" (click)="activeTab.set('list')">
-              <span>View All</span>
-              <span class="view-all-arrow">&rarr;</span>
-            </button>
-          </div>
-
-          <div class="po-visits-list">
-            @for (visit of patientBookings(); track visit.id; let isFirst = $first) {
-            <div class="po-visit-item" [class.latest]="isFirst">
-              <div class="po-visit-left">
-                <div class="po-date-badge">
-                  <span class="po-date-day">{{ getVisitDay(visit.date) }}</span>
-                  <span class="po-date-month">{{ getVisitMonth(visit.date) }}</span>
-                </div>
-                <div class="po-visit-info">
-                  <strong class="po-visit-title">{{ visit.treatmentName }}</strong>
-                  <span class="po-visit-sub">{{ visit.therapist }}</span>
-                </div>
-              </div>
-              <div class="po-visit-right">
-                <span class="po-visit-fee">&#8377;{{ visit.fee }}</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="po-chevron">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </div>
-            </div>
-            } @empty {
-            <div class="po-empty-state">No treatment visits found for this patient yet.</div>
-            }
-          </div>
-        </div>
-        } @else {
-        <div class="po-empty-state">
-          Search and select a patient to view their overview and treatment visits.
-        </div>
-        }
-
+      <!-- Card Title -->
+      <div class="po-card-title">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          class="po-title-icon">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <h3>Patient Overview</h3>
       </div>
+
+      @if (selectedPatient(); as pt) {
+      <!-- Patient Info Card -->
+      <div class="po-patient-header">
+        <div class="po-patient-avatar">
+          <span>{{ getInitials(pt.fullName) }}</span>
+        </div>
+        <div class="po-patient-meta">
+          <div class="po-name-row">
+            <strong class="po-patient-name">{{ pt.fullName }}</strong>
+            <span class="po-patient-code">{{ pt.patientCode }}</span>
+          </div>
+          @if (pt.age || pt.gender) {
+          <span class="po-patient-sub">
+            @if (pt.age) { {{ pt.age }} yrs }
+            @if (pt.age && pt.gender) { , }
+            @if (pt.gender) { {{ pt.gender }} }
+          </span>
+          }
+        </div>
+      </div>
+
+      <!-- 3-Col Metric Boxes -->
+      <div class="po-metrics-row">
+        <div class="po-metric-box">
+          <div class="po-metric-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div class="po-metric-data">
+            <span class="po-metric-label">Last Visit</span>
+            <strong class="po-metric-val">{{ pt.lastVisit || 'N/A' }}</strong>
+          </div>
+        </div>
+
+        <div class="po-metric-box">
+          <div class="po-metric-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+          </div>
+          <div class="po-metric-data">
+            <span class="po-metric-label">Total Visits</span>
+            <strong class="po-metric-val">{{ patientBookings().length }}</strong>
+          </div>
+        </div>
+
+        <div class="po-metric-box">
+          <div class="po-metric-icon rupee-icon">
+            <span>&#8377;</span>
+          </div>
+          <div class="po-metric-data">
+            <span class="po-metric-label">Pending</span>
+            <strong class="po-metric-val">&#8377;{{ patientPendingAmount() }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Last Visits Section -->
+      <div class="po-visits-section">
+        <div class="po-visits-header">
+          <div class="po-vh-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <h4>Last Visits</h4>
+          </div>
+          <button type="button" class="btn-po-view-all" (click)="activeTab.set('list')">
+            <span>View All</span>
+            <span class="view-all-arrow">&rarr;</span>
+          </button>
+        </div>
+
+        <div class="po-visits-list">
+          @for (visit of patientBookings(); track visit.id; let isFirst = $first) {
+          <div class="po-visit-item" [class.latest]="isFirst">
+            <div class="po-visit-left">
+              <div class="po-date-badge">
+                <span class="po-date-day">{{ getVisitDay(visit.date) }}</span>
+                <span class="po-date-month">{{ getVisitMonth(visit.date) }}</span>
+              </div>
+              <div class="po-visit-info">
+                <strong class="po-visit-title">{{ visit.treatmentName }}</strong>
+                <span class="po-visit-sub">{{ visit.therapist }}</span>
+              </div>
+            </div>
+            <div class="po-visit-right">
+              <span class="po-visit-fee">&#8377;{{ visit.fee }}</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                class="po-chevron">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </div>
+          } @empty {
+          <div class="po-empty-state">No treatment visits found for this patient yet.</div>
+          }
+        </div>
+      </div>
+      } @else {
+      <div class="po-empty-state">
+        Search and select a patient to view their overview and treatment visits.
+      </div>
+      }
+
     </div>
   </div>
+</div>
 </div>

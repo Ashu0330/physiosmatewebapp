@@ -389,6 +389,8 @@ export class PatientConsultancyDetails {
   consultancyId?: number;
   paymentId?: number;
   paymentMethod?: string;
+  assignedPractitionerId?: number;
+
 }
 
 // ── Book Appointment (Daily Treatment) ──────────────────────────────────────
