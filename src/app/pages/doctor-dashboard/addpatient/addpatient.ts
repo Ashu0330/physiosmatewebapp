@@ -871,9 +871,6 @@ export class Addpatient implements OnInit {
           this.onDobChange();
         }
 
-        this.alert.success('Patient details fetched successfully.');
-      } else {
-        this.alert.error(response?.message || 'Patient not found.');
       }
     } catch (error) {
       this.alert.error('Error fetching patient details. Please try again.');

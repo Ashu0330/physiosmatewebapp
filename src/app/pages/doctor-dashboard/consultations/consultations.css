@@ -2101,7 +2101,7 @@
     flex-wrap: wrap;
     height: auto;
     gap: 8px;
-    display: ruby;
+    display: grid;
   }
 
   .severity-btn {
