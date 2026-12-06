@@ -66,7 +66,7 @@ export const ApiEndPoints = {
     RemoveSavedClinic: 'User/RemoveSavedClinic',
     AddUserSubscription: 'User/AddUserSubscription',
     GetUserSubscription: 'User/GetUserSubscription',
-    GetSubscriptions: 'Subscription/GetSubscriptions',
+    GetSubscriptions: 'Subscription/Current',
     GetUserProfile: 'User/GetProfile',
     GetPatientProfile: 'User/GetProfile',
     GetPractitionerProfile: 'Explore/GetPractitionerById',
@@ -80,6 +80,7 @@ export const ApiEndPoints = {
     // ── Patient ───────────────────────────────────────────────────────────────────
     AddPatient: 'Patient/AddPatient',
     GetMyPatients: 'Patient/GetMyPatients',
+    DownloadHealthReport: 'Patient/DownloadHealthReport',
     // TodayConsultancyPatient: 'Consultancy/TodayConsultancyPatient',
 
     // ── Doctor Dashboard ──────────────────────────────────────────────────────────

@@ -240,6 +240,20 @@
             </div>
           </div>
 
+          <!-- Mobile Stage 1 Quick Select: Conditions -->
+          <div class="mobile-stage-quick-select">
+            <ng-container *ngTemplateOutlet="conditionsSectionTpl"></ng-container>
+            @if (selectedCondition()) {
+            <div class="selected-chips-wrap">
+              <span class="selected-chip condition-chip">
+                {{ selectedCondition() }}
+                <button type="button" class="chip-remove" (click)="removeSelectedCondition()"
+                  aria-label="Remove condition">&times;</button>
+              </span>
+            </div>
+            }
+          </div>
+
           <!-- Vitals Row -->
           <div class="form-grid-3">
             <div class="form-group">
@@ -281,6 +295,22 @@
               [(ngModel)]="formData.clinicalAdvice"></textarea>
           </div>
 
+          <!-- Mobile Stage 2 Quick Select: Precaution Notes -->
+          <div class="mobile-stage-quick-select">
+            <ng-container *ngTemplateOutlet="precautionsSectionTpl"></ng-container>
+            @if (selectedPrecautions().length > 0) {
+            <div class="selected-chips-wrap">
+              @for (p of selectedPrecautions(); track p) {
+              <span class="selected-chip precaution-chip">
+                {{ p }}
+                <button type="button" class="chip-remove" (click)="removeSelectedPrecaution(p)"
+                  aria-label="Remove precaution">&times;</button>
+              </span>
+              }
+            </div>
+            }
+          </div>
+
           <!-- Investigation (was incorrectly bound to clinicalAdvice — fixed) -->
           <div class="form-group">
             <label class="form-label" for="c-investigation">Investigation</label>
@@ -320,11 +350,11 @@
     </main>
 
     <!-- ── RIGHT COLUMN (30%): CLINICAL QUICK SELECT (Conditions, History & Precautions) ── -->
-    <aside class="quick-select-sidebar">
+    <aside class="quick-select-sidebar" [class.mobile-hide-when-no-patient]="!selectedPatient()">
       <div class="quick-select-card">
 
         <!-- Sidebar Header -->
-        <div class="qs-header">
+        <div class="qs-header qs-desktop-only">
           <h4 class="qs-title">Clinical Quick Select</h4>
           <span class="qs-sub">Reusable templates to speed up consultation</span>
         </div>
@@ -372,122 +402,24 @@
           }
         </div>
 
-        <div class="qs-divider"></div>
+        <div class="qs-divider qs-desktop-only"></div>
         }
 
-        <!-- 1. CONDITIONS SECTION -->
-        <div class="qs-section">
-          <div class="qs-section-title-row">
-            <span class="qs-section-title">Conditions</span>
-          </div>
-
-          <!-- Search Condition -->
-          <div class="qs-search-box">
-            <svg class="qs-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" class="qs-search-input" placeholder="Search condition..." [ngModel]="conditionSearch()"
-              (ngModelChange)="conditionSearch.set($event)" />
-            @if (conditionSearch()) {
-            <button type="button" class="btn-clear-mini" (click)="conditionSearch.set('')">&times;</button>
-            }
-          </div>
-
-          <!-- Add Condition Button / Inline Form -->
-          @if (!showAddCondition) {
-          <button type="button" class="btn-add-condition-trigger" (click)="showAddCondition = true">
-            + Add Condition
-          </button>
-          } @else {
-          <div class="inline-add-row">
-            <input type="text" class="inline-add-input" placeholder="Type condition name..."
-              [(ngModel)]="newConditionInput" (keydown.enter)="addCustomCondition()" />
-            <button type="button" class="btn-inline-save" (click)="addCustomCondition()">Save</button>
-            <button type="button" class="btn-inline-cancel"
-              (click)="showAddCondition = false; newConditionInput = ''">&times;</button>
-          </div>
-          }
-
-          <!-- Conditions List -->
-          <div class="conditions-items-list">
-            @for (cond of filteredConditions(); track cond) {
-            <div class="condition-item-card"
-              [class.selected]="selectedCondition() === cond || formData.provisionalDiagnosis === cond"
-              (click)="selectCondition(cond)">
-              <span class="cond-name">{{ cond }}</span>
-              <span class="cond-add-icon">
-                @if (selectedCondition() === cond || formData.provisionalDiagnosis === cond) {
-                ✓
-                } @else {
-                +
-                }
-              </span>
-            </div>
-            } @empty {
-            <div class="qs-empty-msg">No conditions match "{{ conditionSearch() }}".</div>
-            }
-          </div>
+        <!-- 1. CONDITIONS SECTION (Desktop Sidebar) -->
+        <div class="qs-desktop-only">
+          <ng-container *ngTemplateOutlet="conditionsSectionTpl"></ng-container>
         </div>
 
-        <div class="qs-divider"></div>
+        <div class="qs-divider qs-desktop-only"></div>
 
-        <!-- 2. PRECAUTION NOTES SECTION -->
-        <div class="qs-section">
-          <div class="qs-section-title-row">
-            <div>
-              <span class="qs-section-title">Precaution Notes</span>
-              <span class="qs-section-desc">Select common clinical precautions</span>
-            </div>
-          </div>
-
-          <!-- Search Precaution Notes -->
-          <div class="qs-search-box">
-            <svg class="qs-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" class="qs-search-input" placeholder="Search precautions..."
-              [ngModel]="precautionSearch()" (ngModelChange)="precautionSearch.set($event)" />
-            @if (precautionSearch()) {
-            <button type="button" class="btn-clear-mini" (click)="precautionSearch.set('')">&times;</button>
-            }
-          </div>
-
-          <!-- Add Precaution Note Button / Inline Form -->
-          @if (!showAddPrecaution) {
-          <button type="button" class="btn-add-condition-trigger" (click)="showAddPrecaution = true">
-            + Add Precaution Note
-          </button>
-          } @else {
-          <div class="inline-add-row">
-            <input type="text" class="inline-add-input" placeholder="Type precaution note..."
-              [(ngModel)]="newPrecautionInput" (keydown.enter)="addCustomPrecaution()" />
-            <button type="button" class="btn-inline-save" (click)="addCustomPrecaution()">Save</button>
-            <button type="button" class="btn-inline-cancel"
-              (click)="showAddPrecaution = false; newPrecautionInput = ''">&times;</button>
-          </div>
-          }
-
-          <!-- Precautions Checkbox Cards List -->
-          <div class="precautions-checkbox-list">
-            @for (prec of filteredPrecautions(); track prec) {
-            <label class="precaution-check-card" [class.checked]="isPrecautionSelected(prec)">
-              <input type="checkbox" class="custom-check-input" [checked]="isPrecautionSelected(prec)"
-                (change)="togglePrecaution(prec)" />
-              <span class="prec-text">{{ prec }}</span>
-            </label>
-            } @empty {
-            <div class="qs-empty-msg">No precautions match "{{ precautionSearch() }}".</div>
-            }
-          </div>
+        <!-- 2. PRECAUTION NOTES SECTION (Desktop Sidebar) -->
+        <div class="qs-desktop-only">
+          <ng-container *ngTemplateOutlet="precautionsSectionTpl"></ng-container>
         </div>
 
-        <!-- 3. SELECTED PILLS SUMMARY -->
+        <!-- 3. SELECTED PILLS SUMMARY (Desktop Sidebar) -->
         @if (selectedCondition() || selectedPrecautions().length > 0) {
-        <div class="qs-selected-block">
+        <div class="qs-selected-block qs-desktop-only">
           <span class="selected-label">Selected</span>
           <div class="selected-chips-wrap">
             @if (selectedCondition()) {
@@ -510,6 +442,120 @@
 
       </div>
     </aside>
+
+    <!-- Reusable Quick Select Templates (Shared between Desktop Sidebar & Mobile Step Stages) -->
+    <ng-template #conditionsSectionTpl>
+      <div class="qs-section">
+        <div class="qs-section-title-row">
+          <span class="qs-section-title">Conditions</span>
+        </div>
+
+        <!-- Search Condition -->
+        <div class="qs-search-box">
+          <svg class="qs-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" class="qs-search-input" placeholder="Search condition..." [ngModel]="conditionSearch()"
+            (ngModelChange)="conditionSearch.set($event)" [ngModelOptions]="{ standalone: true }" />
+          @if (conditionSearch()) {
+          <button type="button" class="btn-clear-mini" (click)="conditionSearch.set('')">&times;</button>
+          }
+        </div>
+
+        <!-- Add Condition Button / Inline Form -->
+        @if (!showAddCondition) {
+        <button type="button" class="btn-add-condition-trigger" (click)="showAddCondition = true">
+          + Add Condition
+        </button>
+        } @else {
+        <div class="inline-add-row">
+          <input type="text" class="inline-add-input" placeholder="Type condition name..."
+            [(ngModel)]="newConditionInput" [ngModelOptions]="{ standalone: true }"
+            (keydown.enter)="$event.preventDefault(); addCustomCondition()" />
+          <button type="button" class="btn-inline-save" (click)="addCustomCondition()">Save</button>
+          <button type="button" class="btn-inline-cancel"
+            (click)="showAddCondition = false; newConditionInput = ''">&times;</button>
+        </div>
+        }
+
+        <!-- Conditions List -->
+        <div class="conditions-items-list">
+          @for (cond of filteredConditions(); track cond) {
+          <div class="condition-item-card"
+            [class.selected]="selectedCondition() === cond || formData.provisionalDiagnosis === cond"
+            (click)="selectCondition(cond)">
+            <span class="cond-name">{{ cond }}</span>
+            <span class="cond-add-icon">
+              @if (selectedCondition() === cond || formData.provisionalDiagnosis === cond) {
+              ✓
+              } @else {
+              +
+              }
+            </span>
+          </div>
+          } @empty {
+          <div class="qs-empty-msg">No conditions match "{{ conditionSearch() }}".</div>
+          }
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #precautionsSectionTpl>
+      <div class="qs-section">
+        <div class="qs-section-title-row">
+          <div>
+            <span class="qs-section-title">Precaution Notes</span>
+            <span class="qs-section-desc">Select common clinical precautions</span>
+          </div>
+        </div>
+
+        <!-- Search Precaution Notes -->
+        <div class="qs-search-box">
+          <svg class="qs-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" class="qs-search-input" placeholder="Search precautions..."
+            [ngModel]="precautionSearch()" (ngModelChange)="precautionSearch.set($event)"
+            [ngModelOptions]="{ standalone: true }" />
+          @if (precautionSearch()) {
+          <button type="button" class="btn-clear-mini" (click)="precautionSearch.set('')">&times;</button>
+          }
+        </div>
+
+        <!-- Add Precaution Note Button / Inline Form -->
+        @if (!showAddPrecaution) {
+        <button type="button" class="btn-add-condition-trigger" (click)="showAddPrecaution = true">
+          + Add Precaution Note
+        </button>
+        } @else {
+        <div class="inline-add-row">
+          <input type="text" class="inline-add-input" placeholder="Type precaution note..."
+            [(ngModel)]="newPrecautionInput" [ngModelOptions]="{ standalone: true }"
+            (keydown.enter)="$event.preventDefault(); addCustomPrecaution()" />
+          <button type="button" class="btn-inline-save" (click)="addCustomPrecaution()">Save</button>
+          <button type="button" class="btn-inline-cancel"
+            (click)="showAddPrecaution = false; newPrecautionInput = ''">&times;</button>
+        </div>
+        }
+
+        <!-- Precautions Checkbox Cards List -->
+        <div class="precautions-checkbox-list">
+          @for (prec of filteredPrecautions(); track prec) {
+          <label class="precaution-check-card" [class.checked]="isPrecautionSelected(prec)">
+            <input type="checkbox" class="custom-check-input" [checked]="isPrecautionSelected(prec)"
+              (change)="togglePrecaution(prec)" />
+            <span class="prec-text">{{ prec }}</span>
+          </label>
+          } @empty {
+          <div class="qs-empty-msg">No precautions match "{{ precautionSearch() }}".</div>
+          }
+        </div>
+      </div>
+    </ng-template>
 
   </div>
 

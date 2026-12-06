@@ -240,6 +240,7 @@
   background: #F9FAFB;
   border: 1px dashed var(--border-color, #E5E7EB);
   border-radius: 10px;
+  box-sizing: border-box;
 }
 
 .photo-preview-box {
@@ -1449,6 +1450,68 @@
   .backup-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .settings-main {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .settings-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .btn-back {
+    align-self: flex-start;
+  }
+
+  .patient-form-card {
+    padding: 16px;
+    gap: 18px;
+  }
+
+  .photo-upload-section {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 22px 16px;
+  }
+
+  .photo-upload-section .photo-preview-box {
+    width: 88px;
+    height: 88px;
+  }
+
+  .photo-upload-section .photo-meta {
+    width: 100%;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .photo-upload-section .photo-btn-group {
+    order: -1;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0;
+    margin-bottom: 4px;
+  }
+
+  .photo-upload-section .photo-title {
+    font-size: 15.5px;
+  }
+
+  .photo-upload-section .photo-hint {
+    max-width: 260px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .clinic-logo-upload-row {
+    flex-wrap: wrap;
   }
 }
 

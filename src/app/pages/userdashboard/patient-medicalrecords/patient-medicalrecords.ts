@@ -1,10 +1,13 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { MedicalReportItem, HealthReport, HealthReportViewModel } from '../../../models/usermode';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { SharedModule } from '../../../shared/shared-module';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { environment } from '../../../environment/environment';
 
 @Component({
   selector: 'app-patient-medicalrecords',
@@ -14,114 +17,210 @@ import { ApiEndPoints } from '../../../helper/api-endpoints';
   styleUrl: './patient-medicalrecords.css',
 })
 export class PatientMedicalrecords implements OnInit {
-  @Input() currentUser: any = null;
+  readonly currentUser = input<any>(null);
+  private http = inject(HttpClient);
   private apiService = inject(ApiService);
   private authService = inject(Authservice);
   private sweetAlert = inject(SweetAlertService);
 
-  isLoading = false;
-  isUploading = false;
+  readonly isLoading = signal<boolean>(false);
+  readonly isUploading = signal<boolean>(false);
+  readonly downloadingReportId = signal<string | null>(null);
 
   // Modal state
-  showUploadModal = false;
-  showReportViewerModal = false;
-  selectedReport: MedicalReportItem | null = null;
-  selectedUploadFile: File | null = null;
+  readonly showUploadModal = signal<boolean>(false);
+  readonly showReportViewerModal = signal<boolean>(false);
+  readonly selectedReport = signal<MedicalReportItem | null>(null);
+  readonly selectedUploadFile = signal<File | null>(null);
 
-  newReport = {
-    title: '',
-    category: 'Assessment' as MedicalReportItem['category'],
-    date: new Date().toISOString().split('T')[0],
-  };
+  readonly reportTitle = signal<string>('');
+  readonly reportCategory = signal<MedicalReportItem['category']>('Assessment');
+  readonly reportDate = signal<string>(this.getTodayIsoDate());
 
-  medicalReports: MedicalReportItem[] = [];
+  readonly medicalReports = signal<MedicalReportItem[]>([]);
+
+  private getTodayIsoDate(): string {
+    return new Date().toISOString().split('T')[0];
+  }
 
   ngOnInit(): void {
-    this.loadMedicalReports();
+    void this.loadMedicalReports();
   }
 
   async loadMedicalReports(): Promise<void> {
-    const userId = Number(this.authService.getuserid() || this.currentUser?.id || 0);
-    if (!userId || userId <= 0) return;
+    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || 0);
+    if (!userId || userId <= 0) {
+      this.medicalReports.set([]);
+      this.isLoading.set(false);
+      return;
+    }
 
-    this.isLoading = true;
+    this.isLoading.set(true);
     try {
       const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${userId}`);
       if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
-        this.medicalReports = res.data.map(r => {
+        this.medicalReports.set(res.data.map(r => {
           const dateStr = r.uploadedAt
             ? new Date(r.uploadedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
             : 'N/A';
-          const ext = r.filePath?.split('.').pop()?.toLowerCase() || 'pdf';
+          const filePath = r.filePath || '';
+          const ext = filePath.split('?')[0].split('#')[0].split('.').pop()?.toLowerCase() || 'pdf';
           const isImg = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
 
           return {
             id: `REP-${r.id}`,
+            reportId: r.id,
+            userId: r.userId,
             title: r.reportName || 'Medical Report',
             category: 'Assessment',
             doctorName: 'Self Uploaded',
             date: dateStr,
             fileSize: isImg ? 'Image' : 'PDF Document',
             fileType: isImg ? 'image' : 'pdf',
-            downloadUrl: r.filePath || ''
+            downloadUrl: filePath
           };
-        });
+        }));
       } else {
-        this.medicalReports = [];
+        this.medicalReports.set([]);
       }
     } catch (e) {
       console.error('Error loading health reports', e);
-      this.medicalReports = [];
+      this.medicalReports.set([]);
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 
   openUploadModal(): void {
-    this.newReport = { title: '', category: 'Assessment', date: new Date().toISOString().split('T')[0] };
-    this.selectedUploadFile = null;
-    this.showUploadModal = true;
+    this.reportTitle.set('');
+    this.reportCategory.set('Assessment');
+    this.reportDate.set(this.getTodayIsoDate());
+    this.selectedUploadFile.set(null);
+    this.showUploadModal.set(true);
   }
 
   closeUploadModal(): void {
-    this.showUploadModal = false;
-    this.selectedUploadFile = null;
+    this.showUploadModal.set(false);
+    this.selectedUploadFile.set(null);
   }
 
   onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.selectedUploadFile = input.files[0];
-      if (!this.newReport.title) {
-        this.newReport.title = this.selectedUploadFile.name.replace(/\.[^/.]+$/, '');
+    const inputEl = event.target as HTMLInputElement;
+    if (inputEl.files && inputEl.files.length > 0) {
+      const file = inputEl.files[0];
+      this.selectedUploadFile.set(file);
+      if (!this.reportTitle().trim()) {
+        this.reportTitle.set(file.name.replace(/\.[^/.]+$/, ''));
       }
     }
   }
 
   viewReport(report: MedicalReportItem): void {
     if (report.downloadUrl) {
-      window.open(report.downloadUrl, '_blank');
+      window.open(report.downloadUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    this.selectedReport = report;
-    this.showReportViewerModal = true;
+    this.selectedReport.set(report);
+    this.showReportViewerModal.set(true);
   }
 
   closeReportViewer(): void {
-    this.showReportViewerModal = false;
-    this.selectedReport = null;
+    this.showReportViewerModal.set(false);
+    this.selectedReport.set(null);
   }
 
-  downloadReport(report: MedicalReportItem): void {
-    if (report.downloadUrl) {
-      const a = document.createElement('a');
-      a.href = report.downloadUrl;
-      a.target = '_blank';
-      a.download = report.title || 'report';
-      a.click();
-    } else {
-      this.sweetAlert.toastSuccess(`Downloading ${report.title}...`);
+  async downloadReport(report: MedicalReportItem): Promise<void> {
+    const reportId = Number(report.reportId || String(report.id || '').replace(/^REP-/i, '') || 0);
+    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || report.userId || 0);
+    if (!reportId || reportId <= 0 || !userId || userId <= 0) {
+      this.sweetAlert.warning('Download Unavailable', 'Missing report or user information.');
+      return;
     }
+
+    if (this.downloadingReportId() === report.id) {
+      return;
+    }
+
+    this.downloadingReportId.set(report.id);
+    try {
+      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&userId=${userId}`;
+      const response = await firstValueFrom(
+        this.http.get(url, { responseType: 'blob', observe: 'response' })
+      );
+      const blob = response.body;
+      if (!blob || blob.size === 0) {
+        this.sweetAlert.error('Download Failed', 'Empty file received from server.');
+        return;
+      }
+
+      const fileName = this.extractDownloadFilename(
+        response.headers.get('content-disposition'),
+        report,
+        blob.type
+      );
+      this.saveBlobAsFile(blob, fileName);
+      // this.sweetAlert.toastSuccess(`Downloaded ${fileName}`);
+    } catch (err: any) {
+      console.error('Download health report error', err);
+      this.sweetAlert.error('Download Failed');
+    } finally {
+      this.downloadingReportId.set(null);
+    }
+  }
+
+  private extractDownloadFilename(
+    contentDisposition: string | null,
+    report: MedicalReportItem,
+    mimeType: string
+  ): string {
+    if (contentDisposition) {
+      const utf8Match = contentDisposition.match(/filename\*\s*=\s*(?:UTF-8'')?([^;\r\n]+)/i);
+      if (utf8Match?.[1]) {
+        try {
+          return decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ''));
+        } catch {
+          // Fall through to standard filename or fallback title
+        }
+      }
+      const basicMatch = contentDisposition.match(/filename\s*=\s*"?([^";\r\n]+)"?/i);
+      if (basicMatch?.[1]?.trim()) {
+        return basicMatch[1].trim();
+      }
+    }
+    return this.buildDownloadFilename(report.title, report.downloadUrl || '', mimeType);
+  }
+
+  private buildDownloadFilename(title: string, url: string, mimeType: string): string {
+    const baseName = (title || 'medical-report').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'medical-report';
+    const cleanUrl = url.split('?')[0].split('#')[0];
+    const urlExtMatch = cleanUrl.match(/\.([a-z0-9]{2,5})$/i);
+    const mimeExtMap: Record<string, string> = {
+      'application/pdf': 'pdf',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    };
+    const mimeExt = mimeType ? mimeExtMap[mimeType.toLowerCase()] : '';
+    const ext = urlExtMatch?.[1]?.toLowerCase() || mimeExt || '';
+    if (!ext || baseName.toLowerCase().endsWith(`.${ext}`)) {
+      return baseName;
+    }
+    return `${baseName}.${ext}`;
+  }
+
+
+  private saveBlobAsFile(blob: Blob, fileName: string): void {
+    if (typeof document === 'undefined') return;
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 
   printReport(): void {
@@ -129,18 +228,19 @@ export class PatientMedicalrecords implements OnInit {
   }
 
   async AddMedicalRecord(): Promise<void> {
-    if (!this.selectedUploadFile) {
+    const uploadFile = this.selectedUploadFile();
+    if (!uploadFile) {
       this.sweetAlert.warning('File Required', 'Please select a document or scan to upload.');
       return;
     }
 
-    const title = this.newReport.title?.trim();
+    const title = this.reportTitle().trim();
     if (!title) {
       this.sweetAlert.warning('Title Required', 'Please enter a document title.');
       return;
     }
 
-    const userId = Number(this.authService.getuserid() || this.currentUser?.id || 0);
+    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || 0);
     if (!userId || userId <= 0) {
       this.sweetAlert.error('Authentication Error', 'Please log in to upload medical records.');
       return;
@@ -149,10 +249,10 @@ export class PatientMedicalrecords implements OnInit {
     // Prepare model payload matching backend HealthReportViewModel
     const formData = new FormData();
     formData.append('UserId', userId.toString());
-    formData.append('ReportName', title || this.selectedUploadFile.name);
-    formData.append('File', this.selectedUploadFile, this.selectedUploadFile.name);
+    formData.append('ReportName', title || uploadFile.name);
+    formData.append('File', uploadFile, uploadFile.name);
 
-    this.isUploading = true;
+    this.isUploading.set(true);
     try {
       const result = await this.apiService.PostForm<boolean>(ApiEndPoints.AddHealthReport, formData);
       if (result.isSuccess) {
@@ -164,9 +264,9 @@ export class PatientMedicalrecords implements OnInit {
       }
     } catch (err: any) {
       console.error('Upload health report error', err);
-      this.sweetAlert.error(err?.message || 'Unable to upload report. Please try again.');
+      this.sweetAlert.error(err?.error?.message || err?.message || 'Unable to upload report. Please try again.');
     } finally {
-      this.isUploading = false;
+      this.isUploading.set(false);
     }
   }
 }

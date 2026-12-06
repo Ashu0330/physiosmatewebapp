@@ -7,11 +7,15 @@
   </div>
 
   <div class="tab-body-wrap">
+    @if (isLoading()) {
+    <div class="physios-empty-box" style="text-align: center; padding: 48px 24px; color: #787887;">
+      <p style="font-size: 14px; font-weight: 500; margin: 0;">Loading medical records...</p>
+    </div>
+    } @else {
     <div class="minimal-list">
-      @for (report of medicalReports; track report.id) {
+      @for (report of medicalReports(); track report.id) {
       <div class="minimal-list-item">
         <div class="item-left">
-          <div class="doc-icon-square">PDF</div>
           <div class="item-info">
             <h3 class="item-title">{{ report.title }}</h3>
             <p class="item-sub">{{ report.category }} • Issued by {{ report.doctorName }} • {{ report.date }}</p>
@@ -27,14 +31,15 @@
             </svg>
             View
           </button>
-          <button type="button" class="link-action" (click)="downloadReport(report)">
+          <button type="button" class="link-action" (click)="downloadReport(report)"
+            [disabled]="downloadingReportId() === report.id">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            Download
+            {{ downloadingReportId() === report.id ? 'Downloading...' : 'Download' }}
           </button>
         </div>
       </div>
@@ -47,11 +52,12 @@
       </div>
       }
     </div>
+    }
   </div>
 </section>
 
 <!-- MODAL: UPLOAD MEDICAL REPORT -->
-@if (showUploadModal) {
+@if (showUploadModal()) {
 <div class="minimal-modal-overlay" (click)="closeUploadModal()">
   <div class="minimal-modal-box upload-modal-box" (click)="$event.stopPropagation()">
     <div class="modal-top">
@@ -73,9 +79,9 @@
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
         </div>
-        @if (selectedUploadFile) {
-        <p class="dropzone-filename">{{ selectedUploadFile.name }}</p>
-        <span class="dropzone-filesize">{{ (selectedUploadFile.size / (1024 * 1024)).toFixed(1) }} MB</span>
+        @if (selectedUploadFile(); as file) {
+        <p class="dropzone-filename">{{ file.name }}</p>
+        <span class="dropzone-filesize">{{ (file.size / (1024 * 1024)).toFixed(1) }} MB</span>
         } @else {
         <p class="dropzone-prompt"><strong>Click to select document</strong> (PDF, JPG, PNG)</p>
         <span class="dropzone-hint">Max file size: 15MB</span>
@@ -83,11 +89,12 @@
       </div>
       <div class="field-box">
         <label class="field-lbl">Document Title *</label>
-        <input type="text" [(ngModel)]="newReport.title" placeholder="e.g. Spine MRI Scan" class="field-inp" />
+        <input type="text" [ngModel]="reportTitle()" (ngModelChange)="reportTitle.set($event)"
+          placeholder="e.g. Spine MRI Scan" class="field-inp" />
       </div>
       <div class="field-box">
         <label class="field-lbl">Category</label>
-        <select [(ngModel)]="newReport.category" class="field-inp">
+        <select [ngModel]="reportCategory()" (ngModelChange)="reportCategory.set($event)" class="field-inp">
           <option value="Assessment">Physio Assessment</option>
           <option value="Prescription">Prescription</option>
           <option value="X-Ray / MRI">X-Ray / MRI</option>
@@ -98,10 +105,10 @@
     </div>
     <div class="modal-bottom">
       <button type="button" class="btn-modal-cancel" (click)="closeUploadModal()"
-        [disabled]="isUploading">Cancel</button>
+        [disabled]="isUploading()">Cancel</button>
       <button type="button" class="physios-action-btn" (click)="AddMedicalRecord()"
-        [disabled]="!newReport.title.trim() || !selectedUploadFile || isUploading">
-        {{ isUploading ? 'Uploading...' : 'Upload Report' }}
+        [disabled]="!reportTitle().trim() || !selectedUploadFile() || isUploading()">
+        {{ isUploading() ? 'Uploading...' : 'Upload Report' }}
       </button>
     </div>
   </div>
@@ -109,14 +116,14 @@
 }
 
 <!-- MODAL: REPORT VIEWER -->
-@if (showReportViewerModal && selectedReport) {
+@if (showReportViewerModal() && selectedReport(); as report) {
 <div class="minimal-modal-overlay" (click)="closeReportViewer()">
   <div class="minimal-modal-box report-viewer-modal-box" (click)="$event.stopPropagation()">
     <div class="modal-top">
       <div class="viewer-top-info">
-        <span class="report-badge">{{ selectedReport.category }}</span>
-        <h3 class="modal-heading">{{ selectedReport.title }}</h3>
-        <span class="modal-meta-id">{{ selectedReport.id }} • {{ selectedReport.date }}</span>
+        <span class="report-badge">{{ report.category }}</span>
+        <h3 class="modal-heading">{{ report.title }}</h3>
+        <span class="modal-meta-id">{{ report.id }} • {{ report.date }}</span>
       </div>
       <button type="button" class="close-x" (click)="closeReportViewer()">&times;</button>
     </div>
@@ -128,33 +135,33 @@
             <span class="sheet-tag">Clinical & Diagnostic Record</span>
           </div>
           <div class="sheet-doc-meta">
-            <span><strong>Doc ID:</strong> {{ selectedReport.id }}</span>
-            <span><strong>Date:</strong> {{ selectedReport.date }}</span>
+            <span><strong>Doc ID:</strong> {{ report.id }}</span>
+            <span><strong>Date:</strong> {{ report.date }}</span>
           </div>
         </div>
         <div class="sheet-info-grid">
           <div class="sheet-info-cell"><span class="sheet-lbl">Patient Name:</span><span class="sheet-val">{{
-              currentUser?.fullName || 'Himanshu Suman' }}</span></div>
+              currentUser()?.fullName || 'Himanshu Suman' }}</span></div>
           <div class="sheet-info-cell"><span class="sheet-lbl">Issued By:</span><span class="sheet-val">{{
-              selectedReport.doctorName }}</span></div>
+              report.doctorName }}</span></div>
           <div class="sheet-info-cell"><span class="sheet-lbl">Document Type:</span><span class="sheet-val">{{
-              selectedReport.category }}</span></div>
+              report.category }}</span></div>
           <div class="sheet-info-cell"><span class="sheet-lbl">File Details:</span><span class="sheet-val">{{
-              selectedReport.fileSize }} • {{ selectedReport.fileType | uppercase }}</span></div>
+              report.fileSize }} • {{ report.fileType | uppercase }}</span></div>
         </div>
         <div class="sheet-body-section">
           <h4 class="sheet-section-title">Clinical Findings & Summary</h4>
           <div class="sheet-text-block">
-            @if (selectedReport.category === 'Assessment') {
+            @if (report.category === 'Assessment') {
             <p><strong>Primary Assessment:</strong> Biomechanical spinal and musculoskeletal alignment evaluation.
               Lumbosacral range of motion measured with localized lumbar muscular tightness.</p>
             <p><strong>Functional Mobility:</strong> Moderate lumbar flexion restriction noted. Core activation protocol
               initiated.</p>
-            } @else if (selectedReport.category === 'X-Ray / MRI') {
+            } @else if (report.category === 'X-Ray / MRI') {
             <p><strong>Imaging Protocol:</strong> Lumbo-sacral spine multi-planar MRI scans reviewed.</p>
             <p><strong>Radiological Impression:</strong> Mild posterior disc protrusion at L4-L5 level with neural
               foramen preservation.</p>
-            } @else if (selectedReport.category === 'Prescription') {
+            } @else if (report.category === 'Prescription') {
             <p><strong>Medication & Therapy Protocol:</strong> Anti-inflammatory topical pain relief gel recommended
               twice daily.</p>
             <p><strong>Ergonomic Directives:</strong> Lumbar roll support recommended during sitting.</p>
@@ -174,7 +181,7 @@
             Digitally Verified Record
           </div>
           <div class="sheet-sign">
-            <span class="sign-name">{{ selectedReport.doctorName }}</span>
+            <span class="sign-name">{{ report.doctorName }}</span>
             <span class="sign-sub">Authorized Medical Signatory</span>
           </div>
         </div>
@@ -182,7 +189,7 @@
     </div>
     <div class="modal-bottom">
       <button type="button" class="btn-modal-cancel" (click)="closeReportViewer()">Close</button>
-      <button type="button" class="btn-print-report" (click)="printReport()">
+      <!-- <button type="button" class="btn-print-report" (click)="printReport()">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -190,8 +197,11 @@
           <rect x="6" y="14" width="12" height="8"></rect>
         </svg>
         Print
+      </button> -->
+      <button type="button" class="physios-action-btn" (click)="downloadReport(report)"
+        [disabled]="downloadingReportId() === report.id">
+        {{ downloadingReportId() === report.id ? 'Downloading...' : 'Download Report' }}
       </button>
-      <button type="button" class="physios-action-btn" (click)="downloadReport(selectedReport)">Download PDF</button>
     </div>
   </div>
 </div>

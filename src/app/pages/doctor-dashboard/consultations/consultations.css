@@ -24,6 +24,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--border-light, #EAEAEA);
@@ -346,9 +347,41 @@
   width: 100%;
 }
 
+.mobile-stage-quick-select {
+  display: none;
+}
+
 @media (max-width: 1150px) {
   .consultation-two-col-layout {
     grid-template-columns: 1fr;
+  }
+
+  .quick-select-card {
+    position: static;
+  }
+
+  .qs-desktop-only {
+    display: none !important;
+  }
+
+  .quick-select-sidebar.mobile-hide-when-no-patient {
+    display: none;
+  }
+
+  .mobile-stage-quick-select {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #F8FAFC;
+    border: 1px solid var(--border-color, #E5E7EB);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-sizing: border-box;
+  }
+
+  .mobile-stage-quick-select .conditions-items-list,
+  .mobile-stage-quick-select .precautions-checkbox-list {
+    max-height: 170px;
   }
 }
 
@@ -358,6 +391,7 @@
   flex-direction: column;
   gap: 18px;
   width: 100%;
+  min-width: 0;
 }
 
 /* No Patient Selected Card */
@@ -480,6 +514,7 @@
 .pf-main-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   justify-content: space-between;
 }
@@ -508,7 +543,8 @@
 }
 
 .pf-info-block {
-  flex: 1;
+  flex: 1 1 220px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -662,6 +698,7 @@
   flex-direction: column;
   gap: 6px;
   width: 100%;
+  min-width: 0;
 }
 
 .form-label {
@@ -867,6 +904,7 @@
 /* ── RIGHT COLUMN (~30%): CLINICAL QUICK SELECT ────────────────────────── */
 .quick-select-sidebar {
   width: 100%;
+  min-width: 0;
 }
 
 .quick-select-card {
@@ -1247,6 +1285,7 @@
 .table-responsive {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .consultations-table {
@@ -1987,4 +2026,224 @@
 
 .bk-btn-close:hover {
   background: #0f766e;
+}
+
+/* ==========================================================================
+   Responsive Media Queries
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .consultations-panel {
+    gap: 16px;
+  }
+
+  .top-search-field-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .consultations-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .btn-new-walkin {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .top-patient-filter-bar {
+    padding: 12px 14px;
+    border-radius: 10px;
+  }
+
+  .consultancy-form-card {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .patient-full-card {
+    padding: 14px 16px;
+  }
+
+  .pf-main-row {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .pf-meta-row,
+  .pf-address-row {
+    word-break: break-word;
+  }
+
+  .pf-action-buttons {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .pf-action-buttons .btn-change-patient,
+  .pf-action-buttons .btn-view-pt {
+    flex: 1 1 130px;
+    text-align: center;
+  }
+
+  .form-grid-4,
+  .form-grid-3,
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .pain-severity-group {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 8px;
+    display: ruby;
+  }
+
+  .severity-btn {
+    min-height: 36px;
+    flex: 1 1 calc(33.33% - 6px);
+    padding: 6px 8px;
+  }
+
+  .quick-select-card {
+    padding: 14px 16px;
+    gap: 14px;
+  }
+
+  .recent-consultations-section {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .consultations-table th,
+  .consultations-table td {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .no-patient-selected-card {
+    padding: 28px 16px;
+  }
+
+  .no-pt-quick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions-bar .btn-reset,
+  .form-actions-bar .btn-submit-consultation {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .ledger-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .slip-modal-backdrop,
+  .bk-modal-overlay {
+    padding: 12px;
+  }
+
+  .slip-modal-top,
+  .slip-document-print {
+    padding: 14px 16px;
+  }
+
+  .brand-row,
+  .slip-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .slip-ref-box,
+  .text-right {
+    text-align: left;
+  }
+
+  .slip-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .bk-modal-header,
+  .bk-modal-body,
+  .bk-modal-footer {
+    padding: 14px 16px;
+  }
+
+  .bk-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bk-detail-row {
+    border-right: none;
+    padding: 10px 12px;
+  }
+
+  .bk-detail-row:nth-last-child(2):not(.bk-full-row) {
+    border-bottom: 1px solid #f8fafc;
+  }
+
+  .bk-btn-close {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .pf-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .pf-name {
+    font-size: 15px;
+  }
+
+  .pf-action-buttons .btn-change-patient,
+  .pf-action-buttons .btn-view-pt {
+    flex: 1 1 100%;
+  }
+
+  .severity-btn {
+    flex: 1 1 100%;
+  }
+
+  .inline-add-row {
+    flex-wrap: wrap;
+  }
+
+  .inline-add-input {
+    min-width: 0;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .dropdown-patient-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .dd-meta {
+    flex-wrap: wrap;
+  }
 }

@@ -36,6 +36,8 @@ export class PaymentItems {
 
 export class MedicalReportItem {
     id: string = '';
+    reportId?: number;
+    userId?: number;
     title: string = '';
     category: 'Prescription' | 'Assessment' | 'X-Ray / MRI' | 'Lab Test' | 'Discharge Summary' = 'Assessment';
     doctorName: string = '';

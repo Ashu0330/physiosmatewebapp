@@ -8,6 +8,8 @@
   flex-direction: column;
   gap: 16px;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-body, 'Manrope', sans-serif);
 }
 
@@ -16,6 +18,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-light, #EAEAEA);
@@ -452,6 +455,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .pt-avatar {
@@ -472,11 +477,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
 .pt-name-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -540,6 +548,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  box-sizing: border-box;
 }
 
 /* Mode Toggle Card */
@@ -629,6 +638,7 @@
 .sec-heading-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 2px;
 }
@@ -691,6 +701,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .form-label {
@@ -716,6 +727,7 @@
   font-size: 13px;
   color: var(--text-main, #1F2937);
   outline: none;
+  box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
@@ -890,6 +902,7 @@
   border: 1px solid var(--border-light, #EAEAEA);
   border-radius: 4px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background-color: var(--bg-card, #FFFFFF);
 }
 
@@ -1135,10 +1148,12 @@
   flex-direction: column;
   gap: 16px;
   width: 100%;
+  min-width: 0;
 }
 
 .appointment-history-sidebar {
   width: 100%;
+  min-width: 0;
 }
 
 .history-sidebar-card {
@@ -1150,6 +1165,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  box-sizing: border-box;
 }
 
 .qs-header {
@@ -1513,6 +1529,8 @@
 /* ── Add-on Service Multiselect ──────────────────────────────────────────── */
 .addon-multiselect-wrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .addon-select-anchor {
@@ -1848,8 +1866,10 @@
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
-  max-width: fit-content;
+  max-width: 100%;
+  word-break: break-word;
   line-height: 1.4;
 }
 
@@ -1878,4 +1898,167 @@
   font-size: 10px;
   color: #115E59;
   text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Responsive Media Queries
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .appointments-container {
+    gap: 14px;
+  }
+
+  .selected-patient-bar {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .appointments-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .btn-new-entry {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .top-patient-section {
+    padding: 12px;
+  }
+
+  .selected-patient-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .pt-basic-block {
+    align-items: flex-start;
+  }
+
+  .pt-meta-row {
+    word-break: break-word;
+  }
+
+  .pt-actions-block {
+    width: 100%;
+  }
+
+  .btn-new-pt-link {
+    width: 100%;
+    text-align: center;
+    padding: 8px 12px;
+  }
+
+  .appointment-form-card {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .inquiry-section-wrap {
+    padding: 12px;
+  }
+
+  .mode-toggle-group,
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .history-sidebar-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .appointments-table th,
+  .appointments-table td {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .cond-cell {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dropdown-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .form-actions-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions-bar .btn-reset,
+  .form-actions-bar .btn-submit-appointment {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .dir-tab-bar {
+    gap: 6px;
+  }
+
+  .dir-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .bk-modal-overlay {
+    padding: 12px;
+  }
+
+  .bk-modal-header,
+  .bk-modal-body,
+  .bk-modal-footer {
+    padding: 14px 16px;
+  }
+
+  .bk-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .bk-btn-close {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .pt-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .hi-top-row,
+  .hi-detail-row,
+  .hi-actions-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .hi-fee {
+    margin-left: 0;
+  }
+
+  .time-slot-chips {
+    gap: 6px;
+  }
+
+  .time-chip {
+    flex: 1 1 calc(50% - 6px);
+    justify-content: center;
+  }
 }
