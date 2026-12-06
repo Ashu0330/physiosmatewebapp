@@ -92,11 +92,6 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   readonly mobileNumber = signal<string>('');
   readonly appLinkSent = signal<boolean>(false);
 
-  // Booking Modal State (for Doctors)
-  readonly bookingDoctor = signal<PractitionerModel | null>(null);
-  readonly selectedSlot = signal<string>('10:00 AM');
-  readonly bookingSuccess = signal<boolean>(false);
-
   // Real Clinic Data loaded from API
   readonly allClinics = signal<ClinicItem[]>([]);
 
@@ -502,22 +497,6 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         this.mobileNumber.set('');
       }, 4000);
     }
-  }
-
-  openBooking(doctor: PractitionerModel): void {
-    this.bookingDoctor.set(doctor);
-    this.bookingSuccess.set(false);
-  }
-
-  closeBooking(): void {
-    this.bookingDoctor.set(null);
-  }
-
-  confirmBooking(): void {
-    this.bookingSuccess.set(true);
-    setTimeout(() => {
-      this.closeBooking();
-    }, 2000);
   }
 
   async GetAllClinics(allowAllCitiesFallback = true): Promise<void> {

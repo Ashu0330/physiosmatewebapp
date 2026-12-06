@@ -494,6 +494,7 @@
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -505,6 +506,7 @@
 
 .physios-btn-contact-clinic-solid:hover {
   background: var(--primary-dark, #087F76);
+  color: #ffffff;
   transform: translateY(-1px);
 }
 

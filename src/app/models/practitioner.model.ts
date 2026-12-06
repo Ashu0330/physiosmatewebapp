@@ -125,6 +125,7 @@ export class PractitionerModel {
   specialization: string;
   specializationId: number;
   totalReviews: number;
+  mobileNumber: string;
 }
 
 export interface PractitionerDetailedData {
