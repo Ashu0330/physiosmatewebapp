@@ -238,3 +238,16 @@ export interface ClinicMenuAccessCheckDto {
   denialReason?: string | null;
   permittedMenus: ClinicSidebarMenuDto[];
 }
+
+/** Request payload matching C# AssignPatientViewModel */
+export interface AssignPatientViewModel {
+  clinicId: number;
+  clinicBranchId?: number | null;
+  patientId: number;
+  practitionerId: number;
+  consultancyId?: number | null;
+  appointmentId?: number | null;
+  referenceType?: 'Consultancy' | 'Appointment';
+  referenceId?: number;
+  notes?: string | null;
+}

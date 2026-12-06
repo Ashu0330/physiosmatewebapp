@@ -30,6 +30,8 @@ import { DoctorAppointments } from '../appointments/doctor-appointments';
 import { ConsultancyList } from '../consultancy-list/consultancy-list';
 import { Sidebar } from '../../layout/sidebar/sidebar';
 import { Authservice } from '../../../services/authservice';
+import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { AssignPatientViewModel } from '../../../models/clinic.model';
 import { SharedModule } from '../../../shared/shared-module';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
@@ -56,6 +58,7 @@ export class Doctordashboard implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private auth = inject(Authservice);
+  private relationshipService = inject(ClinicRelationshipService);
   private elementRef = inject(ElementRef);
   private alertService = inject(SweetAlertService);
 
@@ -127,6 +130,26 @@ export class Doctordashboard implements OnInit {
   todayAppointmentsSchedule = signal<TodayAppointmentScheduleItem[]>([]);
   isLoadingTodayAppointments = signal<boolean>(false);
   patients: DoctorPatient[] = [];
+
+  // ─── Assign Patient Modal (Clinic only) ────────────────────────────────────
+  @ViewChild('assignModalCloseBtn') assignModalCloseBtn?: ElementRef<HTMLButtonElement>;
+  selectedAssignRow = signal<{
+    referenceType: 'Consultancy' | 'Appointment';
+    referenceId: number;
+    patientId: number;
+    patientName: string;
+    mobile?: string;
+    visitDate?: string;
+    clinicBranchId?: number | null;
+  } | null>(null);
+  assignPractitioners = signal<{ id: number; name: string }[]>([]);
+  isLoadingAssignPractitioners = signal<boolean>(false);
+  selectedAssignPractitionerId = signal<number | null>(null);
+  isAssigningPatient = signal<boolean>(false);
+
+  get canAssignPractitioner(): boolean {
+    return this.auth.canAssignPractitioner();
+  }
 
   todayAppointments: DoctorAppointment[] = [
     {
@@ -988,34 +1011,210 @@ export class Doctordashboard implements OnInit {
     }
   }
 
+  canAssignPatient(status?: string | null, bookingId?: number | null, assignedPractitionerId?: number | null): boolean {
+    if (!this.canAssignPractitioner || Number(bookingId ?? 0) <= 0 || Number(assignedPractitionerId ?? 0) > 0) {
+      return false;
+    }
+    const normalized = (status || '').trim().toLowerCase();
+    return normalized !== 'completed' && normalized !== 'cancelled' && normalized !== 'rejected';
+  }
+
+  openAssignConsultancyModal(item: PatientConsultancyDetails): void {
+    const consultancyId = Number(item?.consultancyId ?? 0);
+    if (!this.canAssignPractitioner || consultancyId <= 0) return;
+    void this.openAssignModal({
+      referenceType: 'Consultancy',
+      referenceId: consultancyId,
+      patientId: Number(item.patientId || 0),
+      patientName: item.fullName,
+      mobile: item.mobile,
+      visitDate: item.consultancyDate,
+      clinicBranchId: item.clinicBranchId ?? null,
+    });
+  }
+
+  openAssignAppointmentModal(item: TodayAppointmentScheduleItem): void {
+    const appointmentId = Number(item?.appointmentId ?? 0);
+    if (!this.canAssignPractitioner || appointmentId <= 0) return;
+    void this.openAssignModal({
+      referenceType: 'Appointment',
+      referenceId: appointmentId,
+      patientId: Number(item.patientId || 0),
+      patientName: item.fullName,
+      mobile: item.mobile,
+      visitDate: item.appointmentDate,
+      clinicBranchId: item.clinicBranchId ?? null,
+    });
+  }
+
+  private async openAssignModal(target: {
+    referenceType: 'Consultancy' | 'Appointment';
+    referenceId: number;
+    patientId: number;
+    patientName: string;
+    mobile?: string;
+    visitDate?: string;
+    clinicBranchId?: number | null;
+  }): Promise<void> {
+    this.selectedAssignRow.set(target);
+    this.selectedAssignPractitionerId.set(null);
+    this.isLoadingAssignPractitioners.set(true);
+    try {
+      const clinicId = await this.relationshipService.resolveCurrentClinicId();
+      if (clinicId <= 0) {
+        this.assignPractitioners.set([]);
+        return;
+      }
+
+      const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+      const branchId = target.clinicBranchId && target.clinicBranchId > 0
+        ? target.clinicBranchId
+        : this.auth.getActiveClinicBranchId(routeBranchId);
+
+      let res = await this.relationshipService.getClinicPractitioners(clinicId, 'Active', branchId);
+      let list = this.mapClinicPractitioners(res?.isSuccess ? res.data : []);
+
+      if (branchId && branchId > 0 && list.length === 0) {
+        res = await this.relationshipService.getClinicPractitioners(clinicId, 'Active', null);
+        list = this.mapClinicPractitioners(res?.isSuccess ? res.data : []);
+      }
+
+      this.assignPractitioners.set(list);
+    } catch {
+      this.assignPractitioners.set([]);
+    } finally {
+      this.isLoadingAssignPractitioners.set(false);
+    }
+  }
+
+  private mapClinicPractitioners(rows?: any[] | null): { id: number; name: string }[] {
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set<number>();
+    const result: { id: number; name: string }[] = [];
+    for (const p of rows) {
+      const pid = Number(p?.practitionerId ?? 0);
+      if (pid > 0 && !seen.has(pid)) {
+        seen.add(pid);
+        result.push({
+          id: pid,
+          name: String(p.practitionerName || `Practitioner #${pid}`).trim(),
+        });
+      }
+    }
+    return result;
+  }
+
+  onAssignPractitionerChange(val: number | string | null): void {
+    const num = val !== null && val !== '' ? Number(val) : null;
+    this.selectedAssignPractitionerId.set(num && !isNaN(num) && num > 0 ? num : null);
+  }
+
+  async submitAssignPatient(): Promise<void> {
+    const target = this.selectedAssignRow();
+    const practitionerId = Number(this.selectedAssignPractitionerId() || 0);
+    if (!target || !this.canAssignPractitioner) return;
+
+    if (practitionerId <= 0) {
+      this.alertService.toastWarning('Please select a practitioner.');
+      return;
+    }
+
+    const clinicId = await this.relationshipService.resolveCurrentClinicId();
+    if (clinicId <= 0) {
+      this.alertService.toastError('Unable to resolve active clinic.');
+      return;
+    }
+
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    const rawBranch = target.clinicBranchId && target.clinicBranchId > 0
+      ? target.clinicBranchId
+      : this.auth.getActiveClinicBranchId(routeBranchId);
+
+    const payload: AssignPatientViewModel = {
+      clinicId,
+      clinicBranchId: rawBranch && rawBranch > 0 ? rawBranch : null,
+      patientId: target.patientId,
+      practitionerId,
+      consultancyId: target.referenceType === 'Consultancy' ? target.referenceId : null,
+      appointmentId: target.referenceType === 'Appointment' ? target.referenceId : null,
+      referenceType: target.referenceType,
+      referenceId: target.referenceId,
+    };
+
+    this.isAssigningPatient.set(true);
+    try {
+      const res = await this.apiService.Post<number>(ApiEndPoints.AssignPatient, payload);
+      if (res?.isSuccess) {
+        if (target.referenceType === 'Consultancy') {
+          this.Consultancy.update(list =>
+            list.map(c => c.consultancyId === target.referenceId ? { ...c, assignedPractitionerId: practitionerId } : c)
+          );
+        } else {
+          this.todayAppointmentsSchedule.update(list =>
+            list.map(a => a.appointmentId === target.referenceId ? { ...a, assignedPractitionerId: practitionerId } : a)
+          );
+        }
+        this.isAssigningPatient.set(false);
+        this.closeAssignModal();
+        this.alertService.toastSuccess(res.message || 'Practitioner assigned successfully.');
+        this.GetConsultancy();
+        this.GetTodayAppointments();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to assign practitioner.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to assign practitioner. Please try again.');
+    } finally {
+      this.isAssigningPatient.set(false);
+    }
+  }
+
   closePaymentModal(): void {
+    this.closeBootstrapModalById('paymentModal', this.paymentModalCloseBtn, () => {
+      this.selectedPaymentRow.set(null);
+    });
+  }
+
+  closeAssignModal(): void {
+    this.closeBootstrapModalById('assignPatientModal', this.assignModalCloseBtn, () => {
+      this.selectedAssignRow.set(null);
+    });
+  }
+
+  private closeBootstrapModalById(
+    modalId: string,
+    closeBtn?: ElementRef<HTMLButtonElement>,
+    onHidden?: () => void
+  ): void {
     if (isPlatformBrowser(this.platformId)) {
-      const el = document.getElementById('paymentModal');
+      const el = document.getElementById(modalId);
       const bootstrapModal = (window as any)?.bootstrap?.Modal;
       if (el && bootstrapModal) {
         const modal = bootstrapModal.getInstance(el) ?? bootstrapModal.getOrCreateInstance(el);
         if (modal) {
-          el.addEventListener(
-            'hidden.bs.modal',
-            () => {
-              if (!el.classList.contains('show')) {
-                this.selectedPaymentRow.set(null);
-              }
-            },
-            { once: true }
-          );
+          if (onHidden) {
+            el.addEventListener(
+              'hidden.bs.modal',
+              () => {
+                if (!el.classList.contains('show')) {
+                  onHidden();
+                }
+              },
+              { once: true }
+            );
+          }
           modal.hide();
           return;
         }
       }
 
-      const closeBtn = this.paymentModalCloseBtn?.nativeElement;
-      if (closeBtn) {
-        closeBtn.disabled = false;
-        closeBtn.click();
+      const btnEl = closeBtn?.nativeElement;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.click();
       }
     }
-    this.selectedPaymentRow.set(null);
+    onHidden?.();
   }
 
   private normalizePaymentMethod(raw?: string): string | undefined {

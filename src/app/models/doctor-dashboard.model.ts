@@ -389,7 +389,8 @@ export class PatientConsultancyDetails {
   consultancyId?: number;
   paymentId?: number;
   paymentMethod?: string;
-  assignedPractitionerId?: number;
+  assignedPractitionerId?: number | null;
+  clinicBranchId?: number | null;
 
 }
 
@@ -475,6 +476,8 @@ export interface TodayAppointmentScheduleItem {
   totalCount?: number;
   notes?: string;
   addOns?: AppointmentAddOnItem[];
+  assignedPractitionerId?: number | null;
+  clinicBranchId?: number | null;
 }
 
 export interface ActivePaymentModalItem {

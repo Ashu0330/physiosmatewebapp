@@ -421,12 +421,12 @@
                           data-bs-target="#paymentModal" (click)="openPaymentModal(item)">
                           Payment
                         </button>
-                        @if (!item.assignedPractitionerId) {}
+                        @if (canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
-                          data-bs-target="#assignPatientModal">
+                          data-bs-target="#assignPatientModal" (click)="openAssignConsultancyModal(item)">
                           Assign Patient
                         </button>
-
+                        }
                       </div>
                     </td>
                   </tr>
@@ -582,10 +582,12 @@
                         } @else {
                         <span class="completed-text">&#10003; Paid</span>
                         }
+                        @if (canAssignPatient(item.appointmentStatus, item.appointmentId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
-                          data-bs-target="#assignPatientModal">
+                          data-bs-target="#assignPatientModal" (click)="openAssignAppointmentModal(item)">
                           Assign Patient
                         </button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -771,12 +773,13 @@
           </div>
           <!-- ── End Payment Modal ───────────────────────────────────────────── -->
 
-          <!-- ── Assign Patient Modal (HTML/CSS) ─────────────────────────────── -->
+          <!-- ── Assign Patient Modal (Clinic only) ───────────────────────────── -->
           <div class="modal fade" id="assignPatientModal" tabindex="-1" aria-labelledby="assignPatientModalLabel"
             aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered payment-modal-dialog" role="document">
               <div class="modal-content payment-modal-content">
-                <form>
+                @if (selectedAssignRow(); as target) {
+                <form (ngSubmit)="submitAssignPatient()">
                   <div class="modal-header payment-modal-header">
                     <div class="payment-modal-heading">
                       <span class="payment-modal-icon" aria-hidden="true">
@@ -789,7 +792,9 @@
                       </span>
                       <span>
                         <h5 class="modal-title" id="assignPatientModalLabel">Assign Practitioner</h5>
-                        <span class="payment-modal-subtitle">Select a practitioner for this patient</span>
+                        <span class="payment-modal-subtitle">
+                          Assign practitioner to this {{ target.referenceType === 'Consultancy' ? 'consultation' : 'appointment' }}
+                        </span>
                       </span>
                     </div>
                     <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
@@ -797,35 +802,54 @@
                   </div>
 
                   <div class="modal-body payment-modal-body">
+                    <div class="payment-patient-card mb-3">
+                      <span class="payment-patient-avatar">{{ getInitials(target.patientName) }}</span>
+                      <div class="payment-patient-info">
+                        <span class="payment-patient-name">{{ target.patientName }}</span>
+                        <span class="payment-patient-meta">
+                          PT-{{ target.patientId }} &bull; {{ target.mobile || 'No mobile' }}
+                          @if (target.visitDate) { &bull; {{ target.visitDate | date:'dd MMM yyyy' }} }
+                        </span>
+                      </div>
+                      <span class="payment-patient-status is-due">Unassigned</span>
+                    </div>
+
                     <div class="payment-details-form">
                       <div class="mb-3">
                         <label class="form-label small fw-bold text-muted" for="assignPractitionerSelect">
                           ASSIGNED PRACTITIONER <span class="text-danger">*</span>
                         </label>
-                        <select id="assignPractitionerSelect" class="form-select form-select-sm" name="practitionerId">
-                          <option value="">Select practitioner</option>
+                        <select id="assignPractitionerSelect" class="form-select form-select-sm"
+                          [ngModel]="selectedAssignPractitionerId()"
+                          (ngModelChange)="onAssignPractitionerChange($event)"
+                          name="practitionerId"
+                          [disabled]="isLoadingAssignPractitioners() || isAssigningPatient()" required>
+                          <option [ngValue]="null">
+                            {{ isLoadingAssignPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
+                          </option>
+                          @for (prac of assignPractitioners(); track prac.id) {
+                          <option [ngValue]="prac.id">{{ prac.name }}</option>
+                          }
+                          @if (!isLoadingAssignPractitioners() && assignPractitioners().length === 0) {
+                          <option disabled>No active clinic practitioners found</option>
+                          }
                         </select>
-                      </div>
-
-                      <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted" for="assignNotesInput">
-                          NOTES (OPTIONAL)
-                        </label>
-                        <textarea id="assignNotesInput" class="form-control form-control-sm" rows="2" name="notes"
-                          placeholder="Optional notes..."></textarea>
                       </div>
                     </div>
                   </div>
 
                   <div class="modal-footer payment-modal-footer">
-                    <button type="button" class="payment-close-button" data-bs-dismiss="modal">
+                    <button type="button" class="payment-close-button" data-bs-dismiss="modal" #assignModalCloseBtn
+                      [disabled]="isAssigningPatient()">
                       Cancel
                     </button>
-                    <button type="submit" class="payment-submit-button">
-                      Assign Practitioner
+                    <button type="submit" class="payment-submit-button"
+                      [disabled]="isAssigningPatient() || isLoadingAssignPractitioners() || !selectedAssignPractitionerId()">
+                      {{ isAssigningPatient() ? 'Assigning...' : 'Assign Practitioner' }}
                     </button>
                   </div>
                 </form>
+                }
               </div>
             </div>
           </div>
