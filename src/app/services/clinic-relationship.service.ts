@@ -161,6 +161,9 @@ export class ClinicRelationshipService {
     if (model.clinicBranchId && model.clinicBranchId > 0) {
       formData.append('ClinicBranchId', String(model.clinicBranchId));
     }
+    if (model.clinicRoleId && model.clinicRoleId > 0) {
+      formData.append('ClinicRoleId', String(model.clinicRoleId));
+    }
     formData.append('UserId', String(model.userId || 0));
     if (model.practitionerId && model.practitionerId > 0) {
       formData.append('PractitionerId', String(model.practitionerId));
@@ -220,6 +223,52 @@ export class ClinicRelationshipService {
     return await this.apiService.Get<ClinicPractitionerDto[]>(
       `${ApiEndPoints.ClinicPractitioners}?${params.toString()}`
     );
+  }
+
+  /**
+   * Loads active practitioner filter/assignment options for the current clinic workspace,
+   * falling back to clinic-wide practitioners when a branch filter yields none.
+   */
+  async loadActivePractitionerOptions(
+    branchId?: number | null
+  ): Promise<{ id: number; name: string }[]> {
+    const clinicId = await this.resolveCurrentClinicId();
+    if (clinicId <= 0) {
+      return [];
+    }
+
+    let res = await this.getClinicPractitioners(clinicId, 'Active', branchId);
+    let options = this.mapPractitionerOptions(res?.isSuccess ? res.data : []);
+
+    if (branchId && branchId > 0 && options.length === 0) {
+      res = await this.getClinicPractitioners(clinicId, 'Active', null);
+      options = this.mapPractitionerOptions(res?.isSuccess ? res.data : []);
+    }
+
+    return options;
+  }
+
+  private mapPractitionerOptions(
+    rows?: ClinicPractitionerDto[] | null
+  ): { id: number; name: string }[] {
+    if (!Array.isArray(rows)) {
+      return [];
+    }
+
+    const seen = new Set<number>();
+    const result: { id: number; name: string }[] = [];
+    for (const row of rows as any[]) {
+      const id = Number(row?.practitionerId ?? row?.id ?? 0);
+      if (id <= 0 || seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      const name = String(
+        row?.practitionerName ?? row?.fullName ?? `Practitioner #${id}`
+      ).trim();
+      result.push({ id, name });
+    }
+    return result;
   }
 
   /**

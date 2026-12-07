@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 
@@ -17,6 +18,7 @@ import { ClinicBranchDto } from '../../../models/clinic.model';
 export class ClinicBranches implements OnInit {
   private relationshipService = inject(ClinicRelationshipService);
   private authService = inject(Authservice);
+  private permissionService = inject(ClinicPermissionService);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
 
@@ -28,6 +30,8 @@ export class ClinicBranches implements OnInit {
   activeStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
 
   readonly isReceptionist = computed(() => this.authService.isReceptionistWorkspace());
+  readonly canAddBranch = computed(() => this.permissionService.canAdd('branches'));
+  readonly canEditBranch = computed(() => this.permissionService.canEdit('branches'));
 
   totalCount = computed(() => this.branches().length);
   activeCount = computed(() => this.branches().filter(b => b.isActive).length);
@@ -156,7 +160,7 @@ export class ClinicBranches implements OnInit {
 
   async toggleStatus(branch: ClinicBranchDto, event: Event): Promise<void> {
     event.stopPropagation();
-    if (this.isReceptionist()) return;
+    if (!this.canEditBranch()) return;
     const newStatus = !branch.isActive;
 
     // Optimistically update signal
@@ -184,7 +188,7 @@ export class ClinicBranches implements OnInit {
   }
 
   editBranch(branchId: number): void {
-    if (this.isReceptionist()) return;
+    if (!this.canEditBranch()) return;
     this.router.navigate(['/clinic-dashboard/branches/edit', branchId]);
   }
 

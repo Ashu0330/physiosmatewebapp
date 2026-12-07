@@ -126,14 +126,22 @@
             </div>
           </div>
 
+          @if (canAddAppointment()) {
           <div class="pt-actions-block">
             <button type="button" class="btn-new-pt-link" (click)="clearForNewEntry()">
               + Enter New / Walk-in Patient
             </button>
           </div>
+          }
         </div>
         }
       </div>
+
+      @if (!canEditAppointment()) {
+      <div class="alert alert-warning d-flex align-items-center mb-3 py-2 px-3 small" role="status">
+        Read-only access: you can view patient treatment records and details, but cannot edit or complete treatments.
+      </div>
+      }
 
       <!-- ── APPOINTMENT FORM ────────────────────────────────────────────────── -->
       <form class="appointment-form-card" (ngSubmit)="onSave()">
@@ -152,19 +160,19 @@
             <div class="form-group">
               <label class="form-label" for="apt-name">Full Name <span class="req">*</span></label>
               <input id="apt-name" name="aptName" type="text" class="form-input" placeholder="Enter patient full name"
-                [(ngModel)]="formData.fullName" required />
+                [disabled]="!canEditAppointment()" [(ngModel)]="formData.fullName" required />
             </div>
 
             <div class="form-group">
               <label class="form-label" for="apt-phone">Phone Number <span class="req">*</span></label>
               <input id="apt-phone" name="aptPhone" type="tel" class="form-input" placeholder="Enter phone number"
-                [(ngModel)]="formData.phone" required />
+                [disabled]="!canEditAppointment()" [(ngModel)]="formData.phone" required />
             </div>
 
             <div class="form-group">
               <label class="form-label" for="apt-email">Email Address</label>
               <input id="apt-email" name="aptEmail" type="email" class="form-input" placeholder="Enter email address"
-                [(ngModel)]="formData.email" />
+                [disabled]="!canEditAppointment()" [(ngModel)]="formData.email" />
             </div>
           </div>
 
@@ -172,12 +180,13 @@
             <div class="form-group">
               <label class="form-label" for="apt-age">Age (Years)</label>
               <input id="apt-age" name="aptAge" type="number" class="form-input" placeholder="Enter age"
-                [(ngModel)]="formData.age" />
+                [disabled]="!canEditAppointment()" [(ngModel)]="formData.age" />
             </div>
 
             <div class="form-group">
               <label class="form-label" for="apt-gender">Gender</label>
-              <select id="apt-gender" name="aptGender" class="form-select" [(ngModel)]="formData.gender">
+              <select id="apt-gender" name="aptGender" class="form-select" [disabled]="!canEditAppointment()"
+                [(ngModel)]="formData.gender">
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
                 <option value="Other">Other</option>
@@ -188,7 +197,7 @@
               <div class="addon-select-anchor">
                 <div class="addon-trigger-box" [class.is-open]="isAddonDropdownOpen()">
                   <button type="button" id="apt-service" class="addon-trigger-btn"
-                    [attr.aria-expanded]="isAddonDropdownOpen()"
+                    [disabled]="!canEditAppointment()" [attr.aria-expanded]="isAddonDropdownOpen()"
                     (click)="toggleAddonDropdown($event)">
                     <span class="addon-trigger-text" [class.is-placeholder]="selectedAddOns().length === 0">
                       @if (isLoadingAddons() && addons().length === 0) {
@@ -202,13 +211,13 @@
                       }
                     </span>
                   </button>
-                  @if (selectedAddOns().length > 0) {
+                  @if (selectedAddOns().length > 0 && canEditAppointment()) {
                   <span class="addon-count-badge">{{ selectedAddOns().length }}</span>
                   <button type="button" class="addon-clear-btn" (click)="clearAddOns($event)"
                     title="Clear all" aria-label="Clear selected add-ons">&times;</button>
                   }
-                  <button type="button" class="addon-chevron-btn" (click)="toggleAddonDropdown($event)"
-                    aria-label="Toggle add-on services">
+                  <button type="button" class="addon-chevron-btn" [disabled]="!canEditAppointment()"
+                    (click)="toggleAddonDropdown($event)" aria-label="Toggle add-on services">
                     <svg class="addon-chevron" [class.rotated]="isAddonDropdownOpen()" width="14" height="14"
                       viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <polyline points="6 9 12 15 18 9"></polyline>
@@ -257,8 +266,10 @@
                 @for (addon of selectedAddOns(); track addon.id) {
                 <span class="selected-addon-pill">
                   {{ addon.addOnName }}
+                  @if (canEditAppointment()) {
                   <button type="button" class="addon-pill-remove" (click)="removeAddOn(addon.id, $event)"
                     title="Remove">&times;</button>
+                  }
                 </span>
                 }
               </div>
@@ -274,11 +285,12 @@
             <label class="form-label" for="apt-notes">Treatment Notes & Precautions</label>
             <textarea id="apt-notes" name="aptNotes" rows="2" class="form-textarea"
               placeholder="Specific clinical goals or reminders for this session..."
-              [(ngModel)]="formData.appointmentNotes"></textarea>
+              [disabled]="!canEditAppointment()" [(ngModel)]="formData.appointmentNotes"></textarea>
           </div>
         </div>
 
         <!-- Form Actions Bar -->
+        @if (canEditAppointment()) {
         <div class="form-actions-bar">
           <button type="button" class="btn-reset" (click)="clearForNewEntry()">
             Clear Form
@@ -301,6 +313,7 @@
             }
           </button>
         </div>
+        }
 
       </form>
     </main>

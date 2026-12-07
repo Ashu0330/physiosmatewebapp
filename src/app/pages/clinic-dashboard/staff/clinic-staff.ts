@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import {
   AddClinicUserViewModel,
   ClinicBranchDto,
   ClinicPractitionerDto,
+  ClinicRoleDto,
   ClinicUserDto,
   ClinicUserRoles,
   RemoveClinicUserViewModel
@@ -24,14 +26,21 @@ const LEFT_PRACTITIONERS_FILTER = 'left-practitioners';
 })
 export class ClinicStaff implements OnInit {
   private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
+
+  readonly canAddStaff = computed(() => this.permissionService.canAdd('staff'));
+  readonly canEditStaff = computed(() => this.permissionService.canEdit('staff'));
+  readonly canDeleteStaff = computed(() => this.permissionService.canDelete('staff'));
+  readonly canViewRoles = computed(() => this.permissionService.canView('roles'));
 
   readonly clinicId = signal<number>(0);
   readonly clinicName = signal<string>('');
   readonly staffList = signal<ClinicUserDto[]>([]);
   readonly leftPractitioners = signal<ClinicPractitionerDto[]>([]);
   readonly branches = signal<ClinicBranchDto[]>([]);
+  readonly clinicRoles = signal<ClinicRoleDto[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly removingId = signal<number | null>(null);
   readonly rejoiningId = signal<number | null>(null);
@@ -43,34 +52,31 @@ export class ClinicStaff implements OnInit {
 
   readonly isLeftPractitionersTab = computed(() => this.activeRoleFilter() === LEFT_PRACTITIONERS_FILTER);
   readonly totalCount = computed(() => this.branchScopedStaff().length);
-  readonly managerCount = computed(() =>
-    this.branchScopedStaff().filter(u => u.role === ClinicUserRoles.Manager).length
-  );
-  readonly practitionerCount = computed(() =>
-    this.branchScopedStaff().filter(u => u.role === ClinicUserRoles.Doctor).length
-  );
-  readonly receptionistCount = computed(() =>
-    this.branchScopedStaff().filter(u => u.role === ClinicUserRoles.Receptionist).length
-  );
-  readonly staffCount = computed(() =>
-    this.branchScopedStaff().filter(u => u.role === ClinicUserRoles.Staff).length
-  );
   readonly leftPractitionerCount = computed(() => this.branchScopedLeftPractitioners().length);
 
   readonly roleFilterOptions = computed(() => {
     const staff = this.branchScopedStaff();
-    const baseOptions = [
+    const baseOptions: { value: string; label: string; count: number }[] = [
       { value: 'all', label: 'All Team', count: this.totalCount() },
-      { value: ClinicUserRoles.Manager, label: 'Managers', count: this.managerCount() },
-      { value: ClinicUserRoles.Doctor, label: 'Doctor', count: this.practitionerCount() },
-      { value: ClinicUserRoles.Receptionist, label: 'Receptionists', count: this.receptionistCount() },
-      { value: ClinicUserRoles.Staff, label: 'Staff', count: this.staffCount() },
     ];
-    const seen = new Set(baseOptions.map(o => o.value.toLowerCase()));
+    const seen = new Set<string>(['all', 'owner']);
+
+    for (const cr of this.clinicRoles()) {
+      const roleName = (cr.roleName || '').trim();
+      const lower = roleName.toLowerCase();
+      if (!roleName || seen.has(lower)) continue;
+      seen.add(lower);
+      baseOptions.push({
+        value: roleName,
+        label: roleName,
+        count: staff.filter(u => (u.role || '').trim().toLowerCase() === lower).length,
+      });
+    }
+
     for (const member of staff) {
       const roleName = (member.role || '').trim();
       const lower = roleName.toLowerCase();
-      if (!roleName || seen.has(lower) || lower === 'owner') {
+      if (!roleName || seen.has(lower)) {
         continue;
       }
       seen.add(lower);
@@ -80,6 +86,7 @@ export class ClinicStaff implements OnInit {
         count: staff.filter(u => (u.role || '').trim().toLowerCase() === lower).length,
       });
     }
+
     baseOptions.push({
       value: LEFT_PRACTITIONERS_FILTER,
       label: 'Left Practitioners',
@@ -148,9 +155,27 @@ export class ClinicStaff implements OnInit {
     this.clinicId.set(id);
 
     if (id > 0) {
-      await Promise.all([this.loadStaff(), this.loadLeftPractitioners(), this.loadBranches()]);
+      await Promise.all([
+        this.loadStaff(),
+        this.loadLeftPractitioners(),
+        this.loadBranches(),
+        this.loadClinicRoles(id),
+      ]);
     } else {
       this.alert.toastWarning('No active clinic detected for this account.');
+    }
+  }
+
+  private async loadClinicRoles(clinicId: number): Promise<void> {
+    try {
+      const res = await this.relationshipService.getClinicRoles(clinicId, null, false);
+      if (res.isSuccess && Array.isArray(res.data)) {
+        this.clinicRoles.set(
+          res.data.filter(r => r.isActive !== false && (r.roleName || '').trim().toLowerCase() !== 'owner')
+        );
+      }
+    } catch {
+      this.clinicRoles.set([]);
     }
   }
 
@@ -268,6 +293,10 @@ export class ClinicStaff implements OnInit {
   }
 
   async removeMember(member: ClinicUserDto): Promise<void> {
+    if (!this.canDeleteStaff()) {
+      this.alert.toastError('You do not have permission to remove staff members.');
+      return;
+    }
     const displayName = member.userName || member.userPhone || 'this staff member';
     const confirm = await this.alert.confirmDelete(
       'Remove Staff Member?',
@@ -286,7 +315,15 @@ export class ClinicStaff implements OnInit {
       const res = await this.relationshipService.removeClinicUser(payload);
       if (res.isSuccess) {
         this.staffList.update(list => list.filter(u => u.id !== member.id));
-        if (member.role === ClinicUserRoles.Doctor) {
+        const isPracRole =
+          Boolean(member.isPractitioner) ||
+          member.role === ClinicUserRoles.Doctor ||
+          (member.role || '').trim().toLowerCase() === 'practitioner' ||
+          this.clinicRoles().some(r =>
+            Boolean(r.isPractitioner) &&
+            (r.roleName || '').trim().toLowerCase() === (member.role || '').trim().toLowerCase()
+          );
+        if (isPracRole) {
           await this.loadLeftPractitioners();
         }
         this.alert.toastSuccess(`${displayName} removed from clinic team.`);
@@ -301,6 +338,10 @@ export class ClinicStaff implements OnInit {
   }
 
   async rejoinPractitioner(prac: ClinicPractitionerDto): Promise<void> {
+    if (!this.canAddStaff()) {
+      this.alert.toastError('You do not have permission to add or reactivate staff.');
+      return;
+    }
     const displayName = prac.practitionerName || prac.userEmail || prac.userPhone || 'this practitioner';
     const confirm = await this.alert.confirm(
       'Rejoin Clinic Team?',
@@ -314,15 +355,24 @@ export class ClinicStaff implements OnInit {
 
     this.rejoiningId.set(prac.practitionerId);
     try {
+      const activeRoles = this.clinicRoles();
+      const practitionerRole =
+        activeRoles.find(r => Boolean(r.isPractitioner)) ??
+        activeRoles.find(r => {
+          const lower = (r.roleName || '').trim().toLowerCase();
+          return lower === 'doctor' || lower === 'practitioner';
+        });
+
       const payload = new AddClinicUserViewModel({
         clinicId: this.clinicId(),
         clinicBranchId: prac.clinicBranchId ?? null,
+        clinicRoleId: practitionerRole?.id ?? null,
         userId: prac.userId ?? 0,
         practitionerId: prac.practitionerId,
         fullName: prac.practitionerName || '',
         email: prac.userEmail || '',
         mobile: prac.userPhone || '',
-        role: ClinicUserRoles.Doctor,
+        role: practitionerRole?.roleName || ClinicUserRoles.Doctor,
         profileImageUrl: prac.profileImageUrl || prac.profileImage || null
       });
       const res = await this.relationshipService.addClinicUser(payload);
@@ -363,11 +413,14 @@ export class ClinicStaff implements OnInit {
   }
 
   getRoleBadgeClass(role?: string | null): string {
-    switch ((role || '').toLowerCase()) {
+    const lower = (role || '').trim().toLowerCase();
+    const matched = this.clinicRoles().find(r => (r.roleName || '').trim().toLowerCase() === lower);
+    if (matched?.isPractitioner || lower === 'practitioner' || lower === 'doctor') {
+      return 'role-badge-practitioner';
+    }
+    switch (lower) {
       case 'manager':
         return 'role-badge-manager';
-      case 'practitioner':
-        return 'role-badge-practitioner';
       case 'receptionist':
         return 'role-badge-receptionist';
       default:

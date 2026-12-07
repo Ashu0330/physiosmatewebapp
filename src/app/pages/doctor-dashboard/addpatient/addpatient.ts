@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, effect, inject, output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, computed, effect, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -9,6 +9,7 @@ import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SharedModule } from '../../../shared/shared-module';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 
 // ─── Slot Models ──────────────────────────────────────────────────────────────
@@ -44,6 +45,30 @@ export class Addpatient implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(Authservice);
   private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
+
+  readonly canAddPatientRecord = computed<boolean>(() => {
+    const addMenu = this.permissionService.findMenuByRoute('add-patient');
+    if (addMenu) return this.permissionService.canAdd('add-patient');
+    return this.permissionService.canAdd('patients');
+  });
+
+  private readonly readOnlyFormEffect = effect(() => {
+    const canAdd = this.canAddPatientRecord();
+    if (!this.form) return;
+    if (!canAdd) {
+      this.form.disable({ emitEvent: false });
+    } else {
+      this.form.enable({ emitEvent: false });
+      if (!this.canAssignPractitioner) {
+        const currentPid = this.currentPractitionerId;
+        if (currentPid > 0) {
+          this.form.patchValue({ assignedPractitionerId: currentPid }, { emitEvent: false });
+        }
+      }
+    }
+    this.cdr.markForCheck();
+  });
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
 
@@ -639,6 +664,7 @@ export class Addpatient implements OnInit {
 
   // ─── Photo File Upload Handling ──────────────────────────────────────────
   onFileSelected(event: Event): void {
+    if (!this.canAddPatientRecord()) return;
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const selectedFile = input.files[0];
@@ -654,6 +680,7 @@ export class Addpatient implements OnInit {
   }
 
   removePhoto(fileInput?: HTMLInputElement): void {
+    if (!this.canAddPatientRecord()) return;
     this.form.patchValue({ file: null, photoPreview: '' });
     this.photoPreview = null;
     const input = fileInput || this.photoInputRef?.nativeElement;
@@ -681,10 +708,18 @@ export class Addpatient implements OnInit {
 
   // ─── Submit Registration Form ────────────────────────────────────────────
   onSubmit(): void {
+    if (!this.canAddPatientRecord()) {
+      this.alert.toastError('You have read-only permission. You do not have permission to register patients.');
+      return;
+    }
     this.addPatient();
   }
 
   async addPatient(): Promise<void> {
+    if (!this.canAddPatientRecord()) {
+      this.alert.toastError('You have read-only permission. You do not have permission to register patients.');
+      return;
+    }
     const formVal = this.form.getRawValue();
 
     if (!formVal.fullName?.trim()) {
@@ -818,6 +853,10 @@ export class Addpatient implements OnInit {
   }
 
   onStartConsultation(): void {
+    if (!this.permissionService.canWrite('consultations')) {
+      this.alert.toastError('You do not have permission to start consultations.');
+      return;
+    }
     if (this.registeredPatient()) {
       this.startConsultationWith.emit(this.registeredPatient()!);
     }

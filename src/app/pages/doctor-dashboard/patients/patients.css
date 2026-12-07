@@ -68,6 +68,31 @@
   max-width: 440px;
 }
 
+.top-bar-practitioner-filter {
+  display: flex;
+  align-items: center;
+}
+
+.cards-filter-select {
+  height: 36px;
+  min-width: 210px;
+  background-color: var(--bg-card, #FFFFFF);
+  border: 1px solid var(--border-color, #E2E8F0);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  color: var(--text-main, #0F172A);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cards-filter-select:focus {
+  border-color: var(--primary-color, #10A896);
+  box-shadow: 0 0 0 2px var(--primary-subtle, #F0FDFA);
+}
+
 .cards-search-box {
   display: flex;
   align-items: center;

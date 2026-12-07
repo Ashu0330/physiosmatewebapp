@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
@@ -21,7 +22,14 @@ import { ClinicGalleryItem } from '../../../models/practitioner.model';
 export class BranchFormComponent implements OnInit, OnDestroy {
   private relationshipService = inject(ClinicRelationshipService);
   private authService = inject(Authservice);
+  private permissionService = inject(ClinicPermissionService);
   private apiService = inject(ApiService);
+
+  get canSaveBranch(): boolean {
+    return this.isEditMode
+      ? this.permissionService.canEdit('branches')
+      : this.permissionService.canAdd('branches');
+  }
   private alert = inject(SweetAlertService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -825,6 +833,10 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
+    if (!this.canSaveBranch) {
+      this.alert.toastError('You have read-only permission. You cannot save branches.');
+      return;
+    }
     if (!this.validate()) return;
 
     this.branch.clinicId = this.clinicId;

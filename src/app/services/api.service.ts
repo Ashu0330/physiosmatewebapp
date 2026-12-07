@@ -15,6 +15,26 @@ export class ApiService {
     private loader = inject(Loader);
     private alert = inject(SweetAlertService);
 
+    private handleHttpError<T>(err: any): ApiResponse<T> {
+        const status = Number(err?.status ?? 500) || 500;
+        const message =
+            err?.error?.message ||
+            err?.error?.Message ||
+            err?.error?.data?.denialReason ||
+            err?.message ||
+            AppMessage.ServerError;
+        // 403 notifications are surfaced globally by authInterceptor.
+        if (status !== 403) {
+            this.alert.toastError(message);
+        }
+        return {
+            isSuccess: false,
+            message,
+            data: err?.error?.data as T,
+            responseCode: status,
+        };
+    }
+
     // ─── GET ────────────────────────────────────────────────────────────────────
 
     async Get<T>(apiUrl: string): Promise<ApiResponse<T>> {
@@ -24,8 +44,7 @@ export class ApiService {
                 this.http.get<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`)
             );
         } catch (err: any) {
-            this.alert.toastError(err?.error?.message || err?.message || AppMessage.ServerError);
-            return { isSuccess: false, message: err?.message || AppMessage.ServerError, data: undefined as any, responseCode: 500 };
+            return this.handleHttpError<T>(err);
         } finally {
             this.loader.stopLoader();
         }
@@ -40,8 +59,7 @@ export class ApiService {
                 this.http.post<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, data ?? {})
             );
         } catch (err: any) {
-            this.alert.toastError(err?.error?.message || err?.message || AppMessage.ServerError);
-            return { isSuccess: false, message: err?.message || AppMessage.ServerError, data: undefined as any, responseCode: 500 };
+            return this.handleHttpError<T>(err);
         } finally {
             this.loader.stopLoader();
         }
@@ -56,8 +74,7 @@ export class ApiService {
                 this.http.put<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, data ?? {})
             );
         } catch (err: any) {
-            this.alert.toastError(err?.error?.message || err?.message || AppMessage.ServerError);
-            return { isSuccess: false, message: err?.message || AppMessage.ServerError, data: undefined as any, responseCode: 500 };
+            return this.handleHttpError<T>(err);
         } finally {
             this.loader.stopLoader();
         }
@@ -77,8 +94,7 @@ export class ApiService {
                 this.http.delete<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`)
             );
         } catch (err: any) {
-            this.alert.toastError(err?.error?.message || err?.message || AppMessage.ServerError);
-            return { isSuccess: false, message: err?.message || AppMessage.ServerError, data: undefined as any, responseCode: 500 };
+            return this.handleHttpError<T>(err);
         } finally {
             this.loader.stopLoader();
         }
@@ -93,8 +109,7 @@ export class ApiService {
                 this.http.post<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, formData)
             );
         } catch (err: any) {
-            this.alert.toastError(err?.error?.message || err?.message || AppMessage.ServerError);
-            return { isSuccess: false, message: err?.message || AppMessage.ServerError, data: undefined as any, responseCode: 500 };
+            return this.handleHttpError<T>(err);
         } finally {
             this.loader.stopLoader();
         }

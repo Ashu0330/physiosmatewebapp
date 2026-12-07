@@ -6,6 +6,8 @@ import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import {
   TodayAppointmentScheduleItem,
   AppointmentAddOnItem,
@@ -27,8 +29,18 @@ export class Appointmentlist implements OnInit {
   private apiService = inject(ApiService);
   private alertService = inject(SweetAlertService);
   private authService = inject(Authservice);
+  private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  readonly canAddTreatment = computed(() => this.permissionService.canAdd('schedule-treatment'));
+  readonly canEditAppointmentList = computed(() =>
+    this.permissionService.canEdit('appointment-list') || this.permissionService.canEdit('appointments')
+  );
+  readonly canFilterByPractitioner = computed(() => this.authService.canAssignPractitioner());
+  practitioners = signal<{ id: number; name: string }[]>([]);
+  selectedPractitionerId = signal<number | null>(null);
 
   private lastWorkspaceKey = '';
   private readonly workspaceReloadEffect = effect(() => {
@@ -39,6 +51,8 @@ export class Appointmentlist implements OnInit {
     }
     if (this.lastWorkspaceKey === key) return;
     this.lastWorkspaceKey = key;
+    this.selectedPractitionerId.set(null);
+    void this.loadPractitionerFilterOptions();
     this.loadAppointments();
   });
 
@@ -197,7 +211,31 @@ export class Appointmentlist implements OnInit {
   });
 
   ngOnInit(): void {
+    void this.loadPractitionerFilterOptions();
     this.loadAppointments();
+  }
+
+  async loadPractitionerFilterOptions(): Promise<void> {
+    if (!this.canFilterByPractitioner()) {
+      this.practitioners.set([]);
+      this.selectedPractitionerId.set(null);
+      return;
+    }
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    const branchId = this.authService.getActiveClinicBranchId(routeBranchId);
+    const list = await this.relationshipService.loadActivePractitionerOptions(branchId);
+    this.practitioners.set(list);
+    const current = this.selectedPractitionerId();
+    if (current && !list.some((p) => p.id === current)) {
+      this.selectedPractitionerId.set(null);
+    }
+  }
+
+  onPractitionerFilterChange(value: number | string | null): void {
+    const parsed = value !== null && value !== undefined && Number(value) > 0 ? Number(value) : null;
+    this.selectedPractitionerId.set(parsed);
+    this.currentPage.set(1);
+    void this.loadAppointments();
   }
 
   setDatePreset(preset: 'today' | 'week' | 'month' | 'all'): void {
@@ -252,7 +290,10 @@ export class Appointmentlist implements OnInit {
         fromDate,
         toDate,
       },
-      { routeBranchId }
+      {
+        routeBranchId,
+        explicitPractitionerId: this.selectedPractitionerId()
+      }
     );
 
     try {
@@ -291,9 +332,12 @@ export class Appointmentlist implements OnInit {
 
   goToDashboard(): void {
     this.backToDashboard.emit();
-    const target = this.authService.isClinicPractitionerWorkspace()
-      ? '/doctor-dashboard/appointments'
-      : '/doctor-dashboard/dashboard';
+    const ws = this.authService.activeWorkspace();
+    const target =
+      (ws?.workspaceType === 'Clinic' && this.permissionService.getFirstAllowedRoute()) ||
+      (this.authService.isClinicPractitionerWorkspace()
+        ? '/doctor-dashboard/appointments'
+        : '/doctor-dashboard/dashboard');
     this.router.navigate([target]);
   }
 
@@ -434,6 +478,10 @@ export class Appointmentlist implements OnInit {
   }
 
   async confirmPayment(): Promise<void> {
+    if (!this.canEditAppointmentList()) {
+      this.alertService.toastError('You do not have permission to update appointment payments.');
+      return;
+    }
     const item = this.selectedPaymentItem();
     const pItems = this.paymentItems();
     const status = this.paymentStatusInput()?.trim();

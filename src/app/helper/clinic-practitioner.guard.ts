@@ -1,8 +1,15 @@
-import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { CanActivateFn, Router } from '@angular/router';
+import { inject, PLATFORM_ID } from '@angular/core';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+} from '@angular/router';
 import { Authservice } from '../services/authservice';
 import { ClinicRelationshipService } from '../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../services/clinic-permission.service';
 import { SweetAlertService } from '../services/sweet-alert.service';
 
 export const clinicPractitionerRestrictedGuard: CanActivateFn = () => {
@@ -18,8 +25,7 @@ export const clinicPractitionerRestrictedGuard: CanActivateFn = () => {
 };
 
 /**
- * Blocks Receptionist workspace users from routes outside their allowed set
- * (Dashboard, Assigned Branch, Add Patient, Patients, Practice Management, Schedule Treatment).
+ * Legacy receptionist guard kept exported for backward compatibility.
  */
 export const receptionistRestrictedGuard: CanActivateFn = () => {
   const auth = inject(Authservice);
@@ -34,12 +40,10 @@ export const receptionistRestrictedGuard: CanActivateFn = () => {
   return true;
 };
 
-/**
- * Validates non-owner clinic workspace navigation against dynamic ClinicRole permissions
- * via ClinicRelationship/CheckClinicAccess. Leaves Owners, Solo Practitioners, and legacy
- * unconfigured roles (clinicRoleId == null) untouched.
- */
-export const clinicMenuAccessGuard: CanActivateFn = async (_route, state) => {
+async function evaluateClinicRouteAccess(
+  _route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot
+): Promise<boolean | UrlTree> {
   const platformId = inject(PLATFORM_ID);
   if (!isPlatformBrowser(platformId)) {
     return true;
@@ -48,6 +52,7 @@ export const clinicMenuAccessGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(Authservice);
   const router = inject(Router);
   const relationshipService = inject(ClinicRelationshipService);
+  const permissionService = inject(ClinicPermissionService);
   const alert = inject(SweetAlertService);
 
   const ws = auth.activeWorkspace();
@@ -55,8 +60,8 @@ export const clinicMenuAccessGuard: CanActivateFn = async (_route, state) => {
     return true;
   }
 
-  const accessLevel = (ws.accessLevel || '').trim().toLowerCase();
-  if (accessLevel === 'owner') {
+  if (auth.isOwnerWorkspace()) {
+    void permissionService.ensureLoadedForActiveWorkspace();
     return true;
   }
 
@@ -65,42 +70,85 @@ export const clinicMenuAccessGuard: CanActivateFn = async (_route, state) => {
     return true;
   }
 
-  const cleanRouting = (state.url || '/').split('?')[0].split('#')[0];
+  const branchId = ws.branchId && Number(ws.branchId) > 0 ? Number(ws.branchId) : null;
+  await permissionService.ensureLoadedForActiveWorkspace();
+
+  const cleanRouting = permissionService.cleanRoutePath(state.url || '/');
+  const { targetRoute, action } = permissionService.resolveSubRouteRequirement(cleanRouting);
+  const preferredPrefix = cleanRouting.startsWith('/clinic-dashboard')
+    ? '/clinic-dashboard'
+    : cleanRouting.startsWith('/doctor-dashboard')
+      ? '/doctor-dashboard'
+      : null;
+
+  const sidebarMenu = permissionService.findMenuByRoute(targetRoute);
+  if (sidebarMenu) {
+    if (permissionService.hasActionPermission(action, targetRoute)) {
+      return true;
+    }
+    const deniedFallback = permissionService.getFirstAllowedRoute(preferredPrefix) || '/';
+    alert.toastWarning(`You do not have '${action}' permission for '${sidebarMenu.menuName || targetRoute}'.`);
+    return router.parseUrl(
+      permissionService.cleanRoutePath(deniedFallback) === cleanRouting ? '/' : deniedFallback
+    );
+  }
+
+  // Silently redirect default dashboard landing URLs when user's role starts on another module
+  const isDefaultDashboardLanding =
+    cleanRouting === '/clinic-dashboard' ||
+    cleanRouting === '/clinic-dashboard/dashboard' ||
+    cleanRouting === '/doctor-dashboard' ||
+    cleanRouting === '/doctor-dashboard/dashboard';
+
+  if (isDefaultDashboardLanding) {
+    const firstAllowed = permissionService.getFirstAllowedRoute(preferredPrefix);
+    if (firstAllowed && permissionService.cleanRoutePath(firstAllowed) !== cleanRouting) {
+      return router.parseUrl(firstAllowed);
+    }
+  }
 
   try {
     const res = await relationshipService.checkClinicAccess({
       clinicId,
-      branchId: ws.branchId ?? null,
-      clinicBranchId: ws.branchId ?? null,
-      routing: cleanRouting,
+      branchId,
+      clinicBranchId: branchId,
+      routing: targetRoute,
+      action,
     });
 
-    if (res.isSuccess && res.data?.isAuthorized && res.data?.canView) {
+    permissionService.cacheRouteCheck(targetRoute, res.data);
+
+    if (res.isSuccess && res.data?.isAuthorized) {
       return true;
     }
 
-    const check = res.data;
-    if (check?.isOwner || !check?.clinicRoleId) {
-      // No dynamic ClinicRole configured for this user's role — preserve legacy route guards
-      return true;
+    if (res.responseCode !== 403) {
+      alert.toastWarning(
+        res.data?.denialReason || res.message || 'You do not have permission to access this menu.'
+      );
     }
 
-    // Dynamic ClinicRole exists: deny unauthorized menu routes and /roles management
-    const isRolesManagementRoute = /^\/(?:clinic|doctor)-dashboard\/roles(?:\/|$)/i.test(cleanRouting);
-    const hasConfiguredMenus = (check.permittedMenus?.length ?? 0) > 0;
-    const isExplicitlyDenied = Boolean(check.menuId && check.menuId > 0) || !hasConfiguredMenus || isRolesManagementRoute;
+    const fromSidebar = permissionService.getFirstAllowedRoute(preferredPrefix);
+    const fromCheck = res.data?.permittedMenus?.find(m => Boolean(m.routing?.trim()))?.routing?.trim();
+    const fallbackUrl =
+      fromSidebar ||
+      (fromCheck ? (fromCheck.startsWith('/') ? fromCheck : `/${fromCheck}`) : '/');
 
-    if (!isExplicitlyDenied) {
-      return true;
-    }
-
-    alert.toastWarning(check.denialReason || 'You do not have permission to access this menu.');
-    const firstAllowed = check.permittedMenus?.find(m => Boolean(m.routing?.trim()))?.routing?.trim();
-    const fallbackUrl = firstAllowed
-      ? (firstAllowed.startsWith('/') ? firstAllowed : `/${firstAllowed}`)
-      : '/';
-    return router.parseUrl(fallbackUrl === cleanRouting ? '/' : fallbackUrl);
+    return router.parseUrl(
+      permissionService.cleanRoutePath(fallbackUrl) === cleanRouting ? '/' : fallbackUrl
+    );
   } catch {
-    return true;
+    const fallbackUrl = permissionService.getFirstAllowedRoute(preferredPrefix) || '/';
+    return router.parseUrl(
+      permissionService.cleanRoutePath(fallbackUrl) === cleanRouting ? '/' : fallbackUrl
+    );
   }
-};
+}
+
+/**
+ * Validates clinic workspace navigation against dynamic ClinicRole CRUD permissions
+ * from ClinicUserSidebar and CheckClinicAccess (View / Add / Edit).
+ * Leaves Owners, Solo Practitioners, and Patients untouched.
+ */
+export const clinicMenuAccessGuard: CanActivateFn = (route, state) =>
+  evaluateClinicRouteAccess(route, state);

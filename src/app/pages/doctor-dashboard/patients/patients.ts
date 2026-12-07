@@ -5,6 +5,8 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DoctorPatient, PatientConsultancyBooking, PatientAppointmentHistoryItem, Payment } from '../../../models/doctor-dashboard.model';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 
@@ -51,7 +53,19 @@ export interface EMRPatient {
 export class Patients implements OnInit {
   private apiService = inject(ApiService);
   private authService = inject(Authservice);
+  private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
   private alert = inject(SweetAlertService);
+
+  readonly canAddPatient = computed(() => this.permissionService.canAdd('patients'));
+  readonly canEditPatient = computed(() => this.permissionService.canEdit('patients'));
+  readonly canStartConsultation = computed(() =>
+    this.permissionService.canAdd('consultations') || this.permissionService.canEdit('consultations')
+  );
+  readonly canScheduleTreatment = computed(() => this.permissionService.canAdd('schedule-treatment'));
+  readonly canFilterByPractitioner = computed(() => this.authService.canAssignPractitioner());
+  practitioners = signal<{ id: number; name: string }[]>([]);
+  selectedPractitionerId = signal<number | null>(null);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -64,6 +78,8 @@ export class Patients implements OnInit {
     }
     if (this.lastWorkspaceKey === key) return;
     this.lastWorkspaceKey = key;
+    this.selectedPractitionerId.set(null);
+    void this.loadPractitionerFilterOptions();
     this.allEMRPatients.set([]);
     this.loadPatients(1);
   });
@@ -162,7 +178,31 @@ export class Patients implements OnInit {
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────
   ngOnInit(): void {
+    void this.loadPractitionerFilterOptions();
     this.loadPatients();
+  }
+
+  async loadPractitionerFilterOptions(): Promise<void> {
+    if (!this.canFilterByPractitioner()) {
+      this.practitioners.set([]);
+      this.selectedPractitionerId.set(null);
+      return;
+    }
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    const branchId = this.authService.getActiveClinicBranchId(routeBranchId);
+    const list = await this.relationshipService.loadActivePractitionerOptions(branchId);
+    this.practitioners.set(list);
+    const current = this.selectedPractitionerId();
+    if (current && !list.some((p) => p.id === current)) {
+      this.selectedPractitionerId.set(null);
+    }
+  }
+
+  onPractitionerFilterChange(value: number | string | null): void {
+    const parsed = value !== null && value !== undefined && Number(value) > 0 ? Number(value) : null;
+    this.selectedPractitionerId.set(parsed);
+    this.allEMRPatients.set([]);
+    void this.loadPatients(1);
   }
 
   // ─── Window Scroll for Infinite Scrolling ─────────────────────────────────
@@ -199,7 +239,10 @@ export class Patients implements OnInit {
           pageSize: this.PAGE_SIZE,
           ...(query ? { search: query } : {})
         },
-        { routeBranchId }
+        {
+          routeBranchId,
+          explicitPractitionerId: this.selectedPractitionerId()
+        }
       );
       const response = await this.apiService.Post<any>(
         ApiEndPoints.GetMyPatients,
@@ -456,18 +499,31 @@ export class Patients implements OnInit {
   }
 
   onAddPatientClick(): void {
+    if (!this.canAddPatient()) {
+      this.alert.toastError('You do not have permission to add patients.');
+      return;
+    }
     this.navigateToAdd.emit();
   }
 
   onScheduleTreatment(): void {
+    if (!this.canScheduleTreatment()) {
+      this.alert.toastError('You do not have permission to schedule treatments.');
+      return;
+    }
     this.router.navigate(['/doctor-dashboard/schedule-treatment']);
   }
 
   onNewConsultation(): void {
+    if (!this.canStartConsultation()) {
+      this.alert.toastError('You do not have permission to add or edit consultations.');
+      return;
+    }
     this.setSubTab('consultations');
   }
 
   addNote(): void {
+    if (!this.canEditPatient()) return;
     const note = this.newNoteText().trim();
     const current = this.selectedPatient();
     if (note && current) {

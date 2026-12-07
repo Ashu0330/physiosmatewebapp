@@ -31,6 +31,7 @@ import { ConsultancyList } from '../consultancy-list/consultancy-list';
 import { Sidebar } from '../../layout/sidebar/sidebar';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { AssignPatientViewModel } from '../../../models/clinic.model';
 import { SharedModule } from '../../../shared/shared-module';
 import { ApiService } from '../../../services/api.service';
@@ -59,6 +60,7 @@ export class Doctordashboard implements OnInit {
   private route = inject(ActivatedRoute);
   private auth = inject(Authservice);
   private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
   private elementRef = inject(ElementRef);
   private alertService = inject(SweetAlertService);
 
@@ -150,6 +152,20 @@ export class Doctordashboard implements OnInit {
   get canAssignPractitioner(): boolean {
     return this.auth.canAssignPractitioner();
   }
+
+  readonly canAddScheduleTreatment = computed(() =>
+    this.permissionService.canAdd('schedule-treatment')
+  );
+
+  readonly canAddPatientTab = computed(() => {
+    const addMenu = this.permissionService.findMenuByRoute('add-patient');
+    if (addMenu) return this.permissionService.canAdd('add-patient');
+    return this.permissionService.canAdd('patients');
+  });
+
+  readonly canEditDashboardActions = computed(() =>
+    this.permissionService.canEdit('dashboard')
+  );
 
   todayAppointments: DoctorAppointment[] = [
     {
@@ -380,20 +396,20 @@ export class Doctordashboard implements OnInit {
   }
 
   selectTab(tab: DoctorDashboardTab): void {
-    if (
-      this.auth.isClinicPractitionerWorkspace() &&
-      tab !== 'Consultations' &&
-      tab !== 'Appointments' &&
-      tab !== 'consultancy-list'
-    ) {
-      this.activeTab = 'Consultations';
-      this.router.navigate(['/doctor-dashboard/consultations']);
-      window.scrollTo(0, 0);
+    const path = this.tabToPath[tab] || 'dashboard';
+    const ws = this.auth.activeWorkspace();
+    const isClinicRole = ws?.workspaceType === 'Clinic' && !this.auth.isOwnerWorkspace();
+    const targetPrefix = this.auth.getRoleId() === 3 ? '/clinic-dashboard' : '/doctor-dashboard';
+    if (isClinicRole && this.permissionService.isLoaded() && !this.permissionService.canView(`${targetPrefix}/${path}`)) {
+      const allowedRoute = this.permissionService.getFirstAllowedRoute(targetPrefix);
+      if (allowedRoute) {
+        this.router.navigateByUrl(allowedRoute);
+        window.scrollTo(0, 0);
+      }
       return;
     }
     this.activeTab = tab;
-    const path = this.tabToPath[tab] || '';
-    this.router.navigate(['/doctor-dashboard', path]);
+    this.router.navigate([targetPrefix, path]);
     window.scrollTo(0, 0);
   }
 
@@ -717,6 +733,10 @@ export class Doctordashboard implements OnInit {
   }
 
   openPaymentModal(item: PatientConsultancyDetails): void {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to edit payments.');
+      return;
+    }
     this.selectedAppointmentItem.set(null);
     this.paymentItems.set([]);
     this.isPaymentDropdownOpen.set(false);
@@ -779,6 +799,10 @@ export class Doctordashboard implements OnInit {
     target: 'main' | 'addon' | 'all' = 'main',
     specificAddon?: AppointmentAddOnItem
   ): void {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to edit payments.');
+      return;
+    }
     this.selectedAppointmentItem.set(item);
     this.isPaymentDropdownOpen.set(false);
 
@@ -877,6 +901,10 @@ export class Doctordashboard implements OnInit {
   }
 
   async submitPaymentUpdate(): Promise<void> {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to update payments.');
+      return;
+    }
     const item = this.selectedPaymentRow();
     const appt = this.selectedAppointmentItem();
     const pItems = this.paymentItems();
@@ -1020,6 +1048,7 @@ export class Doctordashboard implements OnInit {
   }
 
   openAssignConsultancyModal(item: PatientConsultancyDetails): void {
+    if (!this.canEditDashboardActions()) return;
     const consultancyId = Number(item?.consultancyId ?? 0);
     if (!this.canAssignPractitioner || consultancyId <= 0) return;
     void this.openAssignModal({
@@ -1034,6 +1063,7 @@ export class Doctordashboard implements OnInit {
   }
 
   openAssignAppointmentModal(item: TodayAppointmentScheduleItem): void {
+    if (!this.canEditDashboardActions()) return;
     const appointmentId = Number(item?.appointmentId ?? 0);
     if (!this.canAssignPractitioner || appointmentId <= 0) return;
     void this.openAssignModal({
@@ -1110,6 +1140,10 @@ export class Doctordashboard implements OnInit {
   }
 
   async submitAssignPatient(): Promise<void> {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to assign practitioners.');
+      return;
+    }
     const target = this.selectedAssignRow();
     const practitionerId = Number(this.selectedAssignPractitionerId() || 0);
     if (!target || !this.canAssignPractitioner) return;

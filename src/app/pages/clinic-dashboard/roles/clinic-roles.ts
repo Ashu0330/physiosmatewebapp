@@ -3,9 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import {
   ClinicRoleDto,
+  ClinicRolePermissionItem,
   ClinicSidebarMenuDto,
   SaveClinicRoleViewModel,
 } from '../../../models/clinic.model';
@@ -19,7 +21,12 @@ import {
 })
 export class ClinicRoles implements OnInit {
   private readonly relationshipService = inject(ClinicRelationshipService);
+  private readonly permissionService = inject(ClinicPermissionService);
   private readonly alert = inject(SweetAlertService);
+
+  readonly canAddRole = computed(() => this.permissionService.canAdd('roles'));
+  readonly canEditRole = computed(() => this.permissionService.canEdit('roles'));
+  readonly canViewStaff = computed(() => this.permissionService.canView('staff'));
 
   readonly clinicId = signal<number>(0);
   readonly roles = signal<ClinicRoleDto[]>([]);
@@ -37,8 +44,9 @@ export class ClinicRoles implements OnInit {
   readonly isEditorOpen = signal<boolean>(false);
   readonly editingRoleId = signal<number>(0);
   readonly roleName = signal<string>('');
+  readonly roleIsPractitioner = signal<boolean>(false);
   readonly roleIsActive = signal<boolean>(true);
-  readonly selectedMenuIds = signal<number[]>([]);
+  readonly permissionMap = signal<Record<number, ClinicRolePermissionItem>>({});
   readonly menuSearchTerm = signal<string>('');
 
   readonly isEditMode = computed(() => this.editingRoleId() > 0);
@@ -46,7 +54,9 @@ export class ClinicRoles implements OnInit {
   readonly activeCount = computed(() => this.roles().filter((r) => r.isActive).length);
   readonly inactiveCount = computed(() => this.roles().filter((r) => !r.isActive).length);
 
-  readonly selectedMenuSet = computed(() => new Set(this.selectedMenuIds()));
+  readonly selectedMenuCount = computed(() =>
+    Object.values(this.permissionMap()).filter((p) => p.canView).length,
+  );
 
   readonly filteredRoles = computed(() => {
     let list = this.roles();
@@ -123,23 +133,13 @@ export class ClinicRoles implements OnInit {
 
     this.isMenusLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicUserSidebar(clinicId);
-      let menus = this.normalizeAssignableMenus(res.isSuccess ? (res.data ?? []) : []);
-
-      if (menus.length === 0) {
-        const sidebarRes = await this.relationshipService.getClinicUserSidebar(
-          clinicId,
-          null,
-          'Sidebar',
-        );
-        const rawSidebar = sidebarRes.isSuccess ? (sidebarRes.data ?? []) : [];
-        const clinicParentMenus = rawSidebar.filter((m) => m.parentMenuId === 22);
-        menus = this.normalizeAssignableMenus(
-          clinicParentMenus.length > 0 ? clinicParentMenus : rawSidebar,
-        );
-      }
-
-      this.availableMenus.set(menus);
+      const res = await this.relationshipService.getClinicUserSidebar(
+        clinicId,
+        null,
+        'Sidebar',
+      );
+      const rawMenus = res.isSuccess ? (res.data ?? []) : [];
+      this.availableMenus.set(this.normalizeAssignableMenus(rawMenus));
     } catch {
       this.availableMenus.set([]);
     } finally {
@@ -159,26 +159,59 @@ export class ClinicRoles implements OnInit {
     );
   }
 
+  private buildRolePermissionsMap(role: ClinicRoleDto): Record<number, ClinicRolePermissionItem> {
+    const next: Record<number, ClinicRolePermissionItem> = {};
+    for (const perm of role.permissions ?? []) {
+      if (perm.menuId > 0 && (perm.canView || perm.canAdd || perm.canEdit || perm.canDelete)) {
+        next[perm.menuId] = {
+          menuId: perm.menuId,
+          canView: Boolean(perm.canView || perm.canAdd || perm.canEdit || perm.canDelete),
+          canAdd: Boolean(perm.canAdd),
+          canEdit: Boolean(perm.canEdit),
+          canDelete: Boolean(perm.canDelete),
+        };
+      }
+    }
+    for (const m of role.menus ?? []) {
+      if (!m.menuId || m.menuId <= 0) continue;
+      const canAdd = Boolean(m.canAdd);
+      const canEdit = Boolean(m.canEdit);
+      const canDelete = Boolean(m.canDelete);
+      const canView = m.canView !== undefined ? Boolean(m.canView) : true;
+      if (canView || canAdd || canEdit || canDelete) {
+        next[m.menuId] = {
+          menuId: m.menuId,
+          canView: canView || canAdd || canEdit || canDelete,
+          canAdd,
+          canEdit,
+          canDelete,
+        };
+      }
+    }
+    for (const id of role.menuIds ?? []) {
+      if (id > 0 && !next[id]) {
+        next[id] = { menuId: id, canView: true, canAdd: false, canEdit: false, canDelete: false };
+      }
+    }
+    return next;
+  }
+
   openCreateForm(): void {
     this.editingRoleId.set(0);
     this.roleName.set('');
+    this.roleIsPractitioner.set(false);
     this.roleIsActive.set(true);
-    this.selectedMenuIds.set([]);
+    this.permissionMap.set({});
     this.menuSearchTerm.set('');
     this.isEditorOpen.set(true);
   }
 
   openEditForm(role: ClinicRoleDto): void {
-    const mergedIds = Array.from(
-      new Set([
-        ...(role.menuIds ?? []),
-        ...(role.menus ?? []).map((m) => m.menuId).filter((id) => id > 0),
-      ]),
-    );
     this.editingRoleId.set(role.id);
     this.roleName.set(role.roleName);
+    this.roleIsPractitioner.set(Boolean(role.isPractitioner));
     this.roleIsActive.set(role.isActive);
-    this.selectedMenuIds.set(mergedIds);
+    this.permissionMap.set(this.buildRolePermissionsMap(role));
     this.menuSearchTerm.set('');
     this.isEditorOpen.set(true);
   }
@@ -187,36 +220,141 @@ export class ClinicRoles implements OnInit {
     this.isEditorOpen.set(false);
     this.editingRoleId.set(0);
     this.roleName.set('');
+    this.roleIsPractitioner.set(false);
     this.roleIsActive.set(true);
-    this.selectedMenuIds.set([]);
+    this.permissionMap.set({});
     this.menuSearchTerm.set('');
   }
 
-  isMenuSelected(menuId: number): boolean {
-    return this.selectedMenuSet().has(menuId);
-  }
-
-  toggleMenu(menuId: number): void {
-    this.selectedMenuIds.update((prev) =>
-      prev.includes(menuId) ? prev.filter((id) => id !== menuId) : [...prev, menuId],
+  getMenuPermission(menuId: number): ClinicRolePermissionItem {
+    return (
+      this.permissionMap()[menuId] ?? {
+        menuId,
+        canView: false,
+        canAdd: false,
+        canEdit: false,
+        canDelete: false,
+      }
     );
   }
 
+  hasAllCrudForMenu(menuId: number): boolean {
+    const p = this.getMenuPermission(menuId);
+    return p.canView && p.canAdd && p.canEdit && p.canDelete;
+  }
+
+  setMenuPermissionFlag(
+    menuId: number,
+    flag: 'canView' | 'canAdd' | 'canEdit' | 'canDelete',
+    checked: boolean,
+  ): void {
+    this.permissionMap.update((prev) => {
+      const next = { ...prev };
+      if (flag === 'canView' && !checked) {
+        delete next[menuId];
+        return next;
+      }
+      const existing = next[menuId] ?? {
+        menuId,
+        canView: false,
+        canAdd: false,
+        canEdit: false,
+        canDelete: false,
+      };
+      const updated: ClinicRolePermissionItem = {
+        ...existing,
+        [flag]: checked,
+        canView: flag === 'canView' ? checked : existing.canView || checked,
+      };
+      if (!updated.canView && !updated.canAdd && !updated.canEdit && !updated.canDelete) {
+        delete next[menuId];
+      } else {
+        next[menuId] = updated;
+      }
+      return next;
+    });
+  }
+
+  toggleAllCrudForMenu(menuId: number, enable: boolean): void {
+    this.permissionMap.update((prev) => {
+      const next = { ...prev };
+      if (!enable) {
+        delete next[menuId];
+      } else {
+        next[menuId] = {
+          menuId,
+          canView: true,
+          canAdd: true,
+          canEdit: true,
+          canDelete: true,
+        };
+      }
+      return next;
+    });
+  }
+
   selectAllMenus(): void {
-    const visibleIds = this.filteredMenus().map((m) => m.menuId);
-    this.selectedMenuIds.update((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    this.permissionMap.update((prev) => {
+      const next = { ...prev };
+      for (const m of this.filteredMenus()) {
+        next[m.menuId] = {
+          menuId: m.menuId,
+          canView: true,
+          canAdd: true,
+          canEdit: true,
+          canDelete: true,
+        };
+      }
+      return next;
+    });
+  }
+
+  selectViewOnlyMenus(): void {
+    this.permissionMap.update((prev) => {
+      const next = { ...prev };
+      for (const m of this.filteredMenus()) {
+        const cur = next[m.menuId];
+        next[m.menuId] = cur
+          ? { ...cur, canView: true }
+          : { menuId: m.menuId, canView: true, canAdd: false, canEdit: false, canDelete: false };
+      }
+      return next;
+    });
   }
 
   clearAllMenus(): void {
     if (!this.menuSearchTerm().trim()) {
-      this.selectedMenuIds.set([]);
+      this.permissionMap.set({});
       return;
     }
     const visibleSet = new Set(this.filteredMenus().map((m) => m.menuId));
-    this.selectedMenuIds.update((prev) => prev.filter((id) => !visibleSet.has(id)));
+    this.permissionMap.update((prev) => {
+      const next: Record<number, ClinicRolePermissionItem> = {};
+      for (const [idStr, perm] of Object.entries(prev)) {
+        const id = Number(idStr);
+        if (!visibleSet.has(id)) {
+          next[id] = perm;
+        }
+      }
+      return next;
+    });
+  }
+
+  getPermissionBadges(menu: ClinicSidebarMenuDto): string {
+    const flags: string[] = [];
+    if (menu.canView !== false) flags.push('V');
+    if (menu.canAdd) flags.push('A');
+    if (menu.canEdit) flags.push('E');
+    if (menu.canDelete) flags.push('D');
+    return flags.join(' · ');
   }
 
   async saveRole(): Promise<void> {
+    const allowed = this.isEditMode() ? this.canEditRole() : this.canAddRole();
+    if (!allowed) {
+      this.alert.toastError('You do not have permission to save clinic roles.');
+      return;
+    }
     const clinicId = this.clinicId();
     if (clinicId <= 0) {
       this.alert.toastWarning('No active clinic detected for this account.');
@@ -237,12 +375,14 @@ export class ClinicRoles implements OnInit {
       return;
     }
 
+    const permissions = Object.values(this.permissionMap()).filter((p) => p.canView);
     const payload: SaveClinicRoleViewModel = {
       id: this.editingRoleId(),
       clinicId,
       roleName: trimmedName,
+      isPractitioner: this.roleIsPractitioner(),
       isActive: this.roleIsActive(),
-      menuIds: Array.from(new Set(this.selectedMenuIds())),
+      permissions,
     };
 
     this.isSaving.set(true);
@@ -268,6 +408,10 @@ export class ClinicRoles implements OnInit {
   }
 
   async toggleRoleStatus(role: ClinicRoleDto): Promise<void> {
+    if (!this.canEditRole()) {
+      this.alert.toastError('You do not have permission to update clinic roles.');
+      return;
+    }
     const nextActive = !role.isActive;
     if (!nextActive) {
       const confirm = await this.alert.confirm(
@@ -283,12 +427,14 @@ export class ClinicRoles implements OnInit {
 
     this.togglingId.set(role.id);
     try {
+      const permissions = Object.values(this.buildRolePermissionsMap(role)).filter((p) => p.canView);
       const res = await this.relationshipService.saveClinicRole({
         id: role.id,
         clinicId: role.clinicId || this.clinicId(),
         roleName: role.roleName,
+        isPractitioner: Boolean(role.isPractitioner),
         isActive: nextActive,
-        menuIds: role.menuIds ?? [],
+        permissions,
       });
 
       if (!res.isSuccess) {

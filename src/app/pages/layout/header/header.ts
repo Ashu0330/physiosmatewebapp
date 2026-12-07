@@ -11,6 +11,7 @@ import { MenusModel } from '../../../models/mastermodel';
 import { UserWorkspaceItemDto } from '../../../models/clinic.model';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 
 @Component({
   selector: 'app-header',
@@ -33,6 +34,7 @@ export class Header extends BaseComponent implements OnInit {
   private sanitizer = inject(DomSanitizer);
   private platformId = inject(PLATFORM_ID);
   private relationshipService = inject(ClinicRelationshipService);
+  private clinicPermissionService = inject(ClinicPermissionService);
 
   readonly activeWorkspace = this.authService.activeWorkspace;
   readonly availableWorkspaces = this.authService.availableWorkspaces;
@@ -56,6 +58,10 @@ export class Header extends BaseComponent implements OnInit {
     if (this.isLoggedIn) {
       await this.GetAllMenu();
       this.setParentMenuFromRoute();
+      const activeWs = this.activeWorkspace();
+      if (activeWs?.workspaceType === 'Clinic' && Number(activeWs.clinicId) > 0) {
+        void this.clinicPermissionService.ensureLoadedForActiveWorkspace();
+      }
       const wsList = this.availableWorkspaces();
       const needsRefresh =
         wsList.length === 0 ||
@@ -256,24 +262,34 @@ export class Header extends BaseComponent implements OnInit {
     if (!normalized) {
       return null;
     }
+    const ws = this.activeWorkspace();
+    if (
+      ws?.workspaceType === 'Clinic' &&
+      this.cleanRoutePath(normalized) === '/clinic-dashboard/dashboard' &&
+      this.clinicPermissionService.isLoaded() &&
+      !this.clinicPermissionService.canView('/clinic-dashboard/dashboard')
+    ) {
+      return this.clinicPermissionService.getFirstAllowedRoute('/clinic-dashboard') || normalized;
+    }
     if (
       this.authService.isClinicPractitionerWorkspace() &&
       this.cleanRoutePath(normalized) === '/doctor-dashboard/dashboard'
     ) {
-      return '/doctor-dashboard/consultations';
+      return this.clinicPermissionService.getFirstAllowedRoute() || '/doctor-dashboard/consultations';
     }
     return normalized;
   }
 
   get profileRoute(): string {
+    const ws = this.authService.getActiveWorkspace();
+    if (ws?.workspaceType === 'Clinic') {
+      return (
+        this.clinicPermissionService.getFirstAllowedRoute() ||
+        this.authService.getWorkspaceNavigationRoute(ws, this.currentUser?.roleId)
+      );
+    }
     if (this.authService.isClinicPractitionerWorkspace()) {
       return '/doctor-dashboard/consultations';
-    }
-    if (this.authService.isReceptionistWorkspace()) {
-      return this.authService.getWorkspaceNavigationRoute(
-        this.authService.getActiveWorkspace(),
-        this.currentUser?.roleId
-      );
     }
     if (this.currentUser?.roleId === 3 || this.currentUser?.clinicId) {
       return '/clinic-dashboard/dashboard';
@@ -338,6 +354,7 @@ export class Header extends BaseComponent implements OnInit {
 
   logout(): void {
     this.authService.logout();
+    this.clinicPermissionService.clear();
     this.menulist.set([]);
     this.selectedParentMenuId.set(null);
     this.profileDropdownOpen = false;
@@ -350,7 +367,6 @@ export class Header extends BaseComponent implements OnInit {
     if (!this.isLoggedIn) {
       return;
     }
-    debugger
     const wsRoleId = roleIdOverride ?? this.authService.getWorkspaceRoleId();
     const roleParam = wsRoleId && wsRoleId > 0 ? `&roleId=${wsRoleId}` : '';
     const res = await this.apiService.Get<MenusModel[]>(
@@ -420,15 +436,22 @@ export class Header extends BaseComponent implements OnInit {
   }
 
   switchWorkspace(ws: UserWorkspaceItemDto): void {
-    debugger;
+    this.clinicPermissionService.clear();
     this.authService.setActiveWorkspace(ws);
     this.selectedParentMenuId.set(null);
     this.profileDropdownOpen = false;
     this.closeMobileMenu();
-    const targetRoute = this.authService.getWorkspaceNavigationRoute(ws);
     const branchId = ws.workspaceType === 'Clinic' ? Number(ws.branchId || 0) : 0;
     const navExtras = branchId > 0 ? { queryParams: { branchId } } : undefined;
     void this.GetAllMenu(this.authService.getWorkspaceRoleId(ws));
+    if (ws.workspaceType === 'Clinic' && Number(ws.clinicId) > 0) {
+      void this.clinicPermissionService.loadSidebarPermissions(
+        Number(ws.clinicId),
+        branchId > 0 ? branchId : null,
+        true
+      );
+    }
+    const targetRoute = this.authService.getWorkspaceNavigationRoute(ws);
     this.router.navigate([targetRoute], navExtras).then(() => {
       this.setParentMenuFromRoute();
     });

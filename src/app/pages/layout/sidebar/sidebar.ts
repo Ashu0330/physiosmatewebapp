@@ -7,6 +7,7 @@ import { BaseComponent } from '../../../helper/base-component';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { MenusModel } from '../../../models/mastermodel';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -19,8 +20,6 @@ export class Sidebar extends BaseComponent {
   readonly activeTab = signal<string>('');
   readonly tabChange = output<string>();
   readonly menulist = signal<MenusModel[]>([]);
-  readonly dynamicClinicMenus = signal<MenusModel[] | null>(null);
-  readonly dynamicClinicHasRoleConfig = signal<boolean>(false);
   readonly parentMenuId = input<number | null>(null);
   readonly offcanvasOpen = input<boolean>(false);
   readonly offcanvasClose = output<void>();
@@ -28,10 +27,10 @@ export class Sidebar extends BaseComponent {
 
   private platformId = inject(PLATFORM_ID);
   private relationshipService = inject(ClinicRelationshipService);
+  private clinicPermissionService = inject(ClinicPermissionService);
   private previousParentMenuId: number | null = null;
   private previousMenuLoadKey = '';
   private latestMenuRequestToken = 0;
-  private latestClinicSidebarToken = 0;
   private latestClinicWorkspaceKey = '';
   private latestClickToken = 0;
   private inFlightInitWorkspaceCheck: Promise<boolean> | null = null;
@@ -47,102 +46,30 @@ export class Sidebar extends BaseComponent {
 
   readonly activeWorkspace = this.authService.activeWorkspace;
 
-  private readonly clinicPractitionerAllowedPaths = new Set<string>([
-    '/doctor-dashboard/consultations',
-    '/doctor-dashboard/appointments',
-    '/doctor-dashboard/consultancy-list',
-    '/doctor-dashboard/appointment-list',
-    '/clinic-dashboard/consultations',
-    '/clinic-dashboard/appointments',
-  ]);
-
-  private readonly receptionistAllowedPaths = new Set<string>([
-    '/doctor-dashboard/dashboard',
-    '/doctor-dashboard/branches',
-    '/doctor-dashboard/add-patient',
-    '/doctor-dashboard/patients',
-    '/doctor-dashboard/practice-management',
-    '/doctor-dashboard/schedule-treatment',
-    '/clinic-dashboard/dashboard',
-    '/clinic-dashboard/branches',
-    '/clinic-dashboard/add-patient',
-    '/clinic-dashboard/patients',
-    '/clinic-dashboard/practice-management',
-    '/clinic-dashboard/schedule-treatment',
-  ]);
-
   readonly isClinicPractitionerOnly = computed<boolean>(() => {
     this.activeWorkspace();
     return this.authService.isClinicPractitionerWorkspace();
   });
 
-  readonly isReceptionist = computed<boolean>(() => {
-    this.activeWorkspace();
-    return this.authService.isReceptionistWorkspace();
+  readonly isClinicWorkspaceRoute = computed<boolean>(() => {
+    const ws = this.activeWorkspace();
+    const url = this.cleanRoutePath(this.currentUrl());
+    return ws?.workspaceType === 'Clinic' && !url.startsWith('/user-dashboard');
   });
 
   readonly visibleMenulist = computed<MenusModel[]>(() => {
-    const url = this.cleanRoutePath(this.currentUrl());
-    if (!url.startsWith('/user-dashboard') && this.dynamicClinicHasRoleConfig()) {
-      return this.dynamicClinicMenus() ?? [];
+    if (this.isClinicWorkspaceRoute()) {
+      return this.clinicPermissionService.menus()
+        .filter(m => m.canView !== false)
+        .map(m => ({
+          menuId: m.menuId,
+          menuName: m.menuName || '',
+          icon: m.icon || '',
+          path: m.routing || '',
+        }));
     }
 
-    if (this.isReceptionist()) {
-      const basePrefix = this.authService.getRoleId() === 3 ? '/clinic-dashboard' : '/doctor-dashboard';
-      return [
-        { menuId: 901, menuName: 'Dashboard', icon: 'layout-dashboard', path: `${basePrefix}/dashboard` },
-        { menuId: 902, menuName: 'Assigned Branch', icon: 'building-2', path: `${basePrefix}/branches` },
-        { menuId: 903, menuName: 'Add Patient', icon: 'user-plus', path: `${basePrefix}/add-patient` },
-        { menuId: 904, menuName: 'Patients', icon: 'users', path: `${basePrefix}/patients` },
-        { menuId: 905, menuName: 'Practice Management', icon: 'briefcase-medical', path: `${basePrefix}/practice-management` },
-        { menuId: 906, menuName: 'Schedule Treatment', icon: 'calendar-check', path: `${basePrefix}/schedule-treatment` },
-      ];
-    }
-
-    const list = this.menulist();
-    const ws = this.activeWorkspace();
-    if (ws?.workspaceType === 'Clinic' && (ws.accessLevel || '').toLowerCase() === 'owner') {
-      if (list && list.length > 0) {
-        return list;
-      }
-      return this.dynamicClinicMenus() ?? [];
-    }
-
-    if (!this.isClinicPractitionerOnly()) {
-      return list ?? [];
-    }
-
-    const fromDb = (list ?? [])
-      .filter(menu => this.clinicPractitionerAllowedPaths.has(this.cleanRoutePath(menu.path)))
-      .map(menu => {
-        const path = this.cleanRoutePath(menu.path);
-        if (path.endsWith('/appointments') && (menu.menuName || '').toLowerCase() === 'treatment') {
-          return { ...menu, menuName: 'Appointments' };
-        }
-        return menu;
-      });
-
-    if (fromDb.length > 0) {
-      return fromDb;
-    }
-
-    // Fallback when user's base DB RoleId (e.g. RoleId = 1 Patient also assigned as Clinic Practitioner)
-    // does not grant Doctor menu permissions from Master/GetSideMenu
-    const basePrefix = this.authService.getRoleId() === 3 ? '/clinic-dashboard' : '/doctor-dashboard';
-    return [
-      {
-        menuId: 7,
-        menuName: 'Consultations',
-        icon: 'stethoscope',
-        path: `${basePrefix}/consultations`,
-      },
-      {
-        menuId: 8,
-        menuName: 'Appointments',
-        icon: 'calendar-days',
-        path: `${basePrefix}/appointments`,
-      },
-    ];
+    return this.menulist() ?? [];
   });
 
   readonly activeWorkspaceLabel = computed<string>(() => {
@@ -170,23 +97,14 @@ export class Sidebar extends BaseComponent {
     const url = this.cleanRoutePath(this.currentUrl());
     const parentId = this.parentMenuId() || this.getStoredParentId();
     const ws = this.activeWorkspace();
-    if (this.dynamicClinicHasRoleConfig() && ws?.workspaceType === 'Clinic' && !url.startsWith('/user-dashboard')) {
+    if (ws?.workspaceType === 'Clinic' && !url.startsWith('/user-dashboard')) {
       return ws.accessLevel ? `Clinic ${ws.accessLevel}` : 'Clinic Console';
-    }
-    if (this.isClinicPractitionerOnly() && !url.startsWith('/user-dashboard')) {
-      return 'Clinic Practitioner';
-    }
-    if (this.isReceptionist() && !url.startsWith('/user-dashboard')) {
-      return 'Clinic Receptionist';
     }
     if (parentId === 2 || url.startsWith('/user-dashboard')) {
       return 'Patient Dashboard';
     }
     if (parentId === 22 || url.startsWith('/clinic-dashboard')) {
       return 'Clinic Console';
-    }
-    if (ws?.workspaceType === 'Clinic') {
-      return `Clinic ${ws.accessLevel || 'Practitioner'}`;
     }
     return 'Doctor Console';
   });
@@ -195,6 +113,8 @@ export class Sidebar extends BaseComponent {
     '/doctor-dashboard/consultancy-list',
     '/doctor-dashboard/appointment-list',
     '/doctor-dashboard/appointmentlist',
+    '/clinic-dashboard/consultancy-list',
+    '/clinic-dashboard/appointment-list',
   ];
 
   readonly isSidebarActive = computed<boolean>(() => {
@@ -204,9 +124,6 @@ export class Sidebar extends BaseComponent {
     const url = this.cleanRoutePath(this.currentUrl());
     if (this.sidebarHiddenPrefixes.some(prefix => url === prefix || url.startsWith(`${prefix}/`))) {
       return false;
-    }
-    if (this.isReceptionist() && !this.dynamicClinicHasRoleConfig() && !url.startsWith('/user-dashboard')) {
-      return this.receptionistAllowedPaths.has(url);
     }
     const list = this.visibleMenulist();
     if (!list || list.length === 0 || !url) {
@@ -219,8 +136,8 @@ export class Sidebar extends BaseComponent {
     if (matchesMenu) {
       return true;
     }
-    if (this.isClinicPractitionerOnly() && this.clinicPractitionerAllowedPaths.has(url)) {
-      return true;
+    if (this.isClinicWorkspaceRoute()) {
+      return Boolean(this.clinicPermissionService.findMenuByRoute(url));
     }
     const parentId = this.parentMenuId() ?? this.getStoredParentId();
     return parentId === 22 && url.startsWith('/doctor-dashboard/') && url !== '/doctor-dashboard/settings';
@@ -237,6 +154,14 @@ export class Sidebar extends BaseComponent {
         return;
       }
       const ws = this.activeWorkspace();
+      const url = this.cleanRoutePath(this.currentUrl());
+
+      // Clinic workspaces render strictly from ClinicUserSidebar (ClinicPermissionService),
+      // while Solo & Patient workspaces keep using Master/GetSideMenu.
+      if (ws?.workspaceType === 'Clinic' && !url.startsWith('/user-dashboard')) {
+        return;
+      }
+
       const targetRoleId = this.authService.getWorkspaceRoleId(ws);
       const wsKey = this.authService.getWorkspaceKey(ws);
       const parentId = this.parentMenuId();
@@ -274,25 +199,16 @@ export class Sidebar extends BaseComponent {
         Number(ws.clinicId) <= 0
       ) {
         this.latestClinicWorkspaceKey = '';
-        this.dynamicClinicHasRoleConfig.set(false);
-        this.dynamicClinicMenus.set(null);
         return;
       }
 
-      const isOwner = (ws.accessLevel || '').toLowerCase() === 'owner';
-      const key = `${ws.clinicId}|${ws.branchId ?? ''}|${ws.accessLevel ?? ''}`;
+      const key = `${this.authService.getWorkspaceKey(ws)}|${ws.clinicId}|${ws.branchId ?? ''}`;
       if (key !== this.latestClinicWorkspaceKey) {
         this.latestClinicWorkspaceKey = key;
-        if (isOwner) {
-          this.dynamicClinicHasRoleConfig.set(false);
-          if (this.authService.getRoleId() === 3) {
-            this.dynamicClinicMenus.set(null);
-          } else {
-            void this.loadOwnerClinicSidebar(Number(ws.clinicId), ws.branchId ?? null);
-          }
-        } else {
-          void this.loadDynamicClinicSidebar(Number(ws.clinicId), ws.branchId ?? null);
-        }
+        void this.clinicPermissionService.loadSidebarPermissions(
+          Number(ws.clinicId),
+          ws.branchId && Number(ws.branchId) > 0 ? Number(ws.branchId) : null
+        );
       }
     });
 
@@ -406,85 +322,6 @@ export class Sidebar extends BaseComponent {
     }
 
     this.menulist.set(res.isSuccess ? (res.data ?? []) : []);
-  }
-
-  private async loadOwnerClinicSidebar(clinicId: number, branchId: number | null): Promise<void> {
-    const token = ++this.latestClinicSidebarToken;
-    try {
-      const res = await this.relationshipService.getClinicUserSidebar(clinicId, branchId);
-      if (token !== this.latestClinicSidebarToken) {
-        return;
-      }
-
-      const allMenus = res.isSuccess ? (res.data ?? []).filter(m => m.canView !== false) : [];
-      const sidebarOnly = allMenus.filter(m => (m.type || '').toLowerCase() !== 'profile');
-      const clinicParentMenus = sidebarOnly.filter(m => m.parentMenuId === 22);
-      const selected = clinicParentMenus.length > 0 ? clinicParentMenus : sidebarOnly;
-
-      this.dynamicClinicHasRoleConfig.set(false);
-      this.dynamicClinicMenus.set(
-        selected.length > 0
-          ? selected.map(m => ({
-              menuId: m.menuId,
-              menuName: m.menuName || '',
-              icon: m.icon || '',
-              path: m.routing || '',
-            }))
-          : null,
-      );
-    } catch {
-      if (token === this.latestClinicSidebarToken) {
-        this.dynamicClinicHasRoleConfig.set(false);
-        this.dynamicClinicMenus.set(null);
-      }
-    }
-  }
-
-  private async loadDynamicClinicSidebar(clinicId: number, branchId: number | null): Promise<void> {
-    const token = ++this.latestClinicSidebarToken;
-    try {
-      const res = await this.relationshipService.getClinicUserSidebar(clinicId, branchId, 'Sidebar');
-      if (token !== this.latestClinicSidebarToken) {
-        return;
-      }
-
-      const rawMenus = res.isSuccess ? (res.data ?? []).filter(m => m.canView !== false) : [];
-      if (rawMenus.length > 0) {
-        this.dynamicClinicHasRoleConfig.set(true);
-        this.dynamicClinicMenus.set(
-          rawMenus.map(m => ({
-            menuId: m.menuId,
-            menuName: m.menuName || '',
-            icon: m.icon || '',
-            path: m.routing || '',
-          })),
-        );
-        return;
-      }
-
-      // Distinguish between "role exists with 0 menus" vs "legacy built-in role with no ClinicRole record yet"
-      const accessRes = await this.relationshipService.checkClinicAccess({
-        clinicId,
-        branchId,
-        clinicBranchId: branchId,
-      });
-      if (token !== this.latestClinicSidebarToken) {
-        return;
-      }
-
-      if (accessRes.data?.clinicRoleId) {
-        this.dynamicClinicHasRoleConfig.set(true);
-        this.dynamicClinicMenus.set([]);
-      } else {
-        this.dynamicClinicHasRoleConfig.set(false);
-        this.dynamicClinicMenus.set(null);
-      }
-    } catch {
-      if (token === this.latestClinicSidebarToken) {
-        this.dynamicClinicHasRoleConfig.set(false);
-        this.dynamicClinicMenus.set(null);
-      }
-    }
   }
 
   async selectTab(itemOrTab: MenusModel | string): Promise<void> {

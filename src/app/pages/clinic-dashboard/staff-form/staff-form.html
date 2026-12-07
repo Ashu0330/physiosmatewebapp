@@ -48,14 +48,21 @@
             <label class="form-label">
               STAFF ROLE <span class="required-asterisk">*</span>
             </label>
-            <select class="form-input" name="role" [ngModel]="staffModel().role"
-              (ngModelChange)="updateField('role', $event)" required>
-              @for (opt of roleOptions(); track opt.value) {
-              <option [ngValue]="opt.value">{{ opt.label }}</option>
+            <select class="form-input" name="clinicRoleId" [ngModel]="staffModel().clinicRoleId"
+              (ngModelChange)="onRoleSelect($event)" required>
+              <option [ngValue]="null" disabled>
+                {{ roleOptions().length === 0 ? 'No active clinic roles found' : 'Select clinic role' }}
+              </option>
+              @for (opt of roleOptions(); track opt.id ?? opt.value) {
+              <option [ngValue]="opt.id">{{ opt.label }}</option>
               }
             </select>
             @if (selectedRoleDescription()) {
             <span class="field-hint">{{ selectedRoleDescription() }}</span>
+            } @else if (roleOptions().length === 0) {
+            <span class="field-hint">
+              Create an active role in <a routerLink="/clinic-dashboard/roles">Clinic Roles &amp; Permissions</a> first.
+            </span>
             }
           </div>
 
@@ -183,6 +190,7 @@
           {{ isEditMode() ? 'Reset Changes' : 'Clear Form' }}
         </button>
 
+        @if (canSaveStaff()) {
         <button type="submit" class="btn-submit" [disabled]="isSaving()">
           @if (isSaving()) {
           <span class="spinner-border spinner-border-sm me-1" role="status"></span>
@@ -196,6 +204,7 @@
           {{ isEditMode() ? 'Save Changes' : 'Add Staff Member' }}
           }
         </button>
+        }
       </div>
 
     </form>

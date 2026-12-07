@@ -10,9 +10,12 @@
         </p>
       </div>
       <div class="header-actions">
+        @if (canViewStaff()) {
         <a routerLink="/clinic-dashboard/staff" class="btn-secondary-link">
           Team &amp; Staff
         </a>
+        }
+        @if (canAddRole()) {
         <button type="button" class="btn-add-role" (click)="openCreateForm()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
             stroke-linecap="round" stroke-linejoin="round">
@@ -21,6 +24,7 @@
           </svg>
           Create Role
         </button>
+        }
       </div>
     </div>
 
@@ -44,7 +48,7 @@
           </button>
         </div>
 
-        <div class="editor-top-fields">
+        <div class="editor-top-fields editor-top-fields--3col">
           <div class="form-group">
             <label class="form-label" for="clinicRoleNameInput">
               ROLE NAME <span class="required-asterisk">*</span>
@@ -55,12 +59,29 @@
               class="form-input"
               name="roleName"
               maxlength="100"
-              placeholder="e.g. Front Desk Lead, Billing Coordinator, Branch Manager"
+              placeholder="e.g. Doctor, Consultant, Front Desk Lead"
               [ngModel]="roleName()"
               (ngModelChange)="roleName.set($event)"
               required />
             <span class="field-hint">
               Custom role names work when assigning staff in Team &amp; Staff. ("Owner" is reserved.)
+            </span>
+          </div>
+
+          <div class="form-group status-toggle-group">
+            <label class="form-label">PRACTITIONER ROLE</label>
+            <label class="status-switch-row">
+              <input
+                type="checkbox"
+                name="isPractitioner"
+                [ngModel]="roleIsPractitioner()"
+                (ngModelChange)="roleIsPractitioner.set($event)" />
+              <span class="status-switch-text">
+                Is Practitioner / Doctor
+              </span>
+            </label>
+            <span class="field-hint">
+              Enable if users with this role consult or treat patients and link to ClinicPractitioner.
             </span>
           </div>
 
@@ -79,14 +100,14 @@
           </div>
         </div>
 
-        <!-- Menu Permissions Picker -->
+        <!-- Menu Permissions Matrix -->
         <div class="menu-permissions-section">
           <div class="menu-picker-header">
             <div>
               <h3 class="menu-picker-title">
                 Sidebar Menu Authority
                 <span class="selected-count-pill">
-                  {{ selectedMenuIds().length }} / {{ availableMenus().length }} selected
+                  {{ selectedMenuCount() }} / {{ availableMenus().length }} enabled
                 </span>
               </h3>
             </div>
@@ -99,6 +120,7 @@
                 placeholder="Filter menus..."
                 [ngModel]="menuSearchTerm()"
                 (ngModelChange)="menuSearchTerm.set($event)" />
+              <button type="button" class="btn-outline-sm" (click)="selectViewOnlyMenus()">View Only</button>
               <button type="button" class="btn-outline-sm" (click)="selectAllMenus()">Select All</button>
               <button type="button" class="btn-outline-sm" (click)="clearAllMenus()">Clear</button>
             </div>
@@ -111,21 +133,74 @@
               No sidebar menus found{{ menuSearchTerm() ? ' matching "' + menuSearchTerm() + '"' : '' }}.
             </div>
           } @else {
-            <div class="menu-checkbox-grid">
-              @for (menu of filteredMenus(); track menu.menuId) {
-                <label class="menu-checkbox-card" [class.selected]="isMenuSelected(menu.menuId)">
-                  <input
-                    type="checkbox"
-                    [checked]="isMenuSelected(menu.menuId)"
-                    (change)="toggleMenu(menu.menuId)" />
-                  <div class="menu-checkbox-info">
-                    <span class="menu-checkbox-name">{{ menu.menuName || ('Menu #' + menu.menuId) }}</span>
-                    @if (menu.routing) {
-                      <span class="menu-checkbox-route">{{ menu.routing }}</span>
-                    }
-                  </div>
-                </label>
-              }
+            <div class="perm-matrix-wrap">
+              <table class="perm-matrix-table">
+                <thead>
+                  <tr>
+                    <th>Menu &amp; Route</th>
+                    <th class="perm-col">View</th>
+                    <th class="perm-col">Add</th>
+                    <th class="perm-col">Edit</th>
+                    <th class="perm-col">Delete</th>
+                    <th class="perm-col">Full</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (menu of filteredMenus(); track menu.menuId) {
+                    @let perm = getMenuPermission(menu.menuId);
+                    <tr [class.row-enabled]="perm.canView">
+                      <td>
+                        <div class="menu-checkbox-info">
+                          <span class="menu-checkbox-name">{{ menu.menuName || ('Menu #' + menu.menuId) }}</span>
+                          @if (menu.routing) {
+                            <span class="menu-checkbox-route">{{ menu.routing }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td class="perm-col">
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="perm.canView"
+                          [attr.aria-label]="'View ' + (menu.menuName || menu.menuId)"
+                          (change)="setMenuPermissionFlag(menu.menuId, 'canView', $any($event.target).checked)" />
+                      </td>
+                      <td class="perm-col">
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="perm.canAdd"
+                          [attr.aria-label]="'Add ' + (menu.menuName || menu.menuId)"
+                          (change)="setMenuPermissionFlag(menu.menuId, 'canAdd', $any($event.target).checked)" />
+                      </td>
+                      <td class="perm-col">
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="perm.canEdit"
+                          [attr.aria-label]="'Edit ' + (menu.menuName || menu.menuId)"
+                          (change)="setMenuPermissionFlag(menu.menuId, 'canEdit', $any($event.target).checked)" />
+                      </td>
+                      <td class="perm-col">
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="perm.canDelete"
+                          [attr.aria-label]="'Delete ' + (menu.menuName || menu.menuId)"
+                          (change)="setMenuPermissionFlag(menu.menuId, 'canDelete', $any($event.target).checked)" />
+                      </td>
+                      <td class="perm-col">
+                        <input
+                          type="checkbox"
+                          class="perm-checkbox"
+                          [checked]="hasAllCrudForMenu(menu.menuId)"
+                          [attr.aria-label]="'Full access ' + (menu.menuName || menu.menuId)"
+                          (change)="toggleAllCrudForMenu(menu.menuId, $any($event.target).checked)" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
         </div>
@@ -213,7 +288,7 @@
             Create dynamic roles and choose which sidebar menus each role is authorized to access.
           }
         </p>
-        @if (!isEditorOpen()) {
+        @if (!isEditorOpen() && canAddRole()) {
           <button type="button" class="btn-add-role mt-3" (click)="openCreateForm()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -232,7 +307,12 @@
           <div class="role-card" [class.role-card-inactive]="!role.isActive">
             <div class="card-header-row">
               <div class="role-title-wrap">
-                <h3 class="role-name" [title]="role.roleName">{{ role.roleName }}</h3>
+                <div class="role-name-row">
+                  <h3 class="role-name" [title]="role.roleName">{{ role.roleName }}</h3>
+                  @if (role.isPractitioner) {
+                    <span class="practitioner-role-pill">Practitioner / Doctor</span>
+                  }
+                </div>
                 <span class="role-meta-date">
                   Created {{ role.createdAt | date:'dd MMM yyyy' }}
                 </span>
@@ -243,14 +323,17 @@
             </div>
 
             <div class="menu-count-label">
-              {{ role.menus.length || role.menuIds.length }} Permitted {{ (role.menus.length || role.menuIds.length) === 1 ? 'Menu' : 'Menus' }}
+              {{ role.menus.length || (role.menuIds?.length ?? 0) }} Permitted {{ (role.menus.length || (role.menuIds?.length ?? 0)) === 1 ? 'Menu' : 'Menus' }}
             </div>
 
             @if (role.menus && role.menus.length > 0) {
               <div class="role-menu-chips">
                 @for (menu of role.menus; track menu.menuId) {
                   <span class="menu-chip" [title]="menu.routing || ''">
-                    {{ menu.menuName || ('Menu #' + menu.menuId) }}
+                    <span>{{ menu.menuName || ('Menu #' + menu.menuId) }}</span>
+                    @if (getPermissionBadges(menu); as permsLabel) {
+                      <span class="menu-chip-perms">({{ permsLabel }})</span>
+                    }
                   </span>
                 }
               </div>
@@ -260,6 +343,7 @@
 
             <div class="card-divider"></div>
 
+            @if (canEditRole()) {
             <div class="card-actions-row">
               <button type="button" class="action-link" (click)="openEditForm(role)">
                 Edit Role &amp; Menus
@@ -278,6 +362,7 @@
                 }
               </button>
             </div>
+            }
           </div>
         }
       </div>

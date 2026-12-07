@@ -144,6 +144,7 @@
               <div class="photo-btn-group">
                 <input type="file" #photoInput accept="image/*" class="hidden-file-input"
                   (change)="onFileSelected($event)" />
+                @if (canEditSettings()) {
                 <button type="button" class="btn-upload-photo" (click)="photoInput.click()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
@@ -151,7 +152,8 @@
                   </svg>
                   {{ photoPreview() ? 'Change Photo' : 'Upload Photo' }}
                 </button>
-                @if (photoPreview()) {
+                }
+                @if (photoPreview() && canDeleteSettings()) {
                 <button type="button" class="btn-remove-photo" (click)="removePhoto()">Remove</button>
                 }
               </div>
@@ -220,6 +222,7 @@
           <!-- ── Personal Info Save Bar (role 1) ── -->
           <div class="form-action-bar">
             <button type="button" class="btn-secondary" (click)="resetProfile()">Reset to Saved</button>
+            @if (canEditSettings()) {
             <button type="button" class="btn-primary" [disabled]="isSavingPersonal()" (click)="savePersonalInfo()">
               @if (isSavingPersonal()) {
               <span class="spinner-sm"></span> Saving...
@@ -232,6 +235,7 @@
               Save Personal Info
               }
             </button>
+            }
           </div>
 
 
@@ -290,6 +294,7 @@
           <!-- ── Personal Info Save Bar (role 2) ── -->
           <div class="form-action-bar form-action-bar-sm">
             <button type="button" class="btn-secondary" (click)="resetProfile()">Reset</button>
+            @if (canEditSettings()) {
             <button type="button" class="btn-primary" [disabled]="isSavingPersonal()" (click)="savePersonalInfo()">
               @if (isSavingPersonal()) {
               <span class="spinner-sm"></span> Saving...
@@ -297,6 +302,7 @@
               Save Personal Info
               }
             </button>
+            }
           </div>
 
           <div class="form-divider"></div>
@@ -352,6 +358,7 @@
 
           <div class="form-action-bar">
             <button type="button" class="btn-secondary" (click)="resetProfile()">Reset to Saved</button>
+            @if (canEditSettings()) {
             <button type="button" class="btn-primary" [disabled]="isSavingProfessional()"
               (click)="saveProfessionalInfo()">
               @if (isSavingProfessional()) {
@@ -365,6 +372,7 @@
               Save Professional Details
               }
             </button>
+            }
           </div>
           }
 
@@ -807,6 +815,7 @@
           <!-- ── Clinic Details Save Bar (role 3) ── -->
           <div class="form-action-bar">
             <button type="button" class="btn-secondary" (click)="resetProfile()">Reset to Saved</button>
+            @if (canEditSettings()) {
             <button type="button" class="btn-primary" [disabled]="isSavingProfessional()"
               (click)="saveProfessionalInfo()">
               @if (isSavingProfessional()) {
@@ -820,6 +829,7 @@
               Save Clinic Details
               }
             </button>
+            }
           </div>
           }
 
@@ -1172,9 +1182,11 @@
             </div>
 
             <div class="btn-left-wrap">
+              @if (canEditSettings()) {
               <button type="button" class="btn-primary-sm" (click)="updatePassword()">
                 Update Password
               </button>
+              }
             </div>
           </div>
 
@@ -1642,6 +1654,7 @@
             <button type="button" class="btn-secondary" (click)="selectTab('profile')">
               Cancel &amp; Keep Account
             </button>
+            @if (canDeleteSettings()) {
             <button type="button" class="btn-danger" [disabled]="!isDeleteFormValid()" (click)="deleteAccount()">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -1649,6 +1662,7 @@
               </svg>
               Permanently Delete My Account
             </button>
+            }
           </div>
 
         </div>

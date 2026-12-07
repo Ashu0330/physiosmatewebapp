@@ -30,9 +30,11 @@
         <span>Merge Patients</span>
       </button>
 
+      @if (canAddPatient()) {
       <button type="button" class="btn-primary-add" (click)="onAddPatientClick()">
         <span>+ Add New Patient</span>
       </button>
+      }
     </div>
   </div>
 
@@ -54,6 +56,22 @@
           }
         </div>
       </div>
+
+      @if (canFilterByPractitioner()) {
+      <div class="top-bar-practitioner-filter">
+        <select
+          class="cards-filter-select"
+          [ngModel]="selectedPractitionerId()"
+          (ngModelChange)="onPractitionerFilterChange($event)"
+          aria-label="Filter patients by practitioner"
+        >
+          <option [ngValue]="null">All Practitioners</option>
+          @for (doc of practitioners(); track doc.id) {
+          <option [ngValue]="doc.id">{{ doc.name }}</option>
+          }
+        </select>
+      </div>
+      }
     </div>
 
     <!-- Main Directory Layout: Left Category Filter + Right Cards Grid -->
@@ -285,12 +303,14 @@
           <div class="phc-avatar">
             <span>{{ getInitials(selectedPatient()!.fullName) }}</span>
           </div>
+          @if (canEditPatient()) {
           <button type="button" class="phc-photo-badge" (click)="showPhotoModal.set(true)" title="Change Photo">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
           </button>
+          }
         </div>
 
         <!-- Patient Demographics & Contacts -->
@@ -322,15 +342,21 @@
 
       <!-- Right Action Buttons -->
       <div class="phc-actions">
+        @if (canEditPatient()) {
         <button type="button" class="btn-phc-outline" (click)="showEditModal.set(true)">
           Edit profile
         </button>
+        }
+        @if (canStartConsultation()) {
         <button type="button" class="btn-phc-outline" (click)="onNewConsultation()">
           New consultation
         </button>
+        }
+        @if (canScheduleTreatment()) {
         <button type="button" class="btn-phc-solid" (click)="onScheduleTreatment()">
           Schedule treatment
         </button>
+        }
       </div>
     </div>
 
@@ -394,7 +420,9 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Personal details</h3>
+              @if (canEditPatient()) {
               <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Edit</button>
+              }
             </div>
             <div class="pc-body">
               <div class="pc-kv-grid">
@@ -426,7 +454,9 @@
                   } @else {
                   <div class="pc-not-added">
                     <span>Not added</span>
+                    @if (canEditPatient()) {
                     <button type="button" class="btn-inline-add" (click)="showEditModal.set(true)">+ Add</button>
+                    }
                   </div>
                   }
                 </div>
@@ -438,7 +468,9 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Contact details</h3>
+              @if (canEditPatient()) {
               <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Edit</button>
+              }
             </div>
             <div class="pc-body">
               <div class="pc-kv-grid">
@@ -459,7 +491,9 @@
                   } @else {
                   <div class="pc-not-added">
                     <span>Not added</span>
+                    @if (canEditPatient()) {
                     <button type="button" class="btn-inline-add" (click)="showEditModal.set(true)">+ Add</button>
+                    }
                   </div>
                   }
                 </div>
@@ -481,7 +515,9 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Medical history</h3>
+              @if (canEditPatient()) {
               <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Edit</button>
+              }
             </div>
             <div class="pc-body">
               @if (selectedPatient()!.medicalHistory && selectedPatient()!.medicalHistory.length > 0) {
@@ -498,7 +534,9 @@
                   </svg>
                 </div>
                 <p class="pc-empty-text">No medical history recorded yet</p>
+                @if (canEditPatient()) {
                 <button type="button" class="btn-pc-pill" (click)="showEditModal.set(true)">+ Add history</button>
+                }
               </div>
               }
             </div>
@@ -508,7 +546,9 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Groups</h3>
+              @if (canEditPatient()) {
               <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Manage</button>
+              }
             </div>
             <div class="pc-body">
               @if (selectedPatient()!.groups && selectedPatient()!.groups.length > 0) {
@@ -520,7 +560,9 @@
               } @else {
               <div class="pc-inline-empty">
                 <span class="pc-inline-empty-text">Not in any group.</span>
+                @if (canEditPatient()) {
                 <button type="button" class="btn-pc-pill" (click)="showEditModal.set(true)">+ Add to group</button>
+                }
               </div>
               }
             </div>
@@ -530,7 +572,9 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Memberships</h3>
+              @if (canEditPatient()) {
               <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Edit</button>
+              }
             </div>
             <div class="pc-body">
               @if (selectedPatient()!.memberships) {
@@ -538,7 +582,9 @@
               } @else {
               <div class="pc-inline-empty">
                 <span class="pc-inline-empty-text">No active membership.</span>
+                @if (canEditPatient()) {
                 <button type="button" class="btn-pc-pill" (click)="showEditModal.set(true)">+ Add membership</button>
+                }
               </div>
               }
             </div>
@@ -753,9 +799,11 @@
                 <span>Refresh</span>
               </button>
 
+              @if (canScheduleTreatment()) {
               <button type="button" class="btn-primary-action-sm" routerLink="/doctor-dashboard/schedule-treatment">
                 Schedule Treatment
               </button>
+              }
             </div>
           </div>
 
@@ -1005,7 +1053,9 @@
               <h3 class="subtab-title">Medical Reports & Files ({{ selectedPatient()!.counts.files }})</h3>
               <p class="subtab-subtitle">Diagnostic scans, radiological imaging, and clinical evaluation PDFs</p>
             </div>
+            @if (canAddPatient()) {
             <button type="button" class="btn-primary-action-sm">Upload File</button>
+            }
           </div>
 
           <div class="files-grid">
@@ -1046,7 +1096,9 @@
                 </svg>
                 <span>Refresh</span>
               </button>
+              @if (canAddPatient() || canEditPatient()) {
               <button type="button" class="btn-primary-action-sm">Generate Invoice</button>
+              }
             </div>
           </div>
 
@@ -1200,7 +1252,9 @@
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-modal-cancel" (click)="showEditModal.set(false)">Cancel</button>
+        @if (canEditPatient()) {
         <button type="button" class="btn-modal-submit" (click)="showEditModal.set(false)">Save Changes</button>
+        }
       </div>
     </div>
   </div>
@@ -1227,7 +1281,9 @@
       </div>
       <div class="modal-foot">
         <button type="button" class="btn-modal-cancel" (click)="showPhotoModal.set(false)">Cancel</button>
+        @if (canEditPatient()) {
         <button type="button" class="btn-modal-submit" (click)="showPhotoModal.set(false)">Update Photo</button>
+        }
       </div>
     </div>
   </div>

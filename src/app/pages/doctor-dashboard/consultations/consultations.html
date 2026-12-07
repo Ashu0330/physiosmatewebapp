@@ -7,6 +7,7 @@
       <p class="panel-subtitle">Record clinical assessments, diagnoses, auto-calculate fees, and issue therapy
         prescriptions.</p>
     </div>
+    @if (canWriteConsultation()) {
     <div class="header-actions">
       <button type="button" class="btn-new-walkin" (click)="clearConsultation()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -16,6 +17,7 @@
         New Walk-in Encounter
       </button>
     </div>
+    }
   </div>
 
 
@@ -91,6 +93,12 @@
           </div>
         </div>
       </div>
+
+      @if (!canWriteConsultation()) {
+      <div class="alert alert-warning d-flex align-items-center mb-3 py-2 px-3 small" role="status">
+        Read-only access: you can view patient consultation details and history, but cannot add or edit records.
+      </div>
+      }
 
       @if (!selectedPatient()) {
       <!-- No Patient Selected Prompt State -->
@@ -200,7 +208,7 @@
             <label class="form-label" for="c-chief">Chief Complaint &amp; History of Present Illness</label>
             <textarea id="c-chief" name="cChief" rows="2" class="form-textarea"
               placeholder="Describe current pain location, radiating pattern, onset duration, and aggravating factors..."
-              [(ngModel)]="formData.chiefComplaint"></textarea>
+              [disabled]="!canWriteConsultation()" [(ngModel)]="formData.chiefComplaint"></textarea>
           </div>
 
           <!-- Clinical Findings (was incorrectly bound to chiefComplaint — fixed) -->
@@ -208,7 +216,7 @@
             <label class="form-label" for="c-findings">Clinical Findings</label>
             <textarea id="c-findings" name="cFindings" rows="2" class="form-textarea"
               placeholder="Document clinical examination findings, objective observations, and test results..."
-              [(ngModel)]="formData.clinicalFindings"></textarea>
+              [disabled]="!canWriteConsultation()" [(ngModel)]="formData.clinicalFindings"></textarea>
           </div>
 
           <!-- Provisional Diagnosis & Pain Severity -->
@@ -217,7 +225,7 @@
               <label class="form-label" for="c-provisional">Provisional Diagnosis</label>
               <input id="c-provisional" name="cProvisional" type="text" class="form-input"
                 placeholder="Select from right panel or type (e.g. Lumbar Disc Herniation)"
-                [(ngModel)]="formData.provisionalDiagnosis" />
+                [disabled]="!canWriteConsultation()" [(ngModel)]="formData.provisionalDiagnosis" />
             </div>
 
             <!-- Pain Severity Rating Chips -->
@@ -225,15 +233,15 @@
               <label class="form-label">Pain Severity Level (NPRS 1-10)</label>
               <div class="pain-severity-group">
                 <button type="button" class="severity-btn mild" [class.active]="formData.painSeverity === 'Mild'"
-                  (click)="setPainSeverity('Mild')">
+                  [disabled]="!canWriteConsultation()" (click)="setPainSeverity('Mild')">
                   <span class="dot"></span> Mild (1-3)
                 </button>
-                <button type="button" class="severity-btn moderate"
+                <button type="button" class="severity-btn moderate" [disabled]="!canWriteConsultation()"
                   [class.active]="formData.painSeverity === 'Moderate'" (click)="setPainSeverity('Moderate')">
                   <span class="dot"></span> Moderate (4-6)
                 </button>
                 <button type="button" class="severity-btn severe" [class.active]="formData.painSeverity === 'Severe'"
-                  (click)="setPainSeverity('Severe')">
+                  [disabled]="!canWriteConsultation()" (click)="setPainSeverity('Severe')">
                   <span class="dot"></span> Severe (7-10)
                 </button>
               </div>
@@ -247,8 +255,10 @@
             <div class="selected-chips-wrap">
               <span class="selected-chip condition-chip">
                 {{ selectedCondition() }}
+                @if (canWriteConsultation()) {
                 <button type="button" class="chip-remove" (click)="removeSelectedCondition()"
                   aria-label="Remove condition">&times;</button>
+                }
               </span>
             </div>
             }
@@ -259,12 +269,12 @@
             <div class="form-group">
               <label class="form-label" for="c-bp">Blood Pressure (BP)</label>
               <input id="c-bp" name="cBp" type="text" class="form-input" placeholder="120/80 mmHg"
-                [(ngModel)]="formData.bloodPressure" />
+                [disabled]="!canWriteConsultation()" [(ngModel)]="formData.bloodPressure" />
             </div>
             <div class="form-group">
               <label class="form-label" for="c-pulse">Pulse / Heart Rate</label>
               <input id="c-pulse" name="cPulse" type="text" class="form-input" placeholder="74 bpm"
-                [(ngModel)]="formData.pulse" />
+                [disabled]="!canWriteConsultation()" [(ngModel)]="formData.pulse" />
             </div>
           </div>
         </div>
@@ -285,14 +295,15 @@
           <div class="form-group">
             <label class="form-label" for="c-treatment-given">Treatment Protocol</label>
             <textarea id="c-treatment-given" name="cTreatmentGiven" rows="2" class="form-textarea treatment-highlight"
-              placeholder="Mobility Exercise, Modalities..." [(ngModel)]="formData.treatmentGiven"></textarea>
+              placeholder="Mobility Exercise, Modalities..." [disabled]="!canWriteConsultation()"
+              [(ngModel)]="formData.treatmentGiven"></textarea>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="c-advice">Advice &amp; Home Exercise Prescription</label>
             <textarea id="c-advice" name="cAdvice" rows="3" class="form-textarea"
               placeholder="e.g. Prone McKenzie press-ups (10 reps, 3x daily). Apply ice packs for 15 minutes after session..."
-              [(ngModel)]="formData.clinicalAdvice"></textarea>
+              [disabled]="!canWriteConsultation()" [(ngModel)]="formData.clinicalAdvice"></textarea>
           </div>
 
           <!-- Mobile Stage 2 Quick Select: Precaution Notes -->
@@ -303,8 +314,10 @@
               @for (p of selectedPrecautions(); track p) {
               <span class="selected-chip precaution-chip">
                 {{ p }}
+                @if (canWriteConsultation()) {
                 <button type="button" class="chip-remove" (click)="removeSelectedPrecaution(p)"
                   aria-label="Remove precaution">&times;</button>
+                }
               </span>
               }
             </div>
@@ -315,7 +328,8 @@
           <div class="form-group">
             <label class="form-label" for="c-investigation">Investigation</label>
             <textarea id="c-investigation" name="cInvestigation" rows="2" class="form-textarea"
-              placeholder="e.g. MRI, X-RAY, CT-Scan, Blood CBC..." [(ngModel)]="formData.investigation"></textarea>
+              placeholder="e.g. MRI, X-RAY, CT-Scan, Blood CBC..." [disabled]="!canWriteConsultation()"
+              [(ngModel)]="formData.investigation"></textarea>
           </div>
         </div>
 
@@ -325,6 +339,7 @@
 
 
         <!-- Form Actions Bar -->
+        @if (canWriteConsultation()) {
         <div class="form-actions-bar">
           <button type="button" class="btn-reset" (click)="clearConsultation()">
             Reset Encounter
@@ -344,6 +359,7 @@
             }
           </button>
         </div>
+        }
 
       </form>
       }
@@ -425,15 +441,19 @@
             @if (selectedCondition()) {
             <span class="selected-chip condition-chip">
               {{ selectedCondition() }}
+              @if (canWriteConsultation()) {
               <button type="button" class="chip-remove" (click)="removeSelectedCondition()"
                 aria-label="Remove condition">&times;</button>
+              }
             </span>
             }
             @for (p of selectedPrecautions(); track p) {
             <span class="selected-chip precaution-chip">
               {{ p }}
+              @if (canWriteConsultation()) {
               <button type="button" class="chip-remove" (click)="removeSelectedPrecaution(p)"
                 aria-label="Remove precaution">&times;</button>
+              }
             </span>
             }
           </div>
@@ -465,6 +485,7 @@
         </div>
 
         <!-- Add Condition Button / Inline Form -->
+        @if (canWriteConsultation()) {
         @if (!showAddCondition) {
         <button type="button" class="btn-add-condition-trigger" (click)="showAddCondition = true">
           + Add Condition
@@ -478,6 +499,7 @@
           <button type="button" class="btn-inline-cancel"
             (click)="showAddCondition = false; newConditionInput = ''">&times;</button>
         </div>
+        }
         }
 
         <!-- Conditions List -->
@@ -527,6 +549,7 @@
         </div>
 
         <!-- Add Precaution Note Button / Inline Form -->
+        @if (canWriteConsultation()) {
         @if (!showAddPrecaution) {
         <button type="button" class="btn-add-condition-trigger" (click)="showAddPrecaution = true">
           + Add Precaution Note
@@ -541,13 +564,14 @@
             (click)="showAddPrecaution = false; newPrecautionInput = ''">&times;</button>
         </div>
         }
+        }
 
         <!-- Precautions Checkbox Cards List -->
         <div class="precautions-checkbox-list">
           @for (prec of filteredPrecautions(); track prec) {
           <label class="precaution-check-card" [class.checked]="isPrecautionSelected(prec)">
             <input type="checkbox" class="custom-check-input" [checked]="isPrecautionSelected(prec)"
-              (change)="togglePrecaution(prec)" />
+              [disabled]="!canWriteConsultation()" (change)="togglePrecaution(prec)" />
             <span class="prec-text">{{ prec }}</span>
           </label>
           } @empty {

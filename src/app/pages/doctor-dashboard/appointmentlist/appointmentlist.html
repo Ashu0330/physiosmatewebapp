@@ -26,6 +26,7 @@
             <span>{{ isLoading() ? 'Refreshing...' : 'Refresh' }}</span>
           </button>
 
+          @if (canAddTreatment()) {
           <button type="button" class="btn-primary-action" routerLink="/doctor-dashboard/schedule-treatment">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -33,6 +34,7 @@
             </svg>
             <span>Schedule Treatment</span>
           </button>
+          }
         </div>
       </div>
 
@@ -158,6 +160,20 @@
               <option value="addon-due">Add-on Due</option>
             </select>
           </div>
+
+          @if (canFilterByPractitioner()) {
+          <!-- Practitioner Filter -->
+          <div class="cl-select-wrap">
+            <select class="cl-select" [ngModel]="selectedPractitionerId()"
+              (ngModelChange)="onPractitionerFilterChange($event)"
+              aria-label="Filter appointments by practitioner">
+              <option [ngValue]="null">All Practitioners</option>
+              @for (doc of practitioners(); track doc.id) {
+              <option [ngValue]="doc.id">{{ doc.name }}</option>
+              }
+            </select>
+          </div>
+          }
         </div>
       </div>
 
@@ -286,10 +302,12 @@
                 <td class="text-right">
                   <div class="cl-action-group">
                     @if (!isBothPaid(item)) {
+                    @if (canEditAppointmentList()) {
                     <button class="btn-action-payment" type="button" data-bs-toggle="modal"
                       data-bs-target="#appointmentPaymentModal" (click)="openPayment(item, 'all')">
                       Pay
                     </button>
+                    }
                     } @else {
                     <span class="completed-text">&#10003; Paid</span>
                     }

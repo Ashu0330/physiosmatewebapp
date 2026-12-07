@@ -25,6 +25,7 @@ import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { SharedModule } from '../../../shared/shared-module';
@@ -470,6 +471,12 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     return this.auth.getRoleId() ?? this.auth.getCurrentUser()?.roleId ?? null;
   }
 
+  private permissionService = inject(ClinicPermissionService);
+  readonly canAddSchedule = computed(() => this.permissionService.canAdd('schedule-treatment'));
+  readonly canEditSchedule = computed(() => this.permissionService.canEdit('schedule-treatment'));
+  readonly canDeleteSchedule = computed(() => this.permissionService.canDelete('schedule-treatment'));
+  readonly canWriteSchedule = computed(() => this.canAddSchedule() || this.canEditSchedule());
+
   get canAssignPractitioner(): boolean {
     return this.auth.canAssignPractitioner();
   }
@@ -720,11 +727,16 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   selectSlot(slot: TreatmentSlot): void {
+    if (!this.canAddSchedule()) return;
     if (!slot.isOpen || slot.remainingSpots <= 0) return;
     this.selectedSlot.set(slot);
   }
 
   async submitDailyTreatment(): Promise<void> {
+    if (!this.canAddSchedule()) {
+      this.alertService.toastError('You have read-only permission. You cannot schedule treatments.');
+      return;
+    }
     if (this.isBookingTreatment()) return;
 
     const pt = this.selectedPatient();
@@ -1097,6 +1109,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   addWeeklySession(): void {
+    if (!this.canWriteSchedule()) {
+      this.alertService.toastError('You do not have permission to modify weekly treatment schedules.');
+      return;
+    }
     const current = this.weeklyDraftSessions();
     let nextDate = new Date();
     if (current.length > 0) {
@@ -1131,6 +1147,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   removeWeeklySession(idx: number): void {
+    if (!this.canDeleteSchedule() && !this.canEditSchedule()) {
+      this.alertService.toastError('You do not have permission to remove scheduled sessions.');
+      return;
+    }
     this.weeklyDraftSessions.update(list => list.filter((_, i) => i !== idx));
   }
 
@@ -1161,6 +1181,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   async submitWeeklySchedule(plan: DoctorTreatmentPlan): Promise<void> {
+    if (!this.canWriteSchedule()) {
+      this.alertService.toastError('You have read-only permission. You cannot save weekly schedules.');
+      return;
+    }
     if (this.isSavingWeeklySchedule()) return;
 
     const pt = this.selectedPatient();
@@ -1314,6 +1338,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   async submitAssignPlan(): Promise<void> {
+    if (!this.canAddSchedule()) {
+      this.alertService.toastError('You have read-only permission. You cannot assign treatment plans.');
+      return;
+    }
     const pt = this.selectedPatient();
     const patientItem = this.selectedPatientItem();
     let patientId = patientItem?.patientId;

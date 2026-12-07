@@ -10,9 +10,12 @@
         </p>
       </div>
       <div class="header-actions">
+        @if (canViewRoles()) {
         <a routerLink="/clinic-dashboard/roles" class="btn-manage-roles">
           Manage Roles
         </a>
+        }
+        @if (canAddStaff()) {
         <a routerLink="/clinic-dashboard/staff/new" class="btn-add-staff">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
             stroke-linecap="round" stroke-linejoin="round">
@@ -21,6 +24,7 @@
           </svg>
           Add Staff Member
         </a>
+        }
       </div>
     </div>
 
@@ -102,7 +106,7 @@
             You haven't added any managers, receptionists, or staff members yet. Add your team to delegate clinic operations.
           }
         </p>
-        @if (!isLeftPractitionersTab()) {
+        @if (!isLeftPractitionersTab() && canAddStaff()) {
         <a routerLink="/clinic-dashboard/staff/new" class="btn-add-staff mt-3">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -163,11 +167,17 @@
             <div class="card-divider"></div>
 
             <!-- Action Links -->
+            @if (canEditStaff() || canDeleteStaff()) {
             <div class="card-actions-row">
+              @if (canEditStaff()) {
               <button type="button" class="action-link" (click)="editMember(member)">
                 Edit Role / Branch
               </button>
+              }
+              @if (canEditStaff() && canDeleteStaff()) {
               <span class="action-divider">|</span>
+              }
+              @if (canDeleteStaff()) {
               <button
                 type="button"
                 class="action-link action-danger"
@@ -175,7 +185,9 @@
                 (click)="removeMember(member)">
                 {{ removingId() === member.id ? 'Removing...' : 'Remove' }}
               </button>
+              }
             </div>
+            }
           </div>
         }
       </div>
@@ -236,6 +248,7 @@
 
             <div class="card-divider"></div>
 
+            @if (canEditStaff()) {
             <div class="card-actions-row">
               <button
                 type="button"
@@ -245,6 +258,7 @@
                 {{ rejoiningId() === prac.practitionerId ? 'Reactivating...' : 'Rejoin / Reactivate' }}
               </button>
             </div>
+            }
           </div>
         }
       </div>

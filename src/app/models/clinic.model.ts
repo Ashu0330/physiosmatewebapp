@@ -88,6 +88,8 @@ export interface UserWorkspaceItemDto {
   branchName?: string | null;
   branchCode?: string | null;
   city?: string | null;
+  clinicRoleId?: number | null;
+  isPractitioner?: boolean;
   isPrimary: boolean;
 }
 
@@ -107,6 +109,7 @@ export type ClinicUserRoleType = (typeof ClinicUserRoles)[keyof typeof ClinicUse
 export class AddClinicUserViewModel {
   clinicId: number = 0;
   clinicBranchId?: number | null = null;
+  clinicRoleId?: number | null = null;
   userId: number = 0;
   practitionerId?: number | null = null;
   fullName?: string | null = '';
@@ -142,6 +145,8 @@ export interface ClinicUserDto {
   clinicName?: string | null;
   clinicBranchId?: number | null;
   branchName?: string | null;
+  clinicRoleId?: number | null;
+  isPractitioner?: boolean;
   userId: number;
   userName?: string | null;
   userEmail?: string | null;
@@ -180,13 +185,23 @@ export interface ClinicPractitionerDto {
 
 // ─── Clinic Role & Sidebar Permission Models ──────────────────────────────────
 
+export interface ClinicRolePermissionItem {
+  menuId: number;
+  canView: boolean;
+  canAdd: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
 /** Request payload matching C# SaveClinicRoleViewModel */
 export interface SaveClinicRoleViewModel {
   id: number;
   clinicId: number;
   roleName: string;
+  isPractitioner: boolean;
   isActive: boolean;
-  menuIds: number[];
+  permissions: ClinicRolePermissionItem[];
+  menuIds?: number[];
 }
 
 /** Response item matching C# ClinicSidebarMenuDto */
@@ -199,6 +214,9 @@ export interface ClinicSidebarMenuDto {
   routing?: string | null;
   isActive?: boolean | null;
   canView: boolean;
+  canAdd?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 /** Response item matching C# ClinicRoleDto */
@@ -206,9 +224,11 @@ export interface ClinicRoleDto {
   id: number;
   clinicId: number;
   roleName: string;
+  isPractitioner?: boolean;
   isActive: boolean;
   createdAt: string;
-  menuIds: number[];
+  menuIds?: number[];
+  permissions?: ClinicRolePermissionItem[];
   menus: ClinicSidebarMenuDto[];
 }
 
@@ -220,14 +240,19 @@ export interface CheckClinicMenuAccessViewModel {
   menuId?: number | null;
   menuName?: string | null;
   routing?: string | null;
+  action?: 'View' | 'Add' | 'Edit' | 'Delete' | string | null;
 }
 
 /** Response item matching C# ClinicMenuAccessCheckDto */
 export interface ClinicMenuAccessCheckDto {
   isAuthorized: boolean;
   canView: boolean;
+  canAdd?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   isClinicUser: boolean;
   isOwner: boolean;
+  isPractitioner?: boolean;
   clinicId?: number | null;
   branchId?: number | null;
   roleName?: string | null;
@@ -235,6 +260,7 @@ export interface ClinicMenuAccessCheckDto {
   menuId?: number | null;
   menuName?: string | null;
   routing?: string | null;
+  checkedAction?: string | null;
   denialReason?: string | null;
   permittedMenus: ClinicSidebarMenuDto[];
 }

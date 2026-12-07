@@ -10,6 +10,7 @@ import {
 } from '../../models/usermode';
 import { mastermodel, ServiceItem } from '../../models/mastermodel';
 import { ClinicGalleryItem } from '../../models/practitioner.model';
+import { ClinicPermissionService } from '../../services/clinic-permission.service';
 
 
 export type SettingsTab =
@@ -46,7 +47,11 @@ export interface FaqItem {
 })
 export class Settings extends BaseComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
+  private permissionService = inject(ClinicPermissionService);
   form: FormGroup;
+
+  readonly canEditSettings = computed(() => this.permissionService.canEdit('settings'));
+  readonly canDeleteSettings = computed(() => this.permissionService.canDelete('settings'));
 
   readonly clinicLogoInput = viewChild<ElementRef<HTMLInputElement>>('clinicLogoInput');
   readonly clinicBannerInput = viewChild<ElementRef<HTMLInputElement>>('clinicBannerInput');
@@ -577,6 +582,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   // ── Save Personal Info (all roles) ──────────────────────────────────────
   async savePersonalInfo(): Promise<void> {
+    if (!this.canEditSettings()) {
+      this.alert.toastError('You have read-only permission. You cannot edit profile settings.');
+      return;
+    }
     this.isSavingPersonal.set(true);
     try {
       const form = new FormData();
@@ -662,6 +671,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   // ── Save Professional Info (role 2 & 3 only) ────────────────────────────
   async saveProfessionalInfo(): Promise<void> {
+    if (!this.canEditSettings()) {
+      this.alert.toastError('You have read-only permission. You cannot edit clinic or practice settings.');
+      return;
+    }
     this.isSavingProfessional.set(true);
     // Build services array from selected IDs
     const services = [...this.selectedServiceIds()].map(id => ({ serviceId: id }));
@@ -858,6 +871,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   // ── Update Password ──────────────────────────────────────────────────────
   updatePassword(): void {
+    if (!this.canEditSettings()) {
+      this.alert.toastError('You have read-only permission. You cannot update password settings.');
+      return;
+    }
     if (!this.security.currentPassword) {
       this.alert.toastWarning('Please enter your current password.');
       return;
@@ -978,6 +995,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   );
 
   async deleteAccount(): Promise<void> {
+    if (!this.canDeleteSettings()) {
+      this.alert.toastError('You do not have Delete permission for settings.');
+      return;
+    }
     if (!this.isDeleteFormValid()) {
       this.alert.toastWarning(
         'Please complete all verification steps, type "DELETE", and check the agreement.'

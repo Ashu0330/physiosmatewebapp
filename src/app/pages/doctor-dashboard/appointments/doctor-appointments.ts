@@ -14,6 +14,7 @@ import { ProviderAddon } from '../../../models/mastermodel';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 
 @Component({
@@ -27,7 +28,13 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   private alertService = inject(SweetAlertService);
   private apiService = inject(ApiService);
   private auth = inject(Authservice);
+  private permissionService = inject(ClinicPermissionService);
   private route = inject(ActivatedRoute);
+
+  readonly canAddAppointment = computed(() =>
+    this.permissionService.canAdd('appointments') || this.permissionService.canEdit('appointments')
+  );
+  readonly canEditAppointment = computed(() => this.permissionService.canEdit('appointments'));
   private elementRef = inject(ElementRef);
   private platformId = inject(PLATFORM_ID);
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -148,6 +155,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   }
 
   toggleAddonDropdown(event?: Event): void {
+    if (!this.canEditAppointment()) return;
     if (event) {
       event.stopPropagation();
     }
@@ -159,6 +167,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   }
 
   toggleAddOn(addon: ProviderAddon): void {
+    if (!this.canEditAppointment()) return;
     if (this.isAddOnSelected(addon.id)) {
       this.selectedAddOns.update(list => list.filter(a => a.id !== addon.id));
     } else {
@@ -167,6 +176,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   }
 
   removeAddOn(addOnId: number, event?: Event): void {
+    if (!this.canEditAppointment()) return;
     if (event) {
       event.stopPropagation();
     }
@@ -174,6 +184,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   }
 
   clearAddOns(event?: Event): void {
+    if (!this.canEditAppointment()) return;
     if (event) {
       event.stopPropagation();
     }
@@ -433,6 +444,10 @@ export class DoctorAppointments implements OnInit, OnDestroy {
 
   // ─── Complete Appointment API Call ─────────────────────────────────────────
   async onCompleteAppointment(): Promise<void> {
+    if (!this.canEditAppointment()) {
+      this.alertService.toastError('You have read-only permission. You cannot complete or modify treatments.');
+      return;
+    }
     const pt = this.selectedPatient();
     if (!pt) {
       this.alertService.error('Missing Information', 'Please search and select a patient first.');

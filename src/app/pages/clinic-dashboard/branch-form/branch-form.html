@@ -688,6 +688,7 @@
           Clear Form
         </button>
 
+        @if (canSaveBranch) {
         <button type="submit" class="btn-submit" [disabled]="isSaving">
           @if (isSaving) {
           <span class="spinner-border spinner-border-sm me-1" role="status"></span>
@@ -701,6 +702,7 @@
           {{ isEditMode ? 'Save Changes' : 'Add Branch' }}
           }
         </button>
+        }
       </div>
 
     </form>

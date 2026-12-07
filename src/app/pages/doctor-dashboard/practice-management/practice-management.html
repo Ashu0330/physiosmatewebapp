@@ -123,13 +123,15 @@
           <p class="pm-section-subtitle">Set your weekly consultation hours and manage when patients can book you.</p>
         </div>
       </div>
+      @if (canAddPractice() || (showAddForm() && editingSlotId() > 0 && canEditPractice())) {
       <button type="button" class="pm-btn-primary" (click)="toggleAddForm()">
         {{ showAddForm() && editingSlotId() === 0 ? 'Hide Form' : 'Add Time Slot' }}
       </button>
+      }
     </div>
 
     <!-- Main Grid Layout (Form + How it works) -->
-    <div class="pm-grid-layout" *ngIf="showAddForm()">
+    <div class="pm-grid-layout" *ngIf="showAddForm() && (editingSlotId() > 0 ? canEditPractice() : canAddPractice())">
       <!-- Add/Edit Time Slot Form Card -->
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
@@ -354,6 +356,7 @@
                       [class.pm-badge-inactive]="!item.isActive">
                       {{ item.isActive ? 'Active' : 'Inactive' }}
                     </span>
+                    @if (canEditPractice()) {
                     <button type="button" class="pm-chip-edit-btn" (click)="onEditSlot(slot, item)"
                       [title]="'Edit ' + formatTime(item.startTime)">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -362,6 +365,7 @@
                         <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
                       </svg>
                     </button>
+                    }
                   </span>
                   }
                 </div>
@@ -396,13 +400,15 @@
           </p>
         </div>
       </div>
+      @if (canAddPractice() || (showAppointmentSlotForm() && editingAppointmentSlotId() > 0 && canEditPractice())) {
       <button type="button" class="pm-btn-primary" (click)="toggleAppointmentSlotForm()">
         {{ showAppointmentSlotForm() && editingAppointmentSlotId() === 0 ? 'Hide Form' : 'Add Appointment Slot' }}
       </button>
+      }
     </div>
 
     <!-- Main Grid Layout (Form + How it works) -->
-    <div class="pm-grid-layout" *ngIf="showAppointmentSlotForm()">
+    <div class="pm-grid-layout" *ngIf="showAppointmentSlotForm() && (editingAppointmentSlotId() > 0 ? canEditPractice() : canAddPractice())">
       <!-- Add/Edit Appointment Slot Form Card -->
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
@@ -646,6 +652,7 @@
                       [class.pm-badge-inactive]="!slot.isActive">
                       {{ slot.isActive ? 'Active' : 'Inactive' }}
                     </span>
+                    @if (canEditPractice()) {
                     <button type="button" class="pm-chip-edit-btn" (click)="onEditAppointmentSlot(slot)"
                       [title]="'Edit ' + formatTime(slot.startTime) + ' (Cap: ' + slot.maxCapacity + ')'">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -654,6 +661,7 @@
                         <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
                       </svg>
                     </button>
+                    }
                   </span>
                   }
                 </div>
@@ -688,13 +696,15 @@
           </p>
         </div>
       </div>
+      @if (canAddPractice() || (showPlanForm() && editingPlanId() > 0 && canEditPractice())) {
       <button type="button" class="pm-btn-primary" (click)="togglePlanForm()">
         {{ showPlanForm() && editingPlanId() === 0 ? 'Hide Form' : 'Add Plan' }}
       </button>
+      }
     </div>
 
     <!-- Add / Edit Plan Form -->
-    <div class="pm-grid-layout" *ngIf="showPlanForm()">
+    <div class="pm-grid-layout" *ngIf="showPlanForm() && (editingPlanId() > 0 ? canEditPractice() : canAddPractice())">
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
           {{ editingPlanId() ? ('Edit Plan (ID: #' + editingPlanId() + ')') : 'Add Subscription Plan' }}
@@ -904,6 +914,7 @@
             <!-- Footer / Edit -->
             <div class="pm-plan-footer">
               <span style="font-size: 12px; color: var(--text-muted, #64748b);">#{{ plan.id }}</span>
+              @if (canEditPractice()) {
               <button type="button" class="pm-plan-edit-btn" (click)="onEditPlan(plan)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                   <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
@@ -911,6 +922,7 @@
                 </svg>
                 Edit Plan
               </button>
+              }
             </div>
           </div>
           }
@@ -939,13 +951,15 @@
             appointments.</p>
         </div>
       </div>
+      @if (canAddPractice() || (showAddonForm() && editingAddonId() > 0 && canEditPractice())) {
       <button type="button" class="pm-btn-primary" (click)="toggleAddonForm()">
         {{ showAddonForm() && editingAddonId() === 0 ? 'Hide Form' : 'Add Add-on' }}
       </button>
+      }
     </div>
 
     <!-- Add / Edit Form -->
-    <div class="pm-grid-layout" *ngIf="showAddonForm()">
+    <div class="pm-grid-layout" *ngIf="showAddonForm() && (editingAddonId() > 0 ? canEditPractice() : canAddPractice())">
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
           {{ editingAddonId() ? ('Edit Add-on (ID: #' + editingAddonId() + ')') : 'Add Add-on Service' }}
@@ -1066,6 +1080,7 @@
               </td>
               <td class="text-right">
                 <div class="pm-actions-group">
+                  @if (canEditPractice()) {
                   <button type="button" class="pm-action-btn edit" (click)="onEditAddon(addon)"
                     [title]="'Edit ' + addon.addOnName">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -1074,6 +1089,7 @@
                       <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
                     </svg>
                   </button>
+                  }
                 </div>
               </td>
             </tr>

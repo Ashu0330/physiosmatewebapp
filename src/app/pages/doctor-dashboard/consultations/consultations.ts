@@ -12,6 +12,7 @@ import {
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 
 @Component({
@@ -25,7 +26,12 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   private alertService = inject(SweetAlertService);
   private apiService = inject(ApiService);
   private auth = inject(Authservice);
+  private permissionService = inject(ClinicPermissionService);
   private route = inject(ActivatedRoute);
+
+  readonly canAddConsultation = computed(() => this.permissionService.canAdd('consultations'));
+  readonly canEditConsultation = computed(() => this.permissionService.canEdit('consultations'));
+  readonly canWriteConsultation = computed(() => this.canAddConsultation() || this.canEditConsultation());
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private searchRequestSeq = 0;
 
@@ -93,11 +99,13 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   });
 
   selectCondition(condition: string): void {
+    if (!this.canWriteConsultation()) return;
     this.selectedCondition.set(condition);
     this.formData.provisionalDiagnosis = condition;
   }
 
   addCustomCondition(): void {
+    if (!this.canWriteConsultation()) return;
     const trimmed = this.newConditionInput.trim();
     if (trimmed) {
       if (!this.conditionsList().includes(trimmed)) {
@@ -110,6 +118,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   }
 
   removeSelectedCondition(): void {
+    if (!this.canWriteConsultation()) return;
     this.selectedCondition.set('');
     this.formData.provisionalDiagnosis = '';
   }
@@ -141,6 +150,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   }
 
   togglePrecaution(precaution: string): void {
+    if (!this.canWriteConsultation()) return;
     if (this.isPrecautionSelected(precaution)) {
       this.selectedPrecautions.update(list => list.filter(p => p !== precaution));
     } else {
@@ -150,6 +160,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   }
 
   addCustomPrecaution(): void {
+    if (!this.canWriteConsultation()) return;
     const trimmed = this.newPrecautionInput.trim();
     if (trimmed) {
       if (!this.precautionsList().includes(trimmed)) {
@@ -165,6 +176,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   }
 
   removeSelectedPrecaution(precaution: string): void {
+    if (!this.canWriteConsultation()) return;
     this.selectedPrecautions.update(list => list.filter(p => p !== precaution));
     this.syncPrecautionsToAdvice();
   }
@@ -459,11 +471,16 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   }
 
   setPainSeverity(severity: 'Mild' | 'Moderate' | 'Severe'): void {
+    if (!this.canWriteConsultation()) return;
     this.formData.painSeverity = severity;
   }
 
   // ─── Form Submission → FinalizeConsultancy API ─────────────────────────────
   async onSaveConsultation(): Promise<void> {
+    if (!this.canWriteConsultation()) {
+      this.alertService.toastError('You have read-only permission. You cannot save consultations.');
+      return;
+    }
     const pt = this.selectedPatient();
     if (!pt) {
       this.alertService.error('No Patient Selected', 'Please select a patient from the top search bar before recording a consultation encounter.');

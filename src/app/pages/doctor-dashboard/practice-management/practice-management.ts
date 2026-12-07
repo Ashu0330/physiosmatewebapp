@@ -7,6 +7,7 @@ import { SharedModule } from '../../../shared/shared-module';
 import { PlanBenefit, ProviderAddon, ProviderPlan } from '../../../models/mastermodel';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 
 export interface AvailabilitySlot {
   id: number;
@@ -32,6 +33,10 @@ type PmDropdownId = 'branch' | 'availDay' | 'availStart' | 'availEnd' | 'apptDay
 export class PracticeManagement extends BaseComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
+
+  readonly canAddPractice = computed(() => this.permissionService.canAdd('practice-management'));
+  readonly canEditPractice = computed(() => this.permissionService.canEdit('practice-management'));
   private lastWorkspaceKey = '';
   private readonly workspaceReloadEffect = effect(() => {
     const key = this.authService.getWorkspaceKey();
@@ -402,6 +407,11 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   async onSaveSlot(): Promise<void> {
+    const allowed = this.editingSlotId() > 0 ? this.canEditPractice() : this.canAddPractice();
+    if (!allowed) {
+      this.showError('You do not have permission to save availability slots.');
+      return;
+    }
     if (!this.selectedDay() || !this.startTime() || !this.endTime()) {
       this.showError('Please select day, start time and end time.');
       return;
@@ -532,6 +542,11 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   async createAppointmentSlot(): Promise<void> {
+    const allowed = this.editingAppointmentSlotId() > 0 ? this.canEditPractice() : this.canAddPractice();
+    if (!allowed) {
+      this.showError('You do not have permission to save appointment slots.');
+      return;
+    }
     if (!this.apptSlotDay() || !this.apptSlotStartTime() || !this.apptSlotEndTime()) {
       this.showError('Please select day, start time and end time.');
       return;
@@ -632,6 +647,11 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   async addProviderPlan(): Promise<void> {
+    const allowed = this.editingPlanId() > 0 ? this.canEditPractice() : this.canAddPractice();
+    if (!allowed) {
+      this.showError('You do not have permission to save subscription plans.');
+      return;
+    }
     if (!this.planName().trim()) {
       this.showError('Please enter a plan name.');
       return;
@@ -733,6 +753,11 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   }
 
   async addAddon(): Promise<void> {
+    const allowed = this.editingAddonId() > 0 ? this.canEditPractice() : this.canAddPractice();
+    if (!allowed) {
+      this.showError('You do not have permission to save add-on services.');
+      return;
+    }
     if (!this.addonName().trim()) {
       this.showError('Please enter an add-on name.');
       return;

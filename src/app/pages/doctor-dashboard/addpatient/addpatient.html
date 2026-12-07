@@ -28,6 +28,11 @@
 
   <!-- Active Registration Form -->
   @if (!registeredPatient()) {
+  @if (!canAddPatientRecord()) {
+  <div class="alert alert-warning d-flex align-items-center mb-3 py-2 px-3 small" role="status">
+    Read-only access: your clinic role can view this screen, but does not have Add permission to register new patients.
+  </div>
+  }
   <form class="patient-form-card" [formGroup]="form" (ngSubmit)="onSubmit()">
 
     <!-- ── PROFILE PHOTO UPLOAD SECTION ── -->
@@ -49,6 +54,7 @@
         <h5 class="photo-title">Patient Profile Picture</h5>
         <p class="photo-hint">Upload a patient photo for identity verification and visual records. Supports JPG, PNG,
           WEBP (Max 5MB).</p>
+        @if (canAddPatientRecord()) {
         <div class="photo-btn-group">
           <input type="file" #photoInput accept="image/*" class="hidden-file-input" (change)="onFileSelected($event)" />
 
@@ -66,6 +72,7 @@
           </button>
           }
         </div>
+        }
       </div>
     </div>
 
@@ -279,6 +286,7 @@
       </div>
     </div>
     <!-- ── FORM ACTIONS BAR ── -->
+    @if (canAddPatientRecord()) {
     <div class="form-actions-bar">
       <button type="button" class="btn-clear" (click)="resetForm()">
         Clear Form
@@ -293,6 +301,7 @@
         Register Patient
       </button>
     </div>
+    }
 
   </form>
   }

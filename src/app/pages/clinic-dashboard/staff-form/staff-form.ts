@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
+import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import {
   AddClinicUserViewModel,
@@ -15,8 +16,10 @@ import {
 } from '../../../models/clinic.model';
 
 interface RoleOption {
+  id: number | null;
   value: string;
   label: string;
+  isPractitioner: boolean;
   description: string;
 }
 
@@ -29,9 +32,14 @@ interface RoleOption {
 })
 export class StaffFormComponent implements OnInit, OnDestroy {
   private relationshipService = inject(ClinicRelationshipService);
+  private permissionService = inject(ClinicPermissionService);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  readonly canSaveStaff = computed(() =>
+    this.isEditMode() ? this.permissionService.canEdit('staff') : this.permissionService.canAdd('staff')
+  );
 
   private readonly ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   private readonly MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -49,74 +57,65 @@ export class StaffFormComponent implements OnInit, OnDestroy {
   readonly branches = signal<ClinicBranchDto[]>([]);
   readonly practitioners = signal<ClinicPractitionerDto[]>([]);
   readonly clinicRoles = signal<ClinicRoleDto[]>([]);
-  readonly staffModel = signal<AddClinicUserViewModel>(new AddClinicUserViewModel());
+  readonly staffModel = signal<AddClinicUserViewModel>(new AddClinicUserViewModel({ role: '' }));
   readonly profileImageFile = signal<File | null>(null);
   readonly profileImagePreview = signal<string | null>(null);
 
-  private readonly defaultRoleOptions: RoleOption[] = [
-    {
-      value: ClinicUserRoles.HR,
-      label: 'HR',
-      description: 'HR role synced with ClinicPractitioner records.'
-    },
-    {
-      value: ClinicUserRoles.Doctor,
-      label: 'Doctor',
-      description: 'Doctor / physiotherapist role synced with ClinicPractitioner records.'
-    },
-
-    {
-      value: ClinicUserRoles.Receptionist,
-      label: 'Receptionist',
-      description: 'Front-desk access for bookings, check-ins, and patient coordination.'
-    },
-    {
-      value: ClinicUserRoles.Staff,
-      label: 'Staff',
-      description: 'General clinic support access scoped to assigned branches.'
-    },
-
-  ];
-
   readonly roleOptions = computed<RoleOption[]>(() => {
-    const merged = [...this.defaultRoleOptions];
-    const seen = new Set(merged.map(r => r.value.toLowerCase()));
+    const merged: RoleOption[] = [];
+    const seenIds = new Set<number>();
 
     for (const cr of this.clinicRoles()) {
       const name = (cr.roleName || '').trim();
       const lower = name.toLowerCase();
-      if (!name || seen.has(lower) || lower === 'owner') {
+      if (!name || cr.isActive === false || lower === 'owner' || seenIds.has(cr.id)) {
         continue;
       }
-      seen.add(lower);
+      seenIds.add(cr.id);
       const count = cr.menus?.length || cr.menuIds?.length || 0;
+      const pracTag = cr.isPractitioner ? 'Practitioner / Doctor · ' : '';
       merged.push({
+        id: cr.id,
         value: name,
         label: name,
-        description: `Custom clinic role (${count} permitted ${count === 1 ? 'menu' : 'menus'}).`,
+        isPractitioner: Boolean(cr.isPractitioner),
+        description: `${pracTag}${count} permitted ${count === 1 ? 'menu' : 'menus'}.`,
       });
     }
 
-    const currentRole = (this.staffModel().role || '').trim();
-    if (currentRole && !seen.has(currentRole.toLowerCase())) {
+    const currentRoleId = this.staffModel().clinicRoleId ?? null;
+    const currentRoleName = (this.staffModel().role || '').trim();
+    const hasMatchedCurrent =
+      (currentRoleId && merged.some(r => r.id === currentRoleId)) ||
+      (currentRoleName && merged.some(r => r.value.toLowerCase() === currentRoleName.toLowerCase()));
+
+    if (this.isEditMode() && currentRoleName && !hasMatchedCurrent) {
       merged.push({
-        value: currentRole,
-        label: currentRole,
-        description: 'Assigned clinic role.',
+        id: currentRoleId,
+        value: currentRoleName,
+        label: `${currentRoleName} (Existing)`,
+        isPractitioner: false,
+        description: 'Currently assigned clinic role.',
       });
     }
 
     return merged;
   });
 
-  readonly selectedRoleDescription = computed(() => {
-    const role = (this.staffModel().role || '').toLowerCase();
-    return this.roleOptions().find(r => r.value.toLowerCase() === role)?.description ?? '';
+  readonly selectedRoleOption = computed<RoleOption | null>(() => {
+    const model = this.staffModel();
+    const opts = this.roleOptions();
+    if (model.clinicRoleId && model.clinicRoleId > 0) {
+      const byId = opts.find(r => r.id === model.clinicRoleId);
+      if (byId) return byId;
+    }
+    const roleName = (model.role || '').trim().toLowerCase();
+    return opts.find(r => r.value.toLowerCase() === roleName) ?? null;
   });
 
-  readonly isPractitionerRole = computed(
-    () => (this.staffModel().role || '').toLowerCase() === ClinicUserRoles.Doctor.toLowerCase()
-  );
+  readonly selectedRoleDescription = computed(() => this.selectedRoleOption()?.description ?? '');
+
+  readonly isPractitionerRole = computed(() => Boolean(this.selectedRoleOption()?.isPractitioner));
 
   async ngOnInit(): Promise<void> {
     const resolvedClinicId = await this.relationshipService.resolveCurrentClinicId();
@@ -139,6 +138,18 @@ export class StaffFormComponent implements OnInit, OnDestroy {
       this.clinicUserId.set(parsedId);
       await this.loadMemberDetails(parsedId);
     }
+  }
+
+  onRoleSelect(roleIdVal: number | string | null): void {
+    const parsedId = roleIdVal !== null && roleIdVal !== '' ? Number(roleIdVal) : null;
+    const matched = parsedId && parsedId > 0
+      ? this.clinicRoles().find(r => r.id === parsedId)
+      : null;
+    this.staffModel.update(prev => new AddClinicUserViewModel({
+      ...prev,
+      clinicRoleId: matched?.id ?? (parsedId && parsedId > 0 ? parsedId : null),
+      role: matched?.roleName ?? prev.role,
+    }));
   }
 
   updateField<K extends keyof AddClinicUserViewModel>(field: K, value: AddClinicUserViewModel[K]): void {
@@ -252,10 +263,23 @@ export class StaffFormComponent implements OnInit, OnDestroy {
     try {
       const res = await this.relationshipService.getClinicRoles(clinicId, null, false);
       if (res.isSuccess && Array.isArray(res.data)) {
-        this.clinicRoles.set(res.data);
+        const activeRoles = res.data.filter(
+          r => r.isActive !== false && (r.roleName || '').trim().toLowerCase() !== 'owner'
+        );
+        this.clinicRoles.set(activeRoles);
+        const cur = this.staffModel();
+        if (!this.isEditMode() && !cur.clinicRoleId && activeRoles.length > 0) {
+          this.staffModel.update(prev => new AddClinicUserViewModel({
+            ...prev,
+            clinicRoleId: activeRoles[0].id,
+            role: activeRoles[0].roleName,
+          }));
+        }
+      } else {
+        this.clinicRoles.set([]);
       }
     } catch {
-      // Fall back to default role options if dynamic clinic roles fail to load
+      this.clinicRoles.set([]);
     }
   }
 
@@ -296,30 +320,59 @@ export class StaffFormComponent implements OnInit, OnDestroy {
     this.existingProfileImageUrl = photoUrl;
     this.profileImagePreview.set(photoUrl);
 
+    const matchedRole =
+      (member.clinicRoleId && member.clinicRoleId > 0
+        ? this.clinicRoles().find(r => r.id === member.clinicRoleId)
+        : undefined) ??
+      this.clinicRoles().find(
+        r => (r.roleName || '').trim().toLowerCase() === (member.role || '').trim().toLowerCase()
+      );
+
     this.staffModel.set(new AddClinicUserViewModel({
       clinicId: member.clinicId,
       clinicBranchId: member.clinicBranchId ?? null,
+      clinicRoleId: matchedRole?.id ?? member.clinicRoleId ?? null,
       userId: member.userId,
       practitionerId: null,
       fullName: member.userName || '',
       email: member.userEmail || '',
       mobile: member.userPhone || '',
-      role: member.role || ClinicUserRoles.Staff,
+      role: matchedRole?.roleName || member.role || '',
       profileImageUrl: photoUrl
     }));
   }
 
   async onSubmit(): Promise<void> {
+    if (!this.canSaveStaff()) {
+      this.alert.toastError('You have read-only permission. You cannot save staff members.');
+      return;
+    }
     const current = this.staffModel();
+    const matchedRole =
+      (current.clinicRoleId && current.clinicRoleId > 0
+        ? this.clinicRoles().find(r => r.id === current.clinicRoleId)
+        : undefined) ??
+      this.clinicRoles().find(
+        r => (r.roleName || '').trim().toLowerCase() === (current.role || '').trim().toLowerCase()
+      );
+
+    const resolvedRoleId = matchedRole?.id ?? current.clinicRoleId ?? null;
+    const resolvedRoleName = (matchedRole?.roleName || current.role || '').trim();
+    if (!resolvedRoleId || resolvedRoleId <= 0 || !resolvedRoleName) {
+      this.alert.toastError('Please select an active clinic role (create one under Clinic Roles if none exist).');
+      return;
+    }
+
     const payload = new AddClinicUserViewModel({
       clinicId: this.clinicId(),
       clinicBranchId: current.clinicBranchId && current.clinicBranchId > 0 ? current.clinicBranchId : null,
+      clinicRoleId: resolvedRoleId,
       userId: current.userId || 0,
       practitionerId: current.practitionerId && current.practitionerId > 0 ? current.practitionerId : null,
       fullName: current.fullName?.trim() || null,
       email: current.email?.trim() || null,
       mobile: current.mobile?.trim() || null,
-      role: current.role || ClinicUserRoles.Staff,
+      role: resolvedRoleName,
       profileImageUrl: this.existingProfileImageUrl || null
     });
 
@@ -357,6 +410,11 @@ export class StaffFormComponent implements OnInit, OnDestroy {
       return;
     }
     this.removeProfileImage();
-    this.staffModel.set(new AddClinicUserViewModel({ clinicId: this.clinicId() }));
+    const firstRole = this.clinicRoles()[0];
+    this.staffModel.set(new AddClinicUserViewModel({
+      clinicId: this.clinicId(),
+      clinicRoleId: firstRole?.id ?? null,
+      role: firstRole?.roleName ?? '',
+    }));
   }
 }

@@ -36,10 +36,12 @@
               (click)="activeTab.set('weekly')">
               Weekly Plan
             </button>
+            @if (canAddSchedule()) {
             <button type="button" class="filter-pill" [class.active]="activeTab() === 'assign-plan'"
               (click)="activeTab.set('assign-plan')">
               + Add Plan
             </button>
+            }
             <button type="button" class="filter-pill" [class.active]="activeTab() === 'list'"
               (click)="activeTab.set('list')">
               Scheduled List ({{ scheduledBookings().length }})
@@ -178,12 +180,18 @@
               </div>
             </div>
             } @else {
+            @if (canAddSchedule()) {
             <div class="plan-chip-none">
               <span class="none-text">No active treatment plan found.</span>
               <button type="button" class="btn-add-plan-link" (click)="activeTab.set('assign-plan')">
                 + Add Plan to Patient
               </button>
             </div>
+            } @else {
+            <div class="plan-chip-none">
+              <span class="none-text">No active treatment plan found.</span>
+            </div>
+            }
             }
           </div>
 
@@ -200,6 +208,11 @@
            ==================================================================== -->
         @if (activeTab() === 'daily') {
         <div class="workspace-card">
+          @if (!canAddSchedule()) {
+          <div class="alert alert-warning d-flex align-items-center mb-3 py-2 px-3 small" role="status">
+            Read-only access: you can view patient schedules and plans, but cannot create new daily treatments.
+          </div>
+          }
 
           <div class="section-title-bar">
             <h4 class="card-heading">Schedule Daily Treatment</h4>
@@ -219,7 +232,7 @@
             <div class="form-group">
               <label class="form-label">Treatment Date</label>
               <input type="date" class="form-input" [min]="getTodayDateString()" [ngModel]="treatmentDate()"
-                (ngModelChange)="onTreatmentDateChange($event)" />
+                [disabled]="!canAddSchedule()" (ngModelChange)="onTreatmentDateChange($event)" />
             </div>
 
             @if (canAssignPractitioner) {
@@ -227,7 +240,7 @@
             <div class="form-group">
               <label class="form-label">Assigned Practitioner</label>
               <select class="form-select" [ngModel]="selectedPractitionerId()"
-                (ngModelChange)="onPractitionerChange($event)" [disabled]="isLoadingPractitioners()">
+                (ngModelChange)="onPractitionerChange($event)" [disabled]="!canAddSchedule() || isLoadingPractitioners()">
                 <option [ngValue]="null" disabled>
                   {{ isLoadingPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
                 </option>
@@ -244,7 +257,8 @@
             <!-- Visit Mode -->
             <div class="form-group">
               <label class="form-label">Visit Mode</label>
-              <select class="form-select" [ngModel]="visitType()" (ngModelChange)="onVisitTypeChange($event)">
+              <select class="form-select" [ngModel]="visitType()" [disabled]="!canAddSchedule()"
+                (ngModelChange)="onVisitTypeChange($event)">
                 <option value="Clinic">Clinic Visit</option>
                 <option value="Home">Home Visit</option>
               </select>
@@ -253,7 +267,7 @@
             @if (visitType() === 'Home') {
             <div class="form-group">
               <label class="form-label">Home Visit Address</label>
-              <input type="text" class="form-input" [ngModel]="homeVisitAddress()"
+              <input type="text" class="form-input" [ngModel]="homeVisitAddress()" [disabled]="!canAddSchedule()"
                 (ngModelChange)="homeVisitAddress.set($event)" placeholder="Enter address for home visit" />
             </div>
             }
@@ -277,8 +291,8 @@
             <div class="slots-grid">
               @for (slot of availableSlots(); track slot.slotId) {
               <button type="button" class="slot-item-btn" [class.selected]="selectedSlot()?.slotId === slot.slotId"
-                [class.disabled]="!slot.isOpen || slot.remainingSpots <= 0"
-                [disabled]="!slot.isOpen || slot.remainingSpots <= 0" (click)="selectSlot(slot)">
+                [class.disabled]="!canAddSchedule() || !slot.isOpen || slot.remainingSpots <= 0"
+                [disabled]="!canAddSchedule() || !slot.isOpen || slot.remainingSpots <= 0" (click)="selectSlot(slot)">
                 <span class="slot-time">{{ formatSlotTime(slot.startTime) }} – {{ formatSlotTime(slot.endTime) }}</span>
                 <span class="slot-status" [class.booked]="!slot.isOpen || slot.remainingSpots <= 0">
                   @if (slot.isOpen && slot.remainingSpots > 0) {
@@ -333,16 +347,16 @@
             <div class="fee-input-wrap">
               <span class="currency-tag">₹</span>
               <input type="number" class="form-input fee-input" [ngModel]="treatmentFee()"
-                (ngModelChange)="treatmentFee.set(+$event); onFeeChange()" placeholder="600" />
+                [disabled]="!canAddSchedule()" (ngModelChange)="treatmentFee.set(+$event); onFeeChange()" placeholder="600" />
             </div>
 
             <div class="pay-choice-pills">
               <button type="button" class="pay-pill" [class.active]="paymentType() === 'advance'"
-                (click)="setPaymentType('advance')">
+                [disabled]="!canAddSchedule()" (click)="setPaymentType('advance')">
                 Advance Payment
               </button>
               <button type="button" class="pay-pill" [class.active]="paymentType() === 'due'"
-                (click)="setPaymentType('due')">
+                [disabled]="!canAddSchedule()" (click)="setPaymentType('due')">
                 Payment Due
               </button>
             </div>
@@ -354,7 +368,7 @@
               <div class="form-group">
                 <label class="form-sublabel">Advance Paid (₹)</label>
                 <input type="number" class="form-input" [ngModel]="advanceAmount()"
-                  (ngModelChange)="advanceAmount.set(+$event)" />
+                  [disabled]="!canAddSchedule()" (ngModelChange)="advanceAmount.set(+$event)" />
               </div>
 
               <div class="form-group">
@@ -364,7 +378,8 @@
 
               <div class="form-group">
                 <label class="form-sublabel">Payment Mode</label>
-                <select class="form-select" [ngModel]="paymentMode()" (ngModelChange)="paymentMode.set($event)">
+                <select class="form-select" [ngModel]="paymentMode()" [disabled]="!canAddSchedule()"
+                  (ngModelChange)="paymentMode.set($event)">
                   <option value="UPI">UPI</option>
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
@@ -382,6 +397,7 @@
         }
 
         <!-- Submit -->
+        @if (canAddSchedule()) {
         <div class="action-footer">
           <button type="button" class="btn-primary"
             [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0)"
@@ -389,11 +405,17 @@
             {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
           </button>
         </div>
+        }
     </div>
     }
 
     @if (activeTab() === 'weekly') {
     <div class="workspace-card">
+      @if (!canWriteSchedule()) {
+      <div class="alert alert-warning d-flex align-items-center mb-3 py-2 px-3 small" role="status">
+        Read-only access: you can review the patient's treatment plans, but cannot modify weekly schedules.
+      </div>
+      }
 
       <div class="section-title-bar">
         <h4 class="card-heading">Weekly Treatment Scheduling</h4>
@@ -433,9 +455,11 @@
             <div class="weekly-rows-container">
               <div class="rows-header">
                 <label class="form-label">Weekly Schedule Dates & Slots</label>
+                @if (canAddSchedule() || canEditSchedule()) {
                 <button type="button" class="btn-secondary-sm" (click)="addWeeklySession()">
                   + Add Session Date
                 </button>
+                }
               </div>
 
               <div class="session-rows">
@@ -444,10 +468,10 @@
                   <span class="row-num">Day {{ idx + 1 }}</span>
 
                   <input type="date" class="form-input date-col" [ngModel]="sess.date"
-                    (ngModelChange)="onDraftDateChange(sess, $event)" />
+                    [disabled]="!canWriteSchedule()" (ngModelChange)="onDraftDateChange(sess, $event)" />
 
                   <select class="form-select slot-col" [ngModel]="sess.slotId"
-                    (ngModelChange)="onDraftSlotChange(sess, $event)">
+                    [disabled]="!canWriteSchedule()" (ngModelChange)="onDraftSlotChange(sess, $event)">
                     @if (sess.daySlots && sess.daySlots.length > 0) {
                     @for (slot of sess.daySlots; track slot.id) {
                     <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}
@@ -464,16 +488,18 @@
                   </select>
 
                   @if (canAssignPractitioner) {
-                  <select class="form-select doc-col" [(ngModel)]="sess.therapist">
+                  <select class="form-select doc-col" [disabled]="!canWriteSchedule()" [(ngModel)]="sess.therapist">
                     @for (doc of practitioners(); track doc.id) {
                     <option [value]="doc.name">{{ doc.name }}</option>
                     }
                   </select>
                   }
 
+                  @if (canDeleteSchedule() || canEditSchedule()) {
                   <button type="button" class="btn-remove" (click)="removeWeeklySession(idx)" title="Remove day">
                     ✕
                   </button>
+                  }
                 </div>
                 } @empty {
                 <div class="empty-rows-hint">
@@ -483,6 +509,7 @@
               </div>
             </div>
 
+            @if (canAddSchedule() || canEditSchedule()) {
             <div class="action-footer">
               <button type="button" class="btn-primary"
                 [disabled]="weeklyDraftSessions().length === 0 || isSavingWeeklySchedule()"
@@ -491,6 +518,7 @@
                 weeklyDraftSessions().length + ' Days)') }}
               </button>
             </div>
+            }
 
           </div>
           }
@@ -499,12 +527,18 @@
         }
       </div>
       } @else {
+      @if (canAddSchedule()) {
       <div class="empty-state-box">
         <p>This patient has no active treatment plan purchased.</p>
         <button type="button" class="btn-primary" (click)="activeTab.set('assign-plan')">
           + Add Plan to Patient
         </button>
       </div>
+      } @else {
+      <div class="empty-state-box">
+        <p>This patient has no active treatment plan purchased.</p>
+      </div>
+      }
       }
 
     </div>
@@ -633,6 +667,7 @@
         </div>
       </div>
 
+      @if (canAddSchedule()) {
       <div class="action-footer">
         <button type="button" class="btn-primary" [disabled]="!selectedPatient() || isAssigningPlan()"
           (click)="submitAssignPlan()">
@@ -640,6 +675,7 @@
           'Patient')) }}
         </button>
       </div>
+      }
 
     </div>
     }

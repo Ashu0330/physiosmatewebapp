@@ -82,6 +82,7 @@
                 }
               </div>
 
+              @if (canAddScheduleTreatment()) {
               <a routerLink="/doctor-dashboard/schedule-treatment" class="btn-primary-action"
                 style="background-color: #0F766E; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -92,10 +93,13 @@
                 </svg>
                 Schedule Treatment
               </a>
+              }
 
+              @if (canAddPatientTab()) {
               <button type="button" class="btn-primary-action" (click)="selectTab('add-patient')">
                 Add Patient
               </button>
+              }
             </div>
           </div>
 
@@ -417,11 +421,13 @@
                     <!-- Action -->
                     <td>
                       <div class="action-btn-row">
+                        @if (canEditDashboardActions()) {
                         <button type="button" class="btn-status-action start" data-bs-toggle="modal"
                           data-bs-target="#paymentModal" (click)="openPaymentModal(item)">
                           Payment
                         </button>
-                        @if (canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
+                        }
+                        @if (canEditDashboardActions() && canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
                           data-bs-target="#assignPatientModal" (click)="openAssignConsultancyModal(item)">
                           Assign Patient
@@ -575,14 +581,16 @@
                     <td>
                       <div class="action-btn-row">
                         @if (!isBothPaid(item)) {
+                        @if (canEditDashboardActions()) {
                         <button type="button" class="btn-status-action start" data-bs-toggle="modal"
                           data-bs-target="#paymentModal" (click)="openAppointmentPaymentModal(item, 'all')">
                           Pay
                         </button>
+                        }
                         } @else {
                         <span class="completed-text">&#10003; Paid</span>
                         }
-                        @if (canAssignPatient(item.appointmentStatus, item.appointmentId, item.assignedPractitionerId)) {
+                        @if (canEditDashboardActions() && canAssignPatient(item.appointmentStatus, item.appointmentId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
                           data-bs-target="#assignPatientModal" (click)="openAssignAppointmentModal(item)">
                           Assign Patient
