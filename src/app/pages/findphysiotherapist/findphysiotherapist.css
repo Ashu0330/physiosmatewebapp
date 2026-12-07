@@ -973,4 +973,15 @@
   .fp-value-props-bar {
     grid-template-columns: 1fr;
   }
+
+  .fp-section-header {
+    flex-direction: column;
+  }
+  .fp-search-wrapper{
+    height: 100px;
+    padding: 16px;
+  }
+  .fp-promo-banner{
+    flex-direction: column-reverse;
+  }
 }
