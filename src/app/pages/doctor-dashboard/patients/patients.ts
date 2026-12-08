@@ -19,6 +19,7 @@ export interface EMRPatient {
   patientId?: number;
   userId?: number;
   patientCode: string;
+  firstVisitDate: string;
   fullName: string;
   age: number;
   gender: 'Female' | 'Male';
@@ -314,6 +315,7 @@ export class Patients implements OnInit {
 
     return {
       id: p.patientCode ?? `PT-${p.userId ?? p.id ?? ''}`,
+      firstVisitDate: p.firstVisitDate,
       patientId: Number(patientId),
       userId: rawUserId > 0 ? rawUserId : undefined,
       patientCode: p.patientCode ?? `PT-${p.userId ?? p.id ?? ''}`,
