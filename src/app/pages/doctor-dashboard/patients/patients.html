@@ -159,54 +159,60 @@
         <!-- Patient Cards Grid (screenshot layout styled with PhysiosMate theme) -->
         <div class="patient-cards-grid">
           @for (pt of filteredPatientCards(); track pt.id) {
-          <div class="patient-card-item" (click)="openPatientEMR(pt)">
-
-            <!-- Left: Silhouette Avatar Placeholder -->
-            <div class="card-avatar-box">
-              <svg class="avatar-silhouette-svg" viewBox="0 0 24 24" fill="#94A3B8">
-                <path
-                  d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-              </svg>
-              <span class="avatar-initials-chip">{{ getInitials(pt.fullName) }}</span>
+          <div class="patient_card" (click)="openPatientEMR(pt)">
+            <div class="card-footer-line">
+              <span class="status-indicator-dot" [class.active]="pt.status === 'Active'"
+                [class.completed]="pt.status === 'Completed'">
+                Registration Date: {{ pt.firstVisitDate | date : "dd/MM/yyyy" }}
+              </span>
+              <span class="card-pt-code"># {{ pt.patientCode }}</span>
             </div>
-
-            <!-- Right: Patient Details -->
-            <div class="card-info-box">
-              <div class="card-header-line">
-                <h5 class="card-pt-name">{{ pt.fullName }}</h5>
-                <span class="card-pt-code"># {{ pt.patientCode }}</span>
-              </div>
-
-              <div class="card-demographics">
-                <span class="pt-gender">{{ pt.gender }}</span>
-                <span class="pt-dot"></span>
-                <span class="pt-age">{{ pt.age }} Yrs</span>
-              </div>
-
-              <div class="card-phone-line">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="patient-card-item">
+              <!-- Left: Silhouette Avatar Placeholder -->
+              <div class="card-avatar-box">
+                <svg class="avatar-silhouette-svg" viewBox="0 0 24 24" fill="#94A3B8">
                   <path
-                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
-                  </path>
+                    d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                 </svg>
-                <span>{{ pt.phone }}</span>
+                <span class="avatar-initials-chip">{{ getInitials(pt.fullName) }}</span>
               </div>
 
-              @if (pt.primaryCondition) {
-              <div class="card-condition-line" [title]="pt.primaryCondition">
-                <span class="condition-badge">{{ pt.primaryCondition }}</span>
-              </div>
-              }
+              <!-- Right: Patient Details -->
+              <div class="card-info-box">
+                <div class="card-header-line">
+                  <h5 class="card-pt-name">{{ pt.fullName }}</h5>                  
+                </div>
 
-              <div class="card-footer-line">
-                <span class="status-indicator-dot" [class.active]="pt.status === 'Active'"
-                  [class.completed]="pt.status === 'Completed'">
-                  {{ pt.status }}
-                </span>
-                <span class="link-open-emr">View EMR &rarr;</span>
+                <div class="card-demographics">
+                  <span class="pt-gender">{{ pt.gender }}</span>
+                  <span class="pt-dot"></span>
+                  <span class="pt-age">{{ pt.age }} Yrs</span>
+                </div>
+
+                <div class="card-phone-line">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                    </path>
+                  </svg>
+                  <span>{{ pt.phone }}</span>
+                </div>
+
+                @if (pt.primaryCondition) {
+                <div class="card-condition-line" [title]="pt.primaryCondition">
+                  <span class="condition-badge">{{ pt.primaryCondition }}</span>
+                </div>
+                }
+
               </div>
             </div>
-
+            <div class="card-footer-line">
+              <span class="status-indicator-dot" [class.active]="pt.status === 'Active'"
+                [class.completed]="pt.status === 'Completed'">
+                {{ pt.status }}
+              </span>
+              <span class="link-open-emr">View EMR &rarr;</span>
+            </div>
           </div>
           } @empty {
           <div class="empty-cards-state">
@@ -529,8 +535,7 @@
                     @if (report.filePath) {
                     <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
                     }
-                    <button type="button" class="btn-download-file"
-                      [disabled]="downloadingReportId() === report.id"
+                    <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
                       (click)="downloadHealthReport(report)">
                       {{ downloadingReportId() === report.id ? '...' : 'Download' }}
                     </button>
@@ -1075,12 +1080,13 @@
             <p class="subtab-subtitle">Diagnostic scans, radiological imaging, and clinical evaluation PDFs</p>
           </div>
           <div class="header-action-group">
-            <button type="button" class="btn-table-outline"
-              (click)="loadPatientHealthReports()" [disabled]="isLoadingHealthReports()">
+            <button type="button" class="btn-table-outline" (click)="loadPatientHealthReports()"
+              [disabled]="isLoadingHealthReports()">
               <span>{{ isLoadingHealthReports() ? 'Refreshing...' : 'Refresh' }}</span>
             </button>
             @if (canAddPatient() || canEditPatient()) {
-            <button type="button" class="btn-primary-action-sm" (click)="openHealthReportUploadModal()">Upload File</button>
+            <button type="button" class="btn-primary-action-sm" (click)="openHealthReportUploadModal()">Upload
+              File</button>
             }
           </div>
         </div>
@@ -1104,15 +1110,16 @@
               </svg>
             </div>
             <div class="file-details">
-              <h5 class="file-name" [title]="report.reportName || 'Medical Report'">{{ report.reportName || 'Medical Report' }}</h5>
-              <span class="file-meta">{{ getReportTypeLabel(report.filePath) }} &bull; {{ formatReportDate(report.uploadedAt) }}</span>
+              <h5 class="file-name" [title]="report.reportName || 'Medical Report'">{{ report.reportName || 'Medical
+                Report' }}</h5>
+              <span class="file-meta">{{ getReportTypeLabel(report.filePath) }} &bull; {{
+                formatReportDate(report.uploadedAt) }}</span>
             </div>
             <div class="pc-report-actions">
               @if (report.filePath) {
               <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
               }
-              <button type="button" class="btn-download-file"
-                [disabled]="downloadingReportId() === report.id"
+              <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
                 (click)="downloadHealthReport(report)">
                 {{ downloadingReportId() === report.id ? 'Downloading...' : 'Download' }}
               </button>
@@ -1336,8 +1343,8 @@
         <div class="form-group">
           <label for="health-report-title">Report Title *</label>
           <input id="health-report-title" type="text" class="modal-input"
-            placeholder="e.g. Spine MRI Scan, X-Ray Report"
-            [ngModel]="healthReportTitle()" (ngModelChange)="healthReportTitle.set($event)" />
+            placeholder="e.g. Spine MRI Scan, X-Ray Report" [ngModel]="healthReportTitle()"
+            (ngModelChange)="healthReportTitle.set($event)" />
         </div>
       </div>
       <div class="modal-foot">
