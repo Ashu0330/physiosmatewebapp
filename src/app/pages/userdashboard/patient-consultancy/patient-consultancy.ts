@@ -5,9 +5,11 @@ import { ConsultancyItem, MyBooking } from '../../../models/usermode';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { Userservice } from '../../../services/userservice';
 import { Authservice } from '../../../services/authservice';
+import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { SharedModule } from '../../../shared/shared-module';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { parsePositiveId } from '../../../helper/utilities';
 
 @Component({
   selector: 'app-patient-consultancy',
@@ -23,6 +25,7 @@ export class PatientConsultancy implements OnInit {
   private userService = inject(Userservice);
   private authService = inject(Authservice);
   private apiService = inject(ApiService);
+  private relationshipService = inject(ClinicRelationshipService);
 
   isLoading = false;
 
@@ -31,6 +34,7 @@ export class PatientConsultancy implements OnInit {
   showConsultancyModal = false;
 
   consultancy = signal<ConsultancyItem[]>([]);
+  cancellingBookingId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.GetAllConsultancy();
@@ -50,21 +54,52 @@ export class PatientConsultancy implements OnInit {
     item.isExpanded = !item.isExpanded;
   }
 
-  cancelConsultancy(item: ConsultancyItem, event?: Event): void {
+  private resolveConsultancyId(item: ConsultancyItem): number | null {
+    return parsePositiveId((item as any)?.consultancyId ?? item?.bookingId ?? item?.id);
+  }
+
+  isCancellingItem(item: ConsultancyItem): boolean {
+    const id = this.resolveConsultancyId(item);
+    return id !== null && this.cancellingBookingId() === id;
+  }
+
+  async cancelConsultancy(item: ConsultancyItem, event?: Event): Promise<void> {
     if (event) event.stopPropagation();
-    if (item.status === 'Cancelled') return;
+    if ((item.status || '').toLowerCase() === 'cancelled') return;
+
+    const bookingId = this.resolveConsultancyId(item);
+    if (!bookingId) {
+      this.sweetAlert.toastError('No linked consultancy record found.');
+      return;
+    }
+
     const doctor = item.assignedPractitionerName || item.doctorName || 'Doctor';
-    this.sweetAlert.confirm(
+    const confirmResult = await this.sweetAlert.confirm(
       'Cancel Consultation?',
       `Are you sure you want to cancel your consultation with ${doctor}?`,
       'Yes, Cancel',
       'Keep Booking'
-    ).then((result: any) => {
-      if (result.isConfirmed) {
+    );
+    if (!confirmResult?.isConfirmed) return;
+
+    this.cancellingBookingId.set(bookingId);
+    try {
+      const res = await this.relationshipService.cancelConsultancyBooking(bookingId, { isPatient: true });
+      if (res?.isSuccess) {
         item.status = 'Cancelled';
-        this.sweetAlert.toastSuccess('Consultation cancelled successfully');
+        this.consultancy.update(list =>
+          list.map(c => (this.resolveConsultancyId(c) === bookingId ? { ...c, status: 'Cancelled' } : c))
+        );
+        this.sweetAlert.toastSuccess(res.message || 'Consultation cancelled successfully');
+        void this.GetAllConsultancy();
+      } else {
+        this.sweetAlert.toastError(res?.message || 'Failed to cancel consultation.');
       }
-    });
+    } catch (err: any) {
+      this.sweetAlert.toastError(err?.error?.message || 'Unable to cancel consultation. Please try again.');
+    } finally {
+      this.cancellingBookingId.set(null);
+    }
   }
 
   rescheduleConsultancy(item: ConsultancyItem, event?: Event): void {

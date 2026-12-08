@@ -4,6 +4,11 @@ import { Authservice } from './authservice';
 import { ApiEndPoints } from '../helper/api-endpoints';
 import { ApiResponse } from '../models/apiresponse';
 import {
+  ConsultancySlotOption,
+  extractAvailabilitySlotsForDate,
+  parsePositiveId
+} from '../helper/utilities';
+import {
   AddClinicUserViewModel,
   CheckClinicMenuAccessViewModel,
   ClinicBranchDto,
@@ -378,5 +383,106 @@ export class ClinicRelationshipService {
       ApiEndPoints.CheckClinicAccess,
       model
     );
+  }
+
+  /**
+   * Loads active consultancy availability slots using the same GetAvailability contract
+   * as AddPatient (ClinicId + branchId in clinic admin/receptionist context, else practitionerId).
+   */
+  async loadAvailableConsultancySlots(options: {
+    date?: string | null;
+    practitionerId?: number | null;
+    branchId?: number | null;
+    routeBranchId?: unknown;
+  } = {}): Promise<ConsultancySlotOption[]> {
+    const resolvedBranch =
+      parsePositiveId(options.branchId) ?? this.authService.getActiveClinicBranchId(options.routeBranchId);
+
+    if (
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !resolvedBranch
+    ) {
+      return [];
+    }
+
+    let query = '';
+    const isClinicSlotScope = this.authService.isReceptionistWorkspace() || this.authService.canAssignPractitioner();
+    if (isClinicSlotScope) {
+      const clinicId = await this.resolveCurrentClinicId();
+      if (clinicId > 0) {
+        const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
+        query = `ClinicId=${clinicId}${branchQuery}`;
+      }
+    }
+
+    if (!query) {
+      const pid =
+        parsePositiveId(options.practitionerId) ??
+        parsePositiveId(this.authService.getEffectivePractitionerId() ?? null);
+      if (pid && pid > 0) {
+        query = `practitionerId=${pid}`;
+      } else {
+        const clinicId = await this.resolveCurrentClinicId();
+        if (clinicId > 0) {
+          const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
+          query = `ClinicId=${clinicId}${branchQuery}`;
+        }
+      }
+    }
+
+    if (!query) return [];
+
+    try {
+      const res = await this.apiService.Get<any>(`${ApiEndPoints.GetAvailability}?${query}`);
+      if (res?.isSuccess && res.data) {
+        return extractAvailabilitySlotsForDate(res.data, options.date);
+      }
+    } catch {
+      return [];
+    }
+    return [];
+  }
+
+  /**
+   * Cancels a consultancy booking via Consultancy/CancelConsultancy.
+   * Sends consultancyId + id along with:
+   * - clinicId only (when acting in a Clinic workspace)
+   * - practitionerId only (when acting as a Practitioner)
+   * - no provider ID (when acting as a Patient; resolved from token on backend)
+   */
+  async cancelConsultancyBooking(
+    consultancyId: number,
+    options: { isPatient?: boolean } = {}
+  ): Promise<ApiResponse<boolean>> {
+    const payload: Record<string, any> = {
+      id: consultancyId,
+      consultancyId,
+    };
+
+    if (!options.isPatient) {
+      if (this.authService.canAssignPractitioner()) {
+        const clinicId =
+          Number(this.authService.getActiveClinicId() || 0) ||
+          (await this.resolveCurrentClinicId());
+        if (clinicId > 0) {
+          payload['clinicId'] = clinicId;
+        }
+      } else {
+        const practitionerId = Number(this.authService.getEffectivePractitionerId() || 0);
+        if (practitionerId > 0) {
+          payload['practitionerId'] = practitionerId;
+        } else {
+          const clinicId =
+            Number(this.authService.getActiveClinicId() || 0) ||
+            (await this.resolveCurrentClinicId());
+          if (clinicId > 0) {
+            payload['clinicId'] = clinicId;
+          }
+        }
+      }
+    }
+
+    return await this.apiService.Post<boolean>(ApiEndPoints.CancelConsultancy, payload);
   }
 }

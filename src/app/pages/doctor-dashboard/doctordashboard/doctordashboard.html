@@ -361,7 +361,13 @@
                     <td>
                       <div class="time-block">
                         <span class="time-primary">{{ item.consultancyDate | date:'dd MMM yyyy' }}</span>
-                        <span class="time-sub">{{ item.consultancyDate | date:'hh:mm a' }}</span>
+                        <span class="time-sub">
+                          @if (item.startTime) {
+                            {{ formatConsultancyTime(item.startTime) }}@if (item.endTime) { - {{ formatConsultancyTime(item.endTime) }} }
+                          } @else {
+                            {{ item.consultancyDate | date:'hh:mm a' }}
+                          }
+                        </span>
                       </div>
                     </td>
 
@@ -402,7 +408,8 @@
                       <span class="apt-status-pill"
                         [class.scheduled]="item.consultancyStatus === 'Scheduled' || item.consultancyStatus === 'Booked'"
                         [class.in-progress]="item.consultancyStatus === 'In-Progress'"
-                        [class.completed]="item.consultancyStatus === 'Completed'">
+                        [class.completed]="item.consultancyStatus === 'Completed'"
+                        [class.failed]="(item.consultancyStatus || '').toLowerCase() === 'cancelled'">
                         {{ item.consultancyStatus || '—' }}
                       </span>
                     </td>
@@ -421,8 +428,23 @@
                       <div class="action-btn-row">
                         @if (canEditDashboardActions()) {
                         <button type="button" class="btn-status-action start" data-bs-toggle="modal"
-                          data-bs-target="#paymentModal" (click)="openPaymentModal(item)">
+                          data-bs-target="#paymentModal"
+                          [disabled]="(item.consultancyStatus || '').toLowerCase() === 'cancelled'"
+                          (click)="openPaymentModal(item)">
                           Payment
+                        </button>
+                        }
+                        @if (canEditDashboardActions() && (item.consultancyId ?? 0) > 0) {
+                        <button type="button" class="btn-status-action edit-consultancy-btn" data-bs-toggle="modal"
+                          data-bs-target="#editConsultancyModal"
+                          [disabled]="(item.consultancyStatus || '').toLowerCase() === 'cancelled'"
+                          (click)="openEditConsultancyModal(item)">
+                          Edit
+                        </button>
+                        <button type="button" class="btn-status-action cancel-consultancy-btn"
+                          [disabled]="(item.consultancyStatus || '').toLowerCase() === 'cancelled' || cancellingConsultancyId() === item.consultancyId"
+                          (click)="cancelConsultancy(item)">
+                          {{ cancellingConsultancyId() === item.consultancyId ? 'Cancelling...' : 'Cancel' }}
                         </button>
                         }
                         @if (canEditDashboardActions() && canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
@@ -857,6 +879,119 @@
             </div>
           </div>
           <!-- ── End Assign Patient Modal ────────────────────────────────────── -->
+
+          <!-- ── Edit Consultancy Modal ──────────────────────────────────────── -->
+          <div class="modal fade" id="editConsultancyModal" tabindex="-1" aria-labelledby="editConsultancyModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered payment-modal-dialog" role="document">
+              <div class="modal-content payment-modal-content">
+                @if (selectedEditConsultancy(); as target) {
+                <form (ngSubmit)="submitConsultancyUpdate()">
+                  <div class="modal-header payment-modal-header">
+                    <div class="payment-modal-heading">
+                      <span class="payment-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                          <line x1="16" y1="2" x2="16" y2="6"></line>
+                          <line x1="8" y1="2" x2="8" y2="6"></line>
+                          <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                      </span>
+                      <span>
+                        <h5 class="modal-title" id="editConsultancyModalLabel">Update Consultancy</h5>
+                        <span class="payment-modal-subtitle">Reschedule date, time slot, or assigned practitioner</span>
+                      </span>
+                    </div>
+                    <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
+                      aria-label="Close"></button>
+                  </div>
+
+                  <div class="modal-body payment-modal-body">
+                    <div class="payment-patient-card mb-3">
+                      <span class="payment-patient-avatar">{{ getInitials(target.fullName) }}</span>
+                      <div class="payment-patient-info">
+                        <span class="payment-patient-name">{{ target.fullName }}</span>
+                        <span class="payment-patient-meta">
+                          PT-{{ target.patientId }} &bull; {{ target.mobile || 'No mobile' }}
+                          @if (target.consultancyId) { &bull; Booking #{{ target.consultancyId }} }
+                        </span>
+                      </div>
+                      <span class="payment-patient-status">{{ target.consultancyStatus || 'Scheduled' }}</span>
+                    </div>
+
+                    <div class="payment-details-form">
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editConsultancyDate">
+                          CONSULTANCY DATE <span class="text-danger">*</span>
+                        </label>
+                        <input id="editConsultancyDate" type="date" class="form-control form-control-sm"
+                          [ngModel]="editConsultancyDate()" (ngModelChange)="onEditConsultancyDateChange($event)"
+                          name="editConsultancyDate" [disabled]="isUpdatingConsultancy()" required />
+                      </div>
+
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editConsultancySlotSelect">
+                          CONSULTANCY SLOT
+                          @if (isLoadingEditSlots()) { <span class="ms-1 fw-normal">(Loading...)</span> }
+                        </label>
+                        <select id="editConsultancySlotSelect" class="form-select form-select-sm"
+                          [ngModel]="editConsultancySlotId()" (ngModelChange)="onEditConsultancySlotSelected($event)"
+                          name="editConsultancySlotId" [disabled]="isLoadingEditSlots() || isUpdatingConsultancy()">
+                          <option [ngValue]="null">
+                            {{ isLoadingEditSlots() ? 'Loading slots...' : (editConsultancySlots().length === 0 ? 'No availability slots configured' : 'Select consultancy slot') }}
+                          </option>
+                          @for (s of editConsultancySlots(); track s.id) {
+                          <option [ngValue]="s.id">
+                            {{ formatConsultancyTime(s.startTime) }} &ndash; {{ formatConsultancyTime(s.endTime) }}
+                          </option>
+                          }
+                        </select>
+                        @if (editConsultancyStartTime() || editConsultancyEndTime()) {
+                        <div class="small text-muted mt-1">
+                          Time: {{ formatConsultancyTime(editConsultancyStartTime()) }}@if (editConsultancyEndTime()) { &ndash; {{ formatConsultancyTime(editConsultancyEndTime()) }} }
+                        </div>
+                        }
+                      </div>
+
+                      @if (canAssignPractitioner) {
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editConsultancyPractitionerSelect">
+                          ASSIGNED PRACTITIONER
+                        </label>
+                        <select id="editConsultancyPractitionerSelect" class="form-select form-select-sm"
+                          [ngModel]="editConsultancyPractitionerId()"
+                          (ngModelChange)="onEditPractitionerChange($event)"
+                          name="editConsultancyPractitionerId"
+                          [disabled]="isLoadingAssignPractitioners() || isUpdatingConsultancy()">
+                          <option [ngValue]="null">
+                            {{ isLoadingAssignPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
+                          </option>
+                          @for (prac of assignPractitioners(); track prac.id) {
+                          <option [ngValue]="prac.id">{{ prac.name }}</option>
+                          }
+                        </select>
+                      </div>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="modal-footer payment-modal-footer">
+                    <button type="button" class="payment-close-button" data-bs-dismiss="modal"
+                      #editConsultancyModalCloseBtn [disabled]="isUpdatingConsultancy()">
+                      Cancel
+                    </button>
+                    <button type="submit" class="payment-submit-button"
+                      [disabled]="isUpdatingConsultancy() || !editConsultancyDate()">
+                      {{ isUpdatingConsultancy() ? 'Updating...' : 'Save Changes' }}
+                    </button>
+                  </div>
+                </form>
+                }
+              </div>
+            </div>
+          </div>
+          <!-- ── End Edit Consultancy Modal ────────────────────────────────── -->
 
         </div>
         }

@@ -233,7 +233,8 @@
           <!-- Action Footer -->
           <div class="consultancy-card-footer">
             <div class="footer-btn-group">
-              <button type="button" class="btn-accordion-action btn-cancel" [disabled]="c.status === 'Cancelled'"
+              <button type="button" class="btn-accordion-action btn-cancel"
+                [disabled]="c.status === 'Cancelled' || isCancellingItem(c)"
                 (click)="cancelConsultancy(c, $event)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -241,9 +242,10 @@
                   <line x1="15" y1="9" x2="9" y2="15"></line>
                   <line x1="9" y1="9" x2="15" y2="15"></line>
                 </svg>
-                Cancel
+                {{ isCancellingItem(c) ? 'Cancelling...' : 'Cancel' }}
               </button>
-              <button type="button" class="btn-accordion-action btn-reschedule" [disabled]="c.status === 'Cancelled'"
+              <button type="button" class="btn-accordion-action btn-reschedule"
+                [disabled]="c.status === 'Cancelled' || isCancellingItem(c)"
                 (click)="rescheduleConsultancy(c, $event)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">

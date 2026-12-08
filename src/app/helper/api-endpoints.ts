@@ -49,6 +49,7 @@ export const ApiEndPoints = {
     GetAvailability: 'Consultancy/GetAvailability',
     AddAvailability: 'ProviderCatalog/AddAvailability',
     BookConsultancy: 'Consultancy/BookConsultancy',
+    CancelConsultancy: 'Consultancy/CancelConsultancy',
     MyBookings: 'Consultancy/MyBookings',
     MyAppointments: 'Appointment/MyAppointments',
     FinalizeConsultancy: 'Consultancy/FinalizeConsultancy',

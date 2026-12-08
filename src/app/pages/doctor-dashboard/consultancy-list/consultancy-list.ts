@@ -1,9 +1,17 @@
-import { Component, OnInit, effect, inject, signal, computed, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, OnInit, PLATFORM_ID, ViewChild, effect, inject, signal, computed, output } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import {
+  ConsultancySlotOption,
+  DateHelper,
+  closeBootstrapModal,
+  findMatchingSlotId,
+  parsePositiveId,
+  validateConsultancyUpdateInput
+} from '../../../helper/utilities';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
@@ -26,6 +34,7 @@ export class ConsultancyList implements OnInit {
   private permissionService = inject(ClinicPermissionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
 
   readonly canAddConsultation = computed(() => this.permissionService.canAdd('consultations'));
   readonly canEditConsultationList = computed(() =>
@@ -70,6 +79,21 @@ export class ConsultancyList implements OnInit {
   paymentAmount = signal<number>(1000);
   paymentMode = signal<string>('Cash');
   paymentStatusInput = signal<string>('Paid');
+
+  // Selected item for edit consultancy modal
+  @ViewChild('editConsultancyModalCloseBtn') editConsultancyModalCloseBtn?: ElementRef<HTMLButtonElement>;
+  selectedEditConsultancy = signal<PatientConsultancyDetails | null>(null);
+  editConsultancyDate = signal<string>('');
+  editConsultancyStartTime = signal<string>('');
+  editConsultancyEndTime = signal<string>('');
+  editConsultancyPractitionerId = signal<number | null>(null);
+  editPractitioners = signal<{ id: number; name: string }[]>([]);
+  isLoadingEditPractitioners = signal<boolean>(false);
+  editConsultancySlots = signal<ConsultancySlotOption[]>([]);
+  editConsultancySlotId = signal<number | null>(null);
+  isLoadingEditSlots = signal<boolean>(false);
+  isUpdatingConsultancy = signal<boolean>(false);
+  cancellingConsultancyId = signal<number | null>(null);
 
   // Pagination
   currentPage = signal<number>(1);
@@ -315,5 +339,234 @@ export class ConsultancyList implements OnInit {
       )
     );
     this.alertService.toastSuccess('Payment status updated successfully!');
+  }
+
+  formatConsultancyTime(raw?: string | null): string {
+    return DateHelper.formatDisplayTime(raw);
+  }
+
+  onEditPractitionerChange(val: number | string | null): void {
+    const pid = parsePositiveId(val);
+    this.editConsultancyPractitionerId.set(pid);
+    const target = this.selectedEditConsultancy();
+    void this.loadEditConsultancySlots(this.editConsultancyDate(), pid, target?.clinicBranchId ?? null);
+  }
+
+  onEditConsultancyDateChange(val: string): void {
+    this.editConsultancyDate.set(val);
+    const target = this.selectedEditConsultancy();
+    void this.loadEditConsultancySlots(val, this.editConsultancyPractitionerId(), target?.clinicBranchId ?? null, true);
+  }
+
+  onEditConsultancySlotSelected(val: number | string | null): void {
+    const slotId = parsePositiveId(val);
+    this.editConsultancySlotId.set(slotId);
+    const matched = this.editConsultancySlots().find(s => s.id === slotId);
+    if (matched) {
+      this.editConsultancyStartTime.set(matched.startTime);
+      this.editConsultancyEndTime.set(matched.endTime);
+    } else {
+      this.editConsultancyStartTime.set('');
+      this.editConsultancyEndTime.set('');
+    }
+  }
+
+  private async loadEditConsultancySlots(
+    date?: string | null,
+    practitionerId?: number | null,
+    branchId?: number | null,
+    clearTimesIfUnmatched = false
+  ): Promise<void> {
+    this.isLoadingEditSlots.set(true);
+    try {
+      const slots = await this.relationshipService.loadAvailableConsultancySlots({
+        date,
+        practitionerId,
+        branchId,
+        routeBranchId: this.route.snapshot.queryParamMap.get('branchId'),
+      });
+      this.editConsultancySlots.set(slots);
+      const matchedId = findMatchingSlotId(
+        slots,
+        this.editConsultancyStartTime(),
+        this.editConsultancyEndTime()
+      );
+      this.editConsultancySlotId.set(matchedId);
+      if (matchedId) {
+        const matched = slots.find(s => s.id === matchedId);
+        if (matched) {
+          this.editConsultancyStartTime.set(matched.startTime);
+          this.editConsultancyEndTime.set(matched.endTime);
+        }
+      } else if (clearTimesIfUnmatched && slots.length > 0) {
+        this.editConsultancyStartTime.set('');
+        this.editConsultancyEndTime.set('');
+      }
+    } finally {
+      this.isLoadingEditSlots.set(false);
+    }
+  }
+
+  async openEditConsultancy(item: PatientConsultancyDetails): Promise<void> {
+    if (!this.canEditConsultationList()) {
+      this.alertService.toastError('You do not have permission to edit consultancies.');
+      return;
+    }
+    const consultancyId = Number(item?.consultancyId ?? 0);
+    if (consultancyId <= 0) {
+      this.alertService.toastError('No linked consultancy record found.');
+      return;
+    }
+
+    const dateVal = DateHelper.toDateInputValue(item.consultancyDate);
+    const practitionerId = parsePositiveId(item.assignedPractitionerId ?? null);
+    this.selectedEditConsultancy.set(item);
+    this.editConsultancyDate.set(dateVal);
+    this.editConsultancyStartTime.set(item.startTime || '');
+    this.editConsultancyEndTime.set(item.endTime || '');
+    this.editConsultancyPractitionerId.set(practitionerId);
+    this.editConsultancySlots.set([]);
+    this.editConsultancySlotId.set(null);
+
+    if (this.canFilterByPractitioner()) {
+      this.isLoadingEditPractitioners.set(true);
+      try {
+        const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+        const branchId = parsePositiveId(item.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
+        const list = await this.relationshipService.loadActivePractitionerOptions(branchId);
+        this.editPractitioners.set(list);
+      } catch {
+        this.editPractitioners.set(this.practitioners());
+      } finally {
+        this.isLoadingEditPractitioners.set(false);
+      }
+    }
+
+    await this.loadEditConsultancySlots(dateVal, practitionerId, item.clinicBranchId ?? null);
+  }
+
+  async submitConsultancyUpdate(): Promise<void> {
+    if (!this.canEditConsultationList()) {
+      this.alertService.toastError('You do not have permission to update consultancies.');
+      return;
+    }
+    const target = this.selectedEditConsultancy();
+    const consultancyId = Number(target?.consultancyId ?? 0);
+    if (!target || consultancyId <= 0) {
+      this.alertService.toastError('No linked consultancy record found.');
+      return;
+    }
+
+    const validated = validateConsultancyUpdateInput(
+      this.editConsultancyDate(),
+      this.editConsultancyStartTime(),
+      this.editConsultancyEndTime()
+    );
+    if (validated.error) {
+      this.alertService.toastWarning(validated.error);
+      return;
+    }
+    const { consultancyDate, startTime, endTime } = validated;
+
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    const explicitBranchId = parsePositiveId(target.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
+    const practitionerId = this.canFilterByPractitioner()
+      ? this.editConsultancyPractitionerId()
+      : (parsePositiveId(target.assignedPractitionerId ?? null) ?? parsePositiveId(this.authService.getEffectivePractitionerId() ?? null));
+
+    const payload = this.authService.buildWorkspaceFilterPayload(
+      {
+        id: consultancyId,
+        patientId: target.patientId,
+        patientName: target.fullName,
+        consultancyDate,
+        startTime,
+        endTime,
+        slotTime: startTime && endTime ? `${startTime}-${endTime}` : null,
+        amount: target.fees ?? 0,
+        assignedPractitionerId: practitionerId,
+      },
+      {
+        explicitBranchId,
+        explicitPractitionerId: practitionerId,
+      }
+    );
+
+    this.isUpdatingConsultancy.set(true);
+    try {
+      const res = await this.apiService.Post<number>(ApiEndPoints.BookConsultancy, payload);
+      if (res?.isSuccess) {
+        this.consultancies.update(list =>
+          list.map(c =>
+            c.consultancyId === consultancyId
+              ? {
+                  ...c,
+                  consultancyDate,
+                  startTime: startTime ?? c.startTime,
+                  endTime: endTime ?? c.endTime,
+                  assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
+                }
+              : c
+          )
+        );
+        this.isUpdatingConsultancy.set(false);
+        this.closeEditConsultancyModal();
+        this.alertService.toastSuccess(res.message || 'Consultancy updated successfully!');
+        void this.loadConsultancies();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to update consultancy.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to update consultancy. Please try again.');
+    } finally {
+      this.isUpdatingConsultancy.set(false);
+    }
+  }
+
+  async cancelConsultancy(item: PatientConsultancyDetails): Promise<void> {
+    if (!this.canEditConsultationList()) {
+      this.alertService.toastError('You do not have permission to cancel consultancies.');
+      return;
+    }
+    const consultancyId = Number(item?.consultancyId ?? 0);
+    if (consultancyId <= 0 || (item?.consultancyStatus || '').trim().toLowerCase() === 'cancelled') {
+      return;
+    }
+
+    const confirmResult = await this.alertService.confirm(
+      'Cancel Consultation?',
+      `Are you sure you want to cancel consultation for ${item.fullName || 'this patient'}?`,
+      'Yes, Cancel',
+      'Keep Booking'
+    );
+    if (!confirmResult?.isConfirmed) return;
+
+    this.cancellingConsultancyId.set(consultancyId);
+    try {
+      const res = await this.relationshipService.cancelConsultancyBooking(consultancyId);
+      if (res?.isSuccess) {
+        this.consultancies.update(list =>
+          list.map(c =>
+            c.consultancyId === consultancyId ? { ...c, consultancyStatus: 'Cancelled' } : c
+          )
+        );
+        this.alertService.toastSuccess(res.message || 'Consultancy cancelled successfully!');
+        void this.loadConsultancies();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to cancel consultancy.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to cancel consultancy. Please try again.');
+    } finally {
+      this.cancellingConsultancyId.set(null);
+    }
+  }
+
+  closeEditConsultancyModal(): void {
+    closeBootstrapModal('consultancyEditModal', isPlatformBrowser(this.platformId), this.editConsultancyModalCloseBtn?.nativeElement, () => {
+      this.selectedEditConsultancy.set(null);
+      this.editConsultancySlots.set([]);
+      this.editConsultancySlotId.set(null);
+    });
   }
 }

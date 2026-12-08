@@ -696,13 +696,18 @@
   transition: all 0.15s ease;
 }
 
+.btn-status-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn-status-action.start {
   background-color: #10A896;
   color: #FFFFFF;
   border: 1px solid #10A896;
 }
 
-.btn-status-action.start:hover {
+.btn-status-action.start:hover:not(:disabled) {
   background-color: #087F76;
 }
 
@@ -1380,4 +1385,33 @@
   background-color: #F0FDFA;
   color: #0F766E;
   border-color: #087F76;
+}
+
+.btn-status-action.edit-consultancy-btn {
+  background-color: #F8FAFC;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+}
+
+.btn-status-action.edit-consultancy-btn:hover:not(:disabled) {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #93C5FD;
+}
+
+.btn-status-action.cancel-consultancy-btn {
+  background-color: #FFF1F2;
+  color: #DC2626;
+  border: 1px solid #FECDD3;
+}
+
+.btn-status-action.cancel-consultancy-btn:hover:not(:disabled) {
+  background-color: #FEE2E2;
+  color: #B91C1C;
+  border-color: #FCA5A5;
+}
+
+.btn-status-action.cancel-consultancy-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

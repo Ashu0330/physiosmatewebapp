@@ -180,7 +180,7 @@
               <!-- Right: Patient Details -->
               <div class="card-info-box">
                 <div class="card-header-line">
-                  <h5 class="card-pt-name">{{ pt.fullName }}</h5>                  
+                  <h5 class="card-pt-name">{{ pt.fullName }}</h5>
                 </div>
 
                 <div class="card-demographics">
@@ -535,10 +535,10 @@
                     @if (report.filePath) {
                     <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
                     }
-                    <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
+                    <!-- <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
                       (click)="downloadHealthReport(report)">
                       {{ downloadingReportId() === report.id ? '...' : 'Download' }}
-                    </button>
+                    </button> -->
                   </div>
                 </div>
                 }
@@ -1030,8 +1030,7 @@
                     <div class="addon-pay-line">
                       <span class="addon-pay-name">+ {{ addon.addOnName }}:</span>
                       <strong class="addon-pay-amt">&#8377;{{ addon.amount }}</strong>
-                      <span class="addon-pay-stat"
-                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid'">
+                      <span class="addon-pay-stat" [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid'">
                         ({{ addon.paymentStatus || 'Due' }})
                       </span>
                     </div>
@@ -1119,10 +1118,10 @@
               @if (report.filePath) {
               <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
               }
-              <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
+              <!-- <button type="button" class="btn-download-file" [disabled]="downloadingReportId() === report.id"
                 (click)="downloadHealthReport(report)">
                 {{ downloadingReportId() === report.id ? 'Downloading...' : 'Download' }}
-              </button>
+              </button> -->
             </div>
           </div>
           }
