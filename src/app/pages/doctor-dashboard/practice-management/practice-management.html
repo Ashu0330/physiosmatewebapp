@@ -10,7 +10,7 @@
     </div>
     <div class="pm-header-info">
       <h1 class="pm-title">Practice Setup</h1>
-      <p class="pm-subtitle">Manage your availability, appointment slots, subscription plans, and add-on services – all
+      <p class="pm-subtitle">Manage your availability, treatment slots, subscription plans, and add-on services – all
         in one place.</p>
     </div>
     @if (canChooseBranch) {
@@ -18,8 +18,8 @@
       <label class="pm-branch-label" id="pm-branch-label">Branch / Location</label>
       <div class="pm-dropdown" [class.is-open]="openDropdown() === 'branch'">
         <button type="button" id="pm-branch-select" class="pm-branch-select pm-dropdown-trigger"
-          aria-labelledby="pm-branch-label" aria-haspopup="listbox"
-          [attr.aria-expanded]="openDropdown() === 'branch'" (click)="toggleDropdown('branch', $event)">
+          aria-labelledby="pm-branch-label" aria-haspopup="listbox" [attr.aria-expanded]="openDropdown() === 'branch'"
+          (click)="toggleDropdown('branch', $event)">
           <span class="pm-dropdown-text">{{ selectedBranchLabel() }}</span>
           <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'branch'" width="14" height="14"
             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
@@ -34,8 +34,8 @@
             [attr.aria-selected]="!clinicBranchId" (click)="selectBranch(null, $event)">
             <span class="pm-dropdown-option-label">Main Clinic</span>
             @if (!clinicBranchId) {
-            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2.5">
+            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
               <polyline points="20 6 9 17 4 12" />
             </svg>
             }
@@ -46,8 +46,8 @@
             [attr.aria-selected]="clinicBranchId === b.id" (click)="selectBranch(b.id, $event)">
             <span class="pm-dropdown-option-label">{{ b.branchName }}</span>
             @if (clinicBranchId === b.id) {
-            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2.5">
+            <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5">
               <polyline points="20 6 9 17 4 12" />
             </svg>
             }
@@ -72,7 +72,7 @@
           <line x1="8" y1="2" x2="8" y2="6" />
           <line x1="3" y1="10" x2="21" y2="10" />
         </svg>
-        <svg *ngSwitchCase="'Appointment Slots'" width="16" height="16" viewBox="0 0 24 24" fill="none"
+        <svg *ngSwitchCase="'Treatment Slots'" width="16" height="16" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
           <line x1="16" y1="2" x2="16" y2="6" />
@@ -147,9 +147,9 @@
                 <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
                   [attr.aria-expanded]="openDropdown() === 'availDay'" (click)="toggleDropdown('availDay', $event)">
                   <span class="pm-dropdown-text">{{ getDayName(selectedDay()) }}</span>
-                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availDay'" width="13" height="13"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                    stroke-linejoin="round">
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availDay'" width="13"
+                    height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </button>
@@ -157,8 +157,7 @@
                 <div class="pm-dropdown-panel" role="listbox" aria-label="Day of Week">
                   @for (d of daysList; track d.id) {
                   <button type="button" class="pm-dropdown-option" [class.active]="selectedDay() === d.id" role="option"
-                    [attr.aria-selected]="selectedDay() === d.id"
-                    (click)="selectedDay.set(d.id); closeDropdown()">
+                    [attr.aria-selected]="selectedDay() === d.id" (click)="selectedDay.set(d.id); closeDropdown()">
                     <span class="pm-dropdown-option-label">{{ d.name }}</span>
                     @if (selectedDay() === d.id) {
                     <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -180,8 +179,7 @@
             <div class="pm-input-wrapper">
               <div class="pm-dropdown" [class.is-open]="openDropdown() === 'availStart'">
                 <button type="button" class="pm-select pm-dropdown-trigger" aria-haspopup="listbox"
-                  [attr.aria-expanded]="openDropdown() === 'availStart'"
-                  (click)="toggleDropdown('availStart', $event)">
+                  [attr.aria-expanded]="openDropdown() === 'availStart'" (click)="toggleDropdown('availStart', $event)">
                   <svg class="pm-dropdown-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10" />
@@ -228,9 +226,9 @@
                     <polyline points="12 6 12 12 16 14" />
                   </svg>
                   <span class="pm-dropdown-text">{{ getTimeLabel(endTime()) }}</span>
-                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availEnd'" width="13" height="13"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                    stroke-linejoin="round">
+                  <svg class="pm-dropdown-chevron" [class.rotated]="openDropdown() === 'availEnd'" width="13"
+                    height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </button>
@@ -287,7 +285,7 @@
         </div>
         <ol class="pm-info-list">
           <li>Add your weekly consultancy hours</li>
-          <li>Patients will be able to book appointments within these time slots</li>
+          <li>Patients will be able to book treatments within these time slots</li>
           <li>You can manage multiple slots per day</li>
           <li>Active slots will automatically enable booking for patients</li>
         </ol>
@@ -331,7 +329,7 @@
           </svg>
         </div>
         <h4>No Availability Slots Configured</h4>
-        <p>Add your available time slots above to allow patients to book appointments with you.</p>
+        <p>Add your available time slots above to allow patients to book treatments with you.</p>
       </div>
 
       <!-- Availability Table -->
@@ -379,8 +377,8 @@
 
   </div>
 
-  <!-- Tab Content: Appointment Slots -->
-  <div *ngIf="activeTab() === 'Appointment Slots'" class="pm-tab-content">
+  <!-- Tab Content: Treatment Slots -->
+  <div *ngIf="activeTab() === 'Treatment Slots'" class="pm-tab-content">
 
     <!-- Section Header Bar -->
     <div class="pm-section-card-header">
@@ -395,25 +393,26 @@
           </svg>
         </div>
         <div>
-          <h2 class="pm-section-title">Appointment Slots</h2>
-          <p class="pm-section-subtitle">Set appointment slots with patient capacity and manage when patients can book.
+          <h2 class="pm-section-title">Treatment Slots</h2>
+          <p class="pm-section-subtitle">Set Treatment slots with patient capacity and manage when patients can book.
           </p>
         </div>
       </div>
       @if (canAddPractice() || (showAppointmentSlotForm() && editingAppointmentSlotId() > 0 && canEditPractice())) {
       <button type="button" class="pm-btn-primary" (click)="toggleAppointmentSlotForm()">
-        {{ showAppointmentSlotForm() && editingAppointmentSlotId() === 0 ? 'Hide Form' : 'Add Appointment Slot' }}
+        {{ showAppointmentSlotForm() && editingAppointmentSlotId() === 0 ? 'Hide Form' : 'Add Treatment Slot' }}
       </button>
       }
     </div>
 
     <!-- Main Grid Layout (Form + How it works) -->
-    <div class="pm-grid-layout" *ngIf="showAppointmentSlotForm() && (editingAppointmentSlotId() > 0 ? canEditPractice() : canAddPractice())">
-      <!-- Add/Edit Appointment Slot Form Card -->
+    <div class="pm-grid-layout"
+      *ngIf="showAppointmentSlotForm() && (editingAppointmentSlotId() > 0 ? canEditPractice() : canAddPractice())">
+      <!-- Add/Edit Treatment Slot Form Card -->
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
-          {{ editingAppointmentSlotId() ? ('Edit Appointment Slot (ID: #' + editingAppointmentSlotId() + ')') : 'Add
-          Appointment Slot' }}
+          {{ editingAppointmentSlotId() ? ('Edit Treatment Slot (ID: #' + editingAppointmentSlotId() + ')') : 'Add
+          Treatment Slot' }}
         </h3>
 
         <div class="pm-form-grid">
@@ -434,9 +433,8 @@
                 @if (openDropdown() === 'apptDay') {
                 <div class="pm-dropdown-panel" role="listbox" aria-label="Day of Week">
                   @for (d of daysList; track d.id) {
-                  <button type="button" class="pm-dropdown-option" [class.active]="apptSlotDay() === d.id"
-                    role="option" [attr.aria-selected]="apptSlotDay() === d.id"
-                    (click)="apptSlotDay.set(d.id); closeDropdown()">
+                  <button type="button" class="pm-dropdown-option" [class.active]="apptSlotDay() === d.id" role="option"
+                    [attr.aria-selected]="apptSlotDay() === d.id" (click)="apptSlotDay.set(d.id); closeDropdown()">
                     <span class="pm-dropdown-option-label">{{ d.name }}</span>
                     @if (apptSlotDay() === d.id) {
                     <svg class="pm-dropdown-check" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -575,7 +573,7 @@
           <h4 class="pm-info-title">How it works?</h4>
         </div>
         <ol class="pm-info-list">
-          <li>Create recurring slots for consultation appointments</li>
+          <li>Create recurring slots for treatment sessions</li>
           <li>Set maximum patient capacity for each specific time slot</li>
           <li>Grouped neatly by day of the week for easy overview</li>
           <li>Active slots are immediately available for patient booking</li>
@@ -583,7 +581,7 @@
       </div>
     </div>
 
-    <!-- Table Card: Your Appointment Slots -->
+    <!-- Table Card: Your Treatment Slots -->
     <div class="pm-card pm-table-card">
       <div class="pm-table-header">
         <div class="pm-table-title-wrap">
@@ -597,7 +595,7 @@
             </svg>
           </div>
           <div>
-            <h3 class="pm-card-title">Your Appointment Slots</h3>
+            <h3 class="pm-card-title">Your Treatment Slots</h3>
             <p class="pm-card-subtitle">Manage capacity and active booking slots configured for your practice.</p>
           </div>
         </div>
@@ -606,7 +604,7 @@
       <!-- Loading State -->
       <div *ngIf="isLoadingAppointmentSlots()" class="pm-loading-state">
         <div class="pm-loading-spinner"></div>
-        <p>Loading appointment slots...</p>
+        <p>Loading treatment slots...</p>
       </div>
 
       <!-- Empty State -->
@@ -619,8 +617,8 @@
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
         </div>
-        <h4>No Appointment Slots Configured</h4>
-        <p>Add your available appointment slots with capacity above to allow patients to book.</p>
+        <h4>No Treatment Slots Configured</h4>
+        <p>Add your available treatment slots with capacity above to allow patients to book.</p>
       </div>
 
       <!-- Table View -->
@@ -948,7 +946,7 @@
         <div>
           <h2 class="pm-section-title">Add-on Services</h2>
           <p class="pm-section-subtitle">Offer optional chargeable add-ons that patients can include with their
-            appointments.</p>
+            treatments.</p>
         </div>
       </div>
       @if (canAddPractice() || (showAddonForm() && editingAddonId() > 0 && canEditPractice())) {
@@ -959,7 +957,8 @@
     </div>
 
     <!-- Add / Edit Form -->
-    <div class="pm-grid-layout" *ngIf="showAddonForm() && (editingAddonId() > 0 ? canEditPractice() : canAddPractice())">
+    <div class="pm-grid-layout"
+      *ngIf="showAddonForm() && (editingAddonId() > 0 ? canEditPractice() : canAddPractice())">
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
           {{ editingAddonId() ? ('Edit Add-on (ID: #' + editingAddonId() + ')') : 'Add Add-on Service' }}
@@ -1011,7 +1010,7 @@
         </div>
         <ol class="pm-info-list">
           <li>Create optional chargeable add-on services for your practice</li>
-          <li>Patients can select add-ons when booking appointments</li>
+          <li>Patients can select add-ons when booking treatments</li>
           <li>Each add-on has its own price, added to the booking total</li>
           <li>Easily edit or disable add-ons at any time</li>
         </ol>

@@ -30,7 +30,6 @@ interface TreatmentSlot {
   remainingSpots: number;
   isOpen: boolean;
 }
-type AppointmentSlot = TreatmentSlot;
 
 @Component({
   selector: 'app-addpatient',
@@ -80,6 +79,12 @@ export class Addpatient implements OnInit {
   startConsultationWith = output<DoctorPatient>();
 
   isSavingPatient = false;
+  readonly stateList = signal<any[]>([]);
+  readonly cityList = signal<any[]>([]);
+  isLoadingCities = false;
+  private fallbackStateName = '';
+  private fallbackCityName = '';
+  private latestCityLoadSeq = 0;
   practitioners: { id: number; name: string }[] = [];
   isLoadingPractitioners = false;
   clinicBranches = signal<ClinicBranchDto[]>([]);
@@ -137,6 +142,7 @@ export class Addpatient implements OnInit {
       }
     }
     void this.initBranchAndPractitioners();
+    void this.loadStates();
   }
 
   get canAssignPractitioner(): boolean {
@@ -310,8 +316,8 @@ export class Addpatient implements OnInit {
       dob: [''],
       age: [null],
       address: [''],
-      city: [''],
-      state: [''],
+      city: [null],
+      state: [null],
       fees: [0],
       visitType: [null],
       visitFor: [null],
@@ -330,7 +336,7 @@ export class Addpatient implements OnInit {
       phone: [''],
       height: [''],
       weight: [''],
-      primaryCondition: ['General Assessment']
+      // primaryCondition: ['General Assessment']
     });
   }
 
@@ -689,6 +695,117 @@ export class Addpatient implements OnInit {
     }
   }
 
+  // ─── State & City Dropdowns ──────────────────────────────────────────────
+  async loadStates(): Promise<void> {
+    try {
+      const res = await this.apiService.Get<any[]>(ApiEndPoints.GetAllState);
+      this.stateList.set(res.isSuccess && Array.isArray(res.data) ? res.data : []);
+    } catch {
+      this.stateList.set([]);
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
+  async onStateChange(): Promise<void> {
+    const stateId = Number(this.form.get('state')?.value || 0);
+    this.fallbackStateName = '';
+    this.fallbackCityName = '';
+    this.cityList.set([]);
+    this.form.patchValue({ city: null }, { emitEvent: false });
+    if (stateId > 0) {
+      await this.loadCitiesForState(stateId);
+    }
+  }
+
+  onCityChange(): void {
+    this.fallbackCityName = '';
+  }
+
+  async loadCitiesForState(stateId: number, cityIdToSet?: number | null): Promise<void> {
+    const seq = ++this.latestCityLoadSeq;
+    if (!stateId || stateId <= 0) {
+      this.isLoadingCities = false;
+      this.cityList.set([]);
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.isLoadingCities = true;
+    this.cdr.markForCheck();
+    try {
+      const res = await this.apiService.Get<any[]>(`${ApiEndPoints.GetAllCity}?stateId=${stateId}`);
+      if (seq !== this.latestCityLoadSeq) return;
+      this.cityList.set(res.isSuccess && Array.isArray(res.data) ? res.data : []);
+      if (cityIdToSet != null) {
+        this.form.patchValue({ city: cityIdToSet }, { emitEvent: false });
+      }
+    } catch {
+      if (seq === this.latestCityLoadSeq) {
+        this.cityList.set([]);
+      }
+    } finally {
+      if (seq === this.latestCityLoadSeq) {
+        this.isLoadingCities = false;
+        this.cdr.markForCheck();
+      }
+    }
+  }
+
+  private resolveLocationName(rawValue: unknown, list: any[], fallback: string): string {
+    const id = Number(rawValue || 0);
+    if (id > 0) {
+      const matched = list.find(item => Number(item?.id) === id);
+      if (matched?.name) return String(matched.name).trim();
+    }
+    if (typeof rawValue === 'string' && rawValue.trim() && isNaN(Number(rawValue))) {
+      return rawValue.trim();
+    }
+    return fallback.trim();
+  }
+
+  private findLocationOption(list: any[], rawValue: string): any {
+    const normalized = rawValue.trim().toLowerCase();
+    if (!normalized) return null;
+    const numericId = Number(normalized);
+    return list.find(item => {
+      const name = String(item?.name ?? '').trim().toLowerCase();
+      if (name && name === normalized) return true;
+      return !isNaN(numericId) && numericId > 0 && Number(item?.id) === numericId;
+    }) ?? null;
+  }
+
+  private async applyStateAndCityFromPatient(rawState: string, rawCity: string): Promise<void> {
+    this.fallbackStateName = rawState;
+    this.fallbackCityName = rawCity;
+    this.cityList.set([]);
+
+    if (!rawState) {
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.stateList().length === 0) {
+      await this.loadStates();
+    }
+
+    const matchedState = this.findLocationOption(this.stateList(), rawState);
+    if (!matchedState) {
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.form.patchValue({ state: matchedState.id }, { emitEvent: false });
+    await this.loadCitiesForState(Number(matchedState.id));
+
+    if (rawCity) {
+      const matchedCity = this.findLocationOption(this.cityList(), rawCity);
+      if (matchedCity) {
+        this.form.patchValue({ city: matchedCity.id }, { emitEvent: false });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
   // ─── DOB & Age Calculation ───────────────────────────────────────────────
   onDobChange(): void {
     const dob = this.form.get('dob')?.value;
@@ -747,6 +864,8 @@ export class Addpatient implements OnInit {
       const visitTypeValue = formVal.visitType ?? (
         formVal.visitFor === 'Consultation' ? 'Consultancy' : formVal.visitFor
       );
+      const stateName = this.resolveLocationName(formVal.state, this.stateList(), this.fallbackStateName);
+      const cityName = this.resolveLocationName(formVal.city, this.cityList(), this.fallbackCityName);
       const params = new URLSearchParams({
         FullName: formVal.fullName.trim(),
         Mobile: formVal.mobile.trim(),
@@ -754,8 +873,8 @@ export class Addpatient implements OnInit {
         ...(formVal.gender ? { Gender: formVal.gender as string } : {}),
         ...(formVal.dob ? { DOB: formVal.dob } : {}),
         ...(formVal.address?.trim() ? { Address: formVal.address.trim() } : {}),
-        ...(formVal.city?.trim() ? { City: formVal.city.trim() } : {}),
-        ...(formVal.state?.trim() ? { State: formVal.state.trim() } : {}),
+        ...(cityName ? { City: cityName } : {}),
+        ...(stateName ? { State: stateName } : {}),
         ...(visitTypeValue ? { VisitType: visitTypeValue } : {}),
         ...(formVal.visitMode ? { VisitMode: formVal.visitMode } : {}),
         ...(formVal.assignedPractitionerId != null
@@ -817,7 +936,7 @@ export class Addpatient implements OnInit {
 
         this.registeredPatient.set(newPatient);
         this.form.patchValue({ phone: formVal.mobile.trim() });
-        this.patientAdded.emit({ ...this.form.getRawValue() });
+        this.patientAdded.emit({ ...this.form.getRawValue(), city: cityName, state: stateName });
       } else {
         this.alert.success(res?.message || 'Failed to add patient.');
       }
@@ -842,6 +961,11 @@ export class Addpatient implements OnInit {
     }
     this.photoPreview = null;
     this.selectedSlot = undefined;
+    this.fallbackStateName = '';
+    this.fallbackCityName = '';
+    this.latestCityLoadSeq++;
+    this.isLoadingCities = false;
+    this.cityList.set([]);
     this.consultancySlots.set([]);
     this.treatmentSlots.set([]);
     this.registeredPatient.set(null);
@@ -891,6 +1015,8 @@ export class Addpatient implements OnInit {
 
       if (response && response.isSuccess && response.data?.items?.length > 0) {
         const patient = response.data.items[0];
+        const rawState = String(patient.state ?? patient.stateName ?? '').trim();
+        const rawCity = String(patient.city ?? '').trim();
         this.form.patchValue({
           fullName: patient.fullName ?? '',
           mobile: patient.mobile ?? mobile,
@@ -898,13 +1024,14 @@ export class Addpatient implements OnInit {
           gender: patient.gender ?? 'Male',
           dob: patient.dob ?? '',
           address: patient.address ?? '',
-          city: patient.city ?? '',
-          state: patient.state ?? '',
+          city: null,
+          state: null,
           userId: patient.userId,
           roleId: patient.roleId,
           phone: patient.phone ?? patient.mobile ?? mobile,
-          primaryCondition: patient.primaryCondition ?? 'General Assessment'
+          // primaryCondition: patient.primaryCondition ?? 'General Assessment'
         });
+        await this.applyStateAndCityFromPatient(rawState, rawCity);
 
         if (patient.dob) {
           this.onDobChange();

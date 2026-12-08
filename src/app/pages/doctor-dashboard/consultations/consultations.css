@@ -51,6 +51,7 @@
   margin: 0;
 }
 
+/*
 .btn-new-walkin {
   display: inline-flex;
   align-items: center;
@@ -73,6 +74,7 @@
   background: linear-gradient(135deg, #0F9786, #066962);
   transform: translateY(-1px);
 }
+*/
 
 /* ── FULL-WIDTH TOP PATIENT FILTER & SEARCH BAR ────────────────────────── */
 .top-patient-filter-bar {
@@ -2050,10 +2052,12 @@
     padding-bottom: 12px;
   }
 
+  /*
   .btn-new-walkin {
     width: 100%;
     justify-content: center;
   }
+  */
 
   .top-patient-filter-bar {
     padding: 12px 14px;

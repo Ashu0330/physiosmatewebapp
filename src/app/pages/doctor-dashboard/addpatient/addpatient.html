@@ -139,16 +139,29 @@
           <input id="doc-dob" formControlName="dob" type="date" class="form-input" (change)="onDobChange()" />
         </div>
 
-        <!-- Col 3: City -->
-        <div class="form-group">
-          <label class="form-label" for="doc-city">City</label>
-          <input id="doc-city" formControlName="city" type="text" class="form-input" placeholder="e.g. Mumbai" />
-        </div>
-
-        <!-- Col 4: State -->
+        <!-- Col 3: State -->
         <div class="form-group">
           <label class="form-label" for="doc-state">State</label>
-          <input id="doc-state" formControlName="state" type="text" class="form-input" placeholder="e.g. Maharashtra" />
+          <select id="doc-state" formControlName="state" class="form-select" (change)="onStateChange()">
+            <option [ngValue]="null">Select state</option>
+            @for (s of stateList(); track s.id) {
+            <option [ngValue]="s.id">{{ s.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Col 4: City -->
+        <div class="form-group">
+          <label class="form-label" for="doc-city">City</label>
+          <select id="doc-city" formControlName="city" class="form-select" (change)="onCityChange()"
+            [attr.disabled]="(!canAddPatientRecord() || isLoadingCities || cityList().length === 0) ? true : null">
+            <option [ngValue]="null">
+              {{ isLoadingCities ? 'Loading cities...' : (cityList().length === 0 ? 'Select state first' : 'Select city') }}
+            </option>
+            @for (c of cityList(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
         </div>
 
         @if (canChooseBranch) {

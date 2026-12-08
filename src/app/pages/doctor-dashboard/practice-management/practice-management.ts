@@ -106,7 +106,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   tabs: string[] = [
     'Availability',
-    'Appointment Slots',
+    'Treatment Slots',
     'Subscription Plans',
     'Add-on Services'
   ];
@@ -544,7 +544,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   async createAppointmentSlot(): Promise<void> {
     const allowed = this.editingAppointmentSlotId() > 0 ? this.canEditPractice() : this.canAddPractice();
     if (!allowed) {
-      this.showError('You do not have permission to save appointment slots.');
+      this.showError('You do not have permission to save treatment slots.');
       return;
     }
     if (!this.apptSlotDay() || !this.apptSlotStartTime() || !this.apptSlotEndTime()) {
@@ -588,7 +588,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         await this.loadAppointmentSlots();
         this.resetAppointmentSlotForm();
       } else {
-        this.showError(res?.message || 'Failed to save appointment slot.');
+        this.showError(res?.message || 'Failed to save treatment slot.');
       }
     } catch (e: any) {
       console.error('Create appointment slot error', e);

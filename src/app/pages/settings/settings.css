@@ -477,6 +477,13 @@
   box-shadow: 0 0 0 3px rgba(16, 168, 150, 0.12);
 }
 
+.form-input:disabled,
+.form-select:disabled {
+  background-color: #F8FAFC;
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+
 .input-danger-focus:focus {
   border-color: #EF4444 !important;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;

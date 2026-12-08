@@ -197,7 +197,7 @@
               </div>
             </div>
 
-            <div class="form-row-4">
+            <div class="form-row-3">
               <div class="form-group">
                 <label class="form-label" for="pat-gender">GENDER</label>
                 <select id="pat-gender" class="form-select" formControlName="gender">
@@ -207,14 +207,25 @@
                   <option value="other">Other</option>
                 </select>
               </div>
-              <div class="form-group col-span-2">
-                <label class="form-label" for="pat-city">CITY</label>
-                <input id="pat-city" type="text" class="form-input" placeholder="e.g. Mumbai" formControlName="city" />
-              </div>
               <div class="form-group">
                 <label class="form-label" for="pat-state">STATE</label>
-                <input id="pat-state" type="text" class="form-input" placeholder="e.g. Maharashtra"
-                  formControlName="state" />
+                <select id="pat-state" class="form-select" formControlName="state"
+                  (change)="onPersonalStateChange()">
+                  <option value="">Select state</option>
+                  @for (s of stateList(); track s.id) {
+                  <option [value]="s.name">{{ s.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pat-city">CITY</label>
+                <select id="pat-city" class="form-select" formControlName="city"
+                  [attr.disabled]="personalCityList().length === 0 ? true : null">
+                  <option value="">{{ personalCityList().length === 0 ? 'Select state first' : 'Select city' }}</option>
+                  @for (c of personalCityList(); track c.id) {
+                  <option [value]="c.name">{{ c.name }}</option>
+                  }
+                </select>
               </div>
             </div>
           </div>
@@ -272,12 +283,14 @@
               </div>
             </div>
 
-            <div class="form-row-4">
+            <div class="form-row-2">
+              <!--
               <div class="form-group col-span-2">
                 <label class="form-label" for="prac-clinicName">CLINIC / HOSPITAL AFFILIATION</label>
                 <input id="prac-clinicName" type="text" class="form-input" placeholder="Assigned clinic name"
                   formControlName="clinicName" readonly />
               </div>
+              -->
               <div class="form-group">
                 <label class="form-label">VERIFICATION STATUS</label>
                 <input type="text" class="form-input"

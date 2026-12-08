@@ -1,18 +1,23 @@
 import { Component, input, output, signal, computed, effect, inject, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { DoctorPatient, PatientConsultancyBooking, PatientAppointmentHistoryItem, Payment } from '../../../models/doctor-dashboard.model';
+import { HealthReport } from '../../../models/usermode';
 import { ApiService } from '../../../services/api.service';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { environment } from '../../../environment/environment';
 
 export interface EMRPatient {
   id: string;
   patientId?: number;
+  userId?: number;
   patientCode: string;
   fullName: string;
   age: number;
@@ -29,7 +34,7 @@ export interface EMRPatient {
   clinicalGroup: string;
   notes: string;
   medicalHistory: string[];
-  groups: string[];
+  // groups: string[];
   memberships: string;
   counts: {
     appointments: number;
@@ -51,6 +56,7 @@ export interface EMRPatient {
   styleUrl: './patients.css',
 })
 export class Patients implements OnInit {
+  private http = inject(HttpClient);
   private apiService = inject(ApiService);
   private authService = inject(Authservice);
   private relationshipService = inject(ClinicRelationshipService);
@@ -107,6 +113,16 @@ export class Patients implements OnInit {
   showEditModal = signal<boolean>(false);
   showPhotoModal = signal<boolean>(false);
 
+  // ─── Patient Health Reports (Medical History & Files) ─────────────────────
+  patientHealthReports = signal<HealthReport[]>([]);
+  isLoadingHealthReports = signal<boolean>(false);
+  showHealthReportModal = signal<boolean>(false);
+  isUploadingHealthReport = signal<boolean>(false);
+  healthReportTitle = signal<string>('');
+  selectedHealthReportFile = signal<File | null>(null);
+  downloadingReportId = signal<number | null>(null);
+  private latestHealthReportSeq = 0;
+
   // ─── Patient Consultations State (Matches pattern from Consultations component) ─
   patientConsultations = signal<PatientConsultancyBooking[]>([]);
   isLoadingConsultations = signal<boolean>(false);
@@ -138,7 +154,7 @@ export class Patients implements OnInit {
     userId: 1,
     roleId: 3,
     phone: '',
-    primaryCondition: 'General Assessment'
+    // primaryCondition: 'General Assessment'
   };
 
   private showError(msg: string): void { this.alert.toastError(msg); }
@@ -157,13 +173,14 @@ export class Patients implements OnInit {
       let matchesGroup = true;
       if (filter === 'recent-visited') matchesGroup = p.visitedCategory === 'recent-visited';
       else if (filter === 'recent-added') matchesGroup = p.visitedCategory === 'recent-added';
-      else if (filter === 'male') matchesGroup = p.gender === 'Male';
-      else if (filter === 'female') matchesGroup = p.gender === 'Female';
-      else if (filter === 'active') matchesGroup = p.status === 'Active';
-      else if (filter === 'completed') matchesGroup = p.status === 'Completed';
-      else if (filter === 'spine') matchesGroup = p.clinicalGroup === 'Spine Care';
-      else if (filter === 'sports') matchesGroup = p.clinicalGroup === 'Sports Rehab';
-      else if (filter === 'shoulder') matchesGroup = p.clinicalGroup === 'Shoulder Rehab';
+      // Smart & Clinical Group filters (commented out with sidebar)
+      // else if (filter === 'male') matchesGroup = p.gender === 'Male';
+      // else if (filter === 'female') matchesGroup = p.gender === 'Female';
+      // else if (filter === 'active') matchesGroup = p.status === 'Active';
+      // else if (filter === 'completed') matchesGroup = p.status === 'Completed';
+      // else if (filter === 'spine') matchesGroup = p.clinicalGroup === 'Spine Care';
+      // else if (filter === 'sports') matchesGroup = p.clinicalGroup === 'Sports Rehab';
+      // else if (filter === 'shoulder') matchesGroup = p.clinicalGroup === 'Shoulder Rehab';
 
       // Search match
       const matchesSearch = !query ||
@@ -293,10 +310,12 @@ export class Patients implements OnInit {
     }
 
     const patientId = p.patientId ?? p.id ?? p.userId ?? (parseInt(String(p.patientCode || p.id).replace(/\D/g, ''), 10) || 1);
+    const rawUserId = Number(p.userId ?? p.UserId ?? 0);
 
     return {
       id: p.patientCode ?? `PT-${p.userId ?? p.id ?? ''}`,
       patientId: Number(patientId),
+      userId: rawUserId > 0 ? rawUserId : undefined,
       patientCode: p.patientCode ?? `PT-${p.userId ?? p.id ?? ''}`,
       fullName: p.fullName ?? '',
       age,
@@ -307,13 +326,14 @@ export class Patients implements OnInit {
       dob: p.dob ?? '',
       address: p.address ?? '',
       emergencyContact: p.emergencyContact ?? '',
-      primaryCondition: p.primaryCondition ?? 'General Assessment',
+      // primaryCondition: p.primaryCondition ?? 'General Assessment',
+      primaryCondition: p.primaryCondition ?? '',
       status: (p.status === 'Completed' || p.status === 'Pending') ? p.status : 'Active',
       visitedCategory: p.visitedCategory ?? 'regular',
       clinicalGroup: p.clinicalGroup ?? 'General',
       notes: p.notes ?? '',
       medicalHistory: Array.isArray(p.medicalHistory) ? p.medicalHistory : [],
-      groups: Array.isArray(p.groups) ? p.groups : [],
+      // groups: Array.isArray(p.groups) ? p.groups : [],
       memberships: p.memberships ?? '',
       counts: {
         appointments: p.counts?.appointments ?? p.appointmentCount ?? 0,
@@ -369,6 +389,7 @@ export class Patients implements OnInit {
     { invNo: 'INV-2026-789', date: '15 Oct 2026', service: 'Initial Specialist Doctor Consultation', amount: '₹1,500', status: 'Paid', mode: 'UPI' }
   ];
 
+  /*
   // Dummy Files
   dummyFiles = [
     { title: 'Cervical Spine X-Ray (AP & Lateral View).pdf', size: '2.4 MB', date: '15 Oct 2026', doctor: 'Dr. Himanshu Suman' },
@@ -376,6 +397,7 @@ export class Patients implements OnInit {
     { title: 'Postural Spine Alignment Analysis.pdf', size: '1.2 MB', date: '15 Oct 2026', doctor: 'PhysiosMate Clinical' },
     { title: 'Discharge Summary & Home Rehab Guidelines.pdf', size: '850 KB', date: '25 Oct 2026', doctor: 'Dr. Himanshu Suman' }
   ];
+  */
 
 
   // User Actions
@@ -383,9 +405,11 @@ export class Patients implements OnInit {
     this.selectedPatient.set(patient);
     this.activeSubTab.set('profile');
     this.viewMode.set('emr');
+    this.patientHealthReports.set([]);
     const pid = patient.patientId ?? (Number(String(patient.id).replace(/\D/g, '')) || 1);
     this.loadPatientBookingHistory(pid);
     this.loadPatientAppointmentHistory(pid);
+    void this.loadPatientHealthReports(this.getPatientReportUserId(patient));
   }
 
   backToCards(): void {
@@ -405,8 +429,205 @@ export class Patients implements OnInit {
         this.loadPatientBookingHistory(pid);
       } else if (tab === 'appointments') {
         this.loadPatientAppointmentHistory(pid);
+      } else if (tab === 'files') {
+        void this.loadPatientHealthReports(this.getPatientReportUserId(p));
       }
     }
+  }
+
+  // ─── Patient Health Reports (GetHealthReport / AddHealthReport / DownloadHealthReport) ─
+  getPatientReportUserId(patient: EMRPatient | null = this.selectedPatient()): number {
+    return Number(patient?.userId || patient?.patientId || 0);
+  }
+
+  async loadPatientHealthReports(explicitUserId?: number): Promise<void> {
+    const uid = Number(explicitUserId ?? this.getPatientReportUserId());
+    const seq = ++this.latestHealthReportSeq;
+    if (!uid || uid <= 0) {
+      this.patientHealthReports.set([]);
+      this.isLoadingHealthReports.set(false);
+      return;
+    }
+
+    this.isLoadingHealthReports.set(true);
+    try {
+      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${uid}`);
+      if (seq !== this.latestHealthReportSeq) return;
+      const list = res?.isSuccess && Array.isArray(res.data) ? res.data : [];
+      this.patientHealthReports.set(list);
+    } catch {
+      if (seq === this.latestHealthReportSeq) {
+        this.patientHealthReports.set([]);
+      }
+    } finally {
+      if (seq === this.latestHealthReportSeq) {
+        this.isLoadingHealthReports.set(false);
+      }
+    }
+  }
+
+  openHealthReportUploadModal(): void {
+    if (!this.canAddPatient() && !this.canEditPatient()) {
+      this.showError('You do not have permission to upload health reports.');
+      return;
+    }
+    this.healthReportTitle.set('');
+    this.selectedHealthReportFile.set(null);
+    this.showHealthReportModal.set(true);
+  }
+
+  closeHealthReportUploadModal(): void {
+    this.showHealthReportModal.set(false);
+    this.selectedHealthReportFile.set(null);
+  }
+
+  onHealthReportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const file = input.files[0];
+      this.selectedHealthReportFile.set(file);
+      if (!this.healthReportTitle().trim()) {
+        this.healthReportTitle.set(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    }
+  }
+
+  async uploadPatientHealthReport(): Promise<void> {
+    const file = this.selectedHealthReportFile();
+    const title = this.healthReportTitle().trim();
+    const uid = this.getPatientReportUserId();
+
+    if (!file) {
+      this.showError('Please select a report file to upload.');
+      return;
+    }
+    if (!title) {
+      this.showError('Please enter a report title.');
+      return;
+    }
+    if (!uid || uid <= 0) {
+      this.showError('Missing patient user ID for uploading health report.');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('UserId', String(uid));
+    formData.append('ReportName', title);
+    formData.append('File', file, file.name);
+
+    this.isUploadingHealthReport.set(true);
+    try {
+      const res = await this.apiService.PostForm<boolean>(ApiEndPoints.AddHealthReport, formData);
+      if (res?.isSuccess) {
+        this.showSuccess(res.message || 'Health report uploaded successfully.');
+        this.closeHealthReportUploadModal();
+        await this.loadPatientHealthReports(uid);
+      } else {
+        this.showError(res?.message || 'Failed to upload health report.');
+      }
+    } catch {
+      this.showError('Unable to upload health report. Please try again.');
+    } finally {
+      this.isUploadingHealthReport.set(false);
+    }
+  }
+
+  viewHealthReport(report: HealthReport): void {
+    if (report.filePath) {
+      window.open(report.filePath, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  async downloadHealthReport(report: HealthReport): Promise<void> {
+    const reportId = Number(report.id || 0);
+    const uid = Number(report.userId || this.getPatientReportUserId());
+    if (!reportId || reportId <= 0 || !uid || uid <= 0) {
+      this.showError('Missing report or patient information.');
+      return;
+    }
+    if (this.downloadingReportId() === reportId) return;
+
+    this.downloadingReportId.set(reportId);
+    try {
+      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&userId=${uid}`;
+      const response = await firstValueFrom(
+        this.http.get(url, { responseType: 'blob', observe: 'response' })
+      );
+      const blob = response.body;
+      if (!blob || blob.size === 0) {
+        this.showError('Empty file received from server.');
+        return;
+      }
+      const fileName = this.resolveReportFilename(
+        response.headers.get('content-disposition'),
+        report.reportName || 'medical-report',
+        report.filePath || '',
+        blob.type
+      );
+      this.triggerBlobDownload(blob, fileName);
+    } catch {
+      this.showError('Failed to download health report.');
+    } finally {
+      this.downloadingReportId.set(null);
+    }
+  }
+
+  private resolveReportFilename(
+    contentDisposition: string | null,
+    title: string,
+    filePath: string,
+    mimeType: string
+  ): string {
+    if (contentDisposition) {
+      const utf8Match = contentDisposition.match(/filename\*\s*=\s*(?:UTF-8'')?([^;\r\n]+)/i);
+      if (utf8Match?.[1]) {
+        try {
+          return decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ''));
+        } catch {
+          // fall through
+        }
+      }
+      const basicMatch = contentDisposition.match(/filename\s*=\s*"?([^";\r\n]+)"?/i);
+      if (basicMatch?.[1]?.trim()) return basicMatch[1].trim();
+    }
+    const baseName = title.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'medical-report';
+    const cleanUrl = filePath.split('?')[0].split('#')[0];
+    const urlExt = cleanUrl.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase() || '';
+    const mimeMap: Record<string, string> = {
+      'application/pdf': 'pdf',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    };
+    const ext = urlExt || mimeMap[mimeType.toLowerCase()] || '';
+    return ext && !baseName.toLowerCase().endsWith(`.${ext}`) ? `${baseName}.${ext}` : baseName;
+  }
+
+  private triggerBlobDownload(blob: Blob, fileName: string): void {
+    if (typeof document === 'undefined') return;
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
+
+  formatReportDate(dateStr?: string): string {
+    if (!dateStr) return 'N/A';
+    const d = new Date(dateStr);
+    return isNaN(d.getTime())
+      ? dateStr
+      : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  getReportTypeLabel(filePath?: string): string {
+    const ext = (filePath || '').split('?')[0].split('#')[0].split('.').pop()?.toLowerCase() || '';
+    return ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? 'Image' : 'PDF Document';
   }
 
   // ─── Patient Appointment History ─────────────────────────────────────────
@@ -571,7 +792,7 @@ export class Patients implements OnInit {
             userId: patient.userId ?? 1,
             roleId: patient.roleId ?? 3,
             phone: patient.phone ?? patient.mobile ?? mobile,
-            primaryCondition: patient.primaryCondition ?? 'General Assessment'
+            // primaryCondition: patient.primaryCondition ?? 'General Assessment'
           };
 
           this.showSuccess('Patient details fetched successfully.');

@@ -65,12 +65,40 @@
 
 .top-bar-left-search {
   flex: 1;
+  min-width: 220px;
   max-width: 440px;
 }
 
+.top-bar-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.top-bar-group-filter,
 .top-bar-practitioner-filter {
   display: flex;
   align-items: center;
+}
+
+@media (max-width: 640px) {
+  .top-bar-left-search {
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  .top-bar-filters {
+    width: 100%;
+  }
+
+  .top-bar-group-filter,
+  .top-bar-practitioner-filter,
+  .cards-filter-select {
+    flex: 1 1 180px;
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 .cards-filter-select {
@@ -145,28 +173,6 @@
   flex-wrap: wrap;
 }
 
-.btn-secondary-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--bg-card, #FFFFFF);
-  border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: 4px;
-  padding: 7px 14px;
-  font-family: var(--font-body, inherit);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-body, #334155);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-secondary-outline:hover {
-  border-color: var(--primary-color, #10A896);
-  color: var(--primary-color, #10A896);
-  background-color: var(--primary-subtle, #F0FDFA);
-}
-
 .btn-primary-add {
   background-color: var(--primary-color, #10A896);
   color: #FFFFFF;
@@ -199,7 +205,7 @@
   }
 }
 
-/* Left Filter Sidebar (matching Screenshot 3) */
+/* Left Filter Sidebar (commented out after moving patient category filter to top dropdown)
 .cards-filter-sidebar {
   width: 220px;
   min-width: 220px;
@@ -224,7 +230,6 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--green-text, #087F76);
-  /* Olive / green header from Screenshot 3 */
   margin: 0 0 6px 4px;
 }
 
@@ -276,7 +281,6 @@
   background-color: var(--bg-muted, #F1F5F9);
 }
 
-/* Active Filter Pill (solid cyan/teal pill from Screenshot 3) */
 .filter-link-btn.active {
   background-color: var(--primary-color, #10A896);
   color: #FFFFFF;
@@ -296,6 +300,7 @@
   background-color: rgba(255, 255, 255, 0.25);
   color: #FFFFFF;
 }
+*/
 
 /* Right Content: Patient Cards Grid */
 .cards-grid-content {
@@ -592,42 +597,11 @@
   font-weight: 700;
 }
 
+/*
 .slim-bar-right {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.switch-patient-dropdown {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.switch-patient-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  z-index: 2;
-}
-
-.switch-patient-btn-visual {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 8px;
-  border: 1px solid #E2E8F0;
-  background-color: #FFFFFF;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #334155;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  pointer-events: none;
 }
 
 .slim-icon-btn {
@@ -688,6 +662,7 @@
   align-items: center;
   justify-content: center;
 }
+*/
 
 /* 2. Patient Header Card */
 .patient-header-card {
@@ -1098,6 +1073,7 @@
   color: #64748B;
 }
 
+/*
 .pc-chips-row {
   display: flex;
   flex-wrap: wrap;
@@ -1112,6 +1088,7 @@
   padding: 4px 10px;
   border-radius: 6px;
 }
+*/
 
 .pc-med-list {
   margin: 0;
@@ -1198,34 +1175,6 @@
 .divider-v {
   color: var(--border-color, #E2E8F0);
   font-size: 14px;
-}
-
-.emr-dropdown-quick-switch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.quick-switch-lbl {
-  font-size: 12px;
-  color: var(--text-muted, #64748B);
-  font-weight: 500;
-}
-
-.quick-switch-select {
-  border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: 4px;
-  padding: 5px 8px;
-  font-family: var(--font-body, inherit);
-  font-size: 12px;
-  color: var(--text-main, #0F172A);
-  background-color: var(--bg-card, #FFFFFF);
-  outline: none;
-  cursor: pointer;
-}
-
-.quick-switch-select:focus {
-  border-color: var(--primary-color, #10A896);
 }
 
 .top-bar-right {
@@ -2966,4 +2915,92 @@
 
 .addon-pay-stat.paid {
   color: #059669;
+}
+
+/* Medical History Health Reports & Upload Modal */
+.pc-reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pc-report-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  background-color: #F8FAFC;
+}
+
+.pc-report-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pc-report-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-report-meta {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.pc-report-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-download-file:disabled,
+.btn-modal-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.report-upload-zone {
+  padding: 24px 18px;
+  border: 2px dashed var(--border-color, #CBD5E1);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-muted, #64748B);
+  text-align: center;
+  cursor: pointer;
+  background-color: #F8FAFC;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.report-upload-zone:hover {
+  border-color: var(--primary-color, #10A896);
+  background-color: #F0FDFA;
+}
+
+.report-upload-zone svg {
+  color: var(--primary-color, #10A896);
+}
+
+.report-upload-zone p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-body, #334155);
+}
+
+.report-upload-zone .subtext {
+  font-size: 11px;
 }

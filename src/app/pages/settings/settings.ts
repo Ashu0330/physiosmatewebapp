@@ -105,6 +105,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   readonly stateList = signal<any[]>([]);
   readonly cityList = signal<any[]>([]);
+  readonly personalCityList = signal<any[]>([]);
   private fallbackClinicStateName = '';
   private fallbackClinicCityName = '';
 
@@ -434,9 +435,44 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
     }
   }
 
-  async onClinicStateChange(event: Event): Promise<void> {
-    const select = event.target as HTMLSelectElement;
-    const stateId = Number(select.value || 0);
+  async loadStates(): Promise<void> {
+    if (this.stateList().length > 0) return;
+    const res = await this.apiService.Get<any[]>(ApiEndPoints.GetAllState);
+    if (res.isSuccess && res.data) {
+      this.stateList.set(res.data);
+    }
+  }
+
+  async onPersonalStateChange(resetCity = true): Promise<void> {
+    if (resetCity) {
+      this.form.patchValue({ city: '' }, { emitEvent: false });
+    }
+    const rawState = String(this.form.get('state')?.value || '').trim().toLowerCase();
+    const matchedState = this.stateList().find(
+      s => String(s?.name || '').trim().toLowerCase() === rawState
+    );
+    if (!matchedState) {
+      this.personalCityList.set([]);
+      return;
+    }
+
+    const res = await this.apiService.Get<any[]>(`${ApiEndPoints.GetAllCity}?stateId=${matchedState.id}`);
+    const cities = res.isSuccess ? (res.data ?? []) : [];
+    this.personalCityList.set(cities);
+
+    const rawCity = String(this.form.get('city')?.value || '').trim().toLowerCase();
+    const matchedCity = cities.find(c => String(c?.name || '').trim().toLowerCase() === rawCity);
+    this.form.patchValue(
+      {
+        state: matchedState.name,
+        ...(matchedCity ? { city: matchedCity.name } : {}),
+      },
+      { emitEvent: false }
+    );
+  }
+
+  async onClinicStateChange(_event?: Event): Promise<void> {
+    const stateId = Number(this.form.get('clinicState')?.value || 0);
     this.fallbackClinicStateName = '';
     this.fallbackClinicCityName = '';
     this.cityList.set([]);
@@ -595,8 +631,8 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       form.append('mobile', data.mobile);
       form.append('gender', data.gender);
       form.append('dob', data.dob);
-      form.append('city', data.city);
-      form.append('state', data.state);
+      form.append('city', data.city ?? '');
+      form.append('state', data.state ?? '');
       if (this.photoFile) {
         form.append('file', this.photoFile);
       }
@@ -1077,22 +1113,24 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
     const roleId = this.authService.getRoleId();
 
     if (roleId === 2) {
-      await Promise.all([this.GetPatientProfile(), this.LoadServices()]);
-      await this.GetPractitionerProfile();
+      await Promise.all([this.loadStates(), this.GetPatientProfile(), this.LoadServices()]);
+      await Promise.all([this.onPersonalStateChange(false), this.GetPractitionerProfile()]);
       return;
     }
 
     if (roleId === 3) {
       await Promise.all([
+        this.loadStates(),
         this.GetPatientProfile(),
         this.LoadServices(),
         this.LoadClinicMasterData(),
       ]);
-      await this.GetClinicProfile();
+      await Promise.all([this.onPersonalStateChange(false), this.GetClinicProfile()]);
       return;
     }
 
-    await this.GetPatientProfile();
+    await Promise.all([this.loadStates(), this.GetPatientProfile()]);
+    await this.onPersonalStateChange(false);
   }
 
   // ── Role-Based Profile Loaders ────────────────────────────────────────────
@@ -1123,7 +1161,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       about: res.data.about,
       consultationFee: res.data.consultationFee,
       clinicId: res.data.clinicId,
-      clinicName: res.data.clinicName,
+      // clinicName: res.data.clinicName,
       isVerified: res.data.isVerified,
       isActive: res.data.isActive,
       isProfileCompleted: res.data.isProfileCompleted,
@@ -1315,10 +1353,9 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   /** Fetches specializations, languages, and states for Clinic edit (role 3) */
   async LoadClinicMasterData(): Promise<void> {
     if (this.authService.getRoleId() !== 3) return;
-    const [specRes, langRes, stateRes] = await Promise.all([
+    const [specRes, langRes] = await Promise.all([
       this.apiService.Get<mastermodel[]>(ApiEndPoints.GetAllSpecialization),
       this.apiService.Get<mastermodel[]>(ApiEndPoints.GetAllLanguage),
-      this.apiService.Get<any[]>(ApiEndPoints.GetAllState),
     ]);
 
     const specs = specRes.isSuccess ? (specRes.data ?? []) : [];
@@ -1328,9 +1365,5 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
     const langs = langRes.isSuccess ? (langRes.data ?? []) : [];
     this.languageList.set(langs);
     this.languageMap = new Map(langs.map(x => [x.id, x.name ?? '']));
-
-    if (stateRes.isSuccess && stateRes.data) {
-      this.stateList.set(stateRes.data);
-    }
   }
 }

@@ -11,25 +11,6 @@
         metrics.</p>
     </div>
     <div class="top-bar-right-actions">
-      <button type="button" class="btn-secondary-outline">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="6 9 6 2 18 2 18 9"></polyline>
-          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-          <rect x="6" y="14" width="12" height="8"></rect>
-        </svg>
-        <span>Print Label</span>
-      </button>
-
-      <button type="button" class="btn-secondary-outline">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="18" cy="18" r="3"></circle>
-          <circle cx="6" cy="6" r="3"></circle>
-          <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
-          <line x1="6" y1="9" x2="6" y2="21"></line>
-        </svg>
-        <span>Merge Patients</span>
-      </button>
-
       @if (canAddPatient()) {
       <button type="button" class="btn-primary-add" (click)="onAddPatientClick()">
         <span>+ Add New Patient</span>
@@ -57,30 +38,38 @@
         </div>
       </div>
 
-      @if (canFilterByPractitioner()) {
-      <div class="top-bar-practitioner-filter">
-        <select
-          class="cards-filter-select"
-          [ngModel]="selectedPractitionerId()"
-          (ngModelChange)="onPractitionerFilterChange($event)"
-          aria-label="Filter patients by practitioner"
-        >
-          <option [ngValue]="null">All Practitioners</option>
-          @for (doc of practitioners(); track doc.id) {
-          <option [ngValue]="doc.id">{{ doc.name }}</option>
-          }
-        </select>
+      <div class="top-bar-filters">
+        <div class="top-bar-group-filter">
+          <select class="cards-filter-select" [ngModel]="selectedGroupFilter()" (ngModelChange)="setGroupFilter($event)"
+            aria-label="Filter patients by category">
+            <option value="all">All Patients ({{ allEMRPatients().length }})</option>
+            <option value="recent-visited">Recently Visited</option>
+            <option value="recent-added">Recently Added</option>
+          </select>
+        </div>
+
+        @if (canFilterByPractitioner()) {
+        <div class="top-bar-practitioner-filter">
+          <select class="cards-filter-select" [ngModel]="selectedPractitionerId()"
+            (ngModelChange)="onPractitionerFilterChange($event)" aria-label="Filter patients by practitioner">
+            <option [ngValue]="null">All Practitioners</option>
+            @for (doc of practitioners(); track doc.id) {
+            <option [ngValue]="doc.id">{{ doc.name }}</option>
+            }
+          </select>
+        </div>
+        }
       </div>
-      }
     </div>
 
     <!-- Main Directory Layout: Left Category Filter + Right Cards Grid -->
     <div class="cards-layout-body">
 
-      <!-- Left Filter Sidebar -->
+      <!-- Left Filter Sidebar (Patients filter moved to top dropdown; Smart Groups commented out) -->
+      <!--
       <aside class="cards-filter-sidebar">
 
-        <!-- Section: Patients -->
+        Section: Patients
         <div class="filter-group-box">
           <h4 class="filter-green-header">Patients</h4>
           <div class="filter-links-list">
@@ -101,9 +90,10 @@
             </button>
           </div>
         </div>
+      -->
 
-        <!-- Section: Clinical Groups -->
-        <!-- <div class="filter-group-box">
+      <!-- Section: Clinical Groups -->
+      <!-- <div class="filter-group-box">
           <div class="filter-header-row">
             <h4 class="filter-green-header">Groups</h4>
             <button type="button" class="link-manage-blue">Manage</button>
@@ -124,7 +114,8 @@
           </div>
         </div> -->
 
-        <!-- Section: Smart Groups -->
+      <!--
+        Section: Smart Groups
         <div class="filter-group-box">
           <h4 class="filter-green-header">Smart Groups</h4>
           <div class="filter-links-list">
@@ -142,11 +133,12 @@
               (click)="setGroupFilter('active')">
               <span>Active Treatment Plans</span>
               <span class="count-badge">14</span>
-            </button>            
+            </button>
           </div>
         </div>
 
       </aside>
+      -->
 
       <!-- Right: Patient Cards Grid -->
       <main class="cards-grid-content">
@@ -200,9 +192,11 @@
                 <span>{{ pt.phone }}</span>
               </div>
 
+              @if (pt.primaryCondition) {
               <div class="card-condition-line" [title]="pt.primaryCondition">
                 <span class="condition-badge">{{ pt.primaryCondition }}</span>
               </div>
+              }
 
               <div class="card-footer-line">
                 <span class="status-indicator-dot" [class.active]="pt.status === 'Active'"
@@ -254,32 +248,14 @@
         </div>
       </div>
 
+      <!--
       <div class="slim-bar-right">
-        <!-- Switch patient dropdown -->
-        <div class="switch-patient-dropdown">
-          <select class="switch-patient-select" [ngModel]="selectedPatient()!.id"
-            (ngModelChange)="openPatientEMR(allEMRPatients()[$any($event)])">
-            <option value="" disabled selected>Switch patient &#9662;</option>
-            @for (pt of allEMRPatients(); track pt.id) {
-            <option [value]="pt.id">
-              {{ pt.fullName }} ({{ pt.patientCode }})
-            </option>
-            }
-          </select>
-          <div class="switch-patient-btn-visual">
-            <span>Switch patient</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </div>
-        </div>
-
-        <!-- Help button -->
+        Help button
         <button type="button" class="slim-icon-btn" title="Help & Support">
           <span class="help-question-mark">?</span>
         </button>
 
-        <!-- Notifications -->
+        Notifications
         <button type="button" class="slim-icon-btn notification-btn" title="Notifications">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -288,11 +264,12 @@
           <span class="slim-bell-badge">10</span>
         </button>
 
-        <!-- Doctor Profile Avatar Circle -->
+        Doctor Profile Avatar Circle
         <div class="slim-doctor-avatar" title="Doctor Account">
           <span>HS</span>
         </div>
       </div>
+      -->
     </div>
 
     <!-- 2. PATIENT HEADER CARD (Callout 2) -->
@@ -324,7 +301,9 @@
 
             <span class="phc-meta-item">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                </path>
               </svg>
               <span>{{ selectedPatient()!.phone || '+91 95716 70547' }}</span>
             </span>
@@ -342,16 +321,16 @@
 
       <!-- Right Action Buttons -->
       <div class="phc-actions">
-        @if (canEditPatient()) {
+        <!-- @if (canEditPatient()) {
         <button type="button" class="btn-phc-outline" (click)="showEditModal.set(true)">
           Edit profile
         </button>
-        }
-        @if (canStartConsultation()) {
+        } -->
+        <!-- @if (canStartConsultation()) {
         <button type="button" class="btn-phc-outline" (click)="onNewConsultation()">
           New consultation
         </button>
-        }
+        } -->
         @if (canScheduleTreatment()) {
         <button type="button" class="btn-phc-solid" (click)="onScheduleTreatment()">
           Schedule treatment
@@ -392,9 +371,12 @@
         </span>
       </button>
 
-      <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'files'"
-        (click)="setSubTab('files')">
+      <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'files'" (click)="setSubTab('files')">
         <span>Files</span>
+        <span class="p-tab-badge" [class.has-count]="patientHealthReports().length > 0"
+          [class.zero-count]="patientHealthReports().length === 0">
+          {{ patientHealthReports().length }}
+        </span>
       </button>
 
       <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'payments'"
@@ -426,7 +408,7 @@
             </div>
             <div class="pc-body">
               <div class="pc-kv-grid">
-                  
+
                 <div class="pc-kv-item">
                   <span class="pc-kv-label">PATIENT ID</span>
                   <strong class="pc-kv-value">{{ selectedPatient()!.patientCode }}</strong>
@@ -444,7 +426,8 @@
 
                 <div class="pc-kv-item">
                   <span class="pc-kv-label">DATE OF BIRTH</span>
-                  <strong class="pc-kv-value">{{ selectedPatient()!.dob || '30 Oct 1999' }} ({{ selectedPatient()!.age || 27 }} yrs)</strong>
+                  <strong class="pc-kv-value">{{ selectedPatient()!.dob || '30 Oct 1999' }} ({{ selectedPatient()!.age
+                    || 27 }} yrs)</strong>
                 </div>
 
                 <div class="pc-kv-item">
@@ -515,8 +498,8 @@
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Medical history</h3>
-              @if (canEditPatient()) {
-              <button type="button" class="pc-edit-link" (click)="showEditModal.set(true)">Edit</button>
+              @if (canAddPatient() || canEditPatient()) {
+              <button type="button" class="pc-edit-link" (click)="openHealthReportUploadModal()">+ Add Report</button>
               }
             </div>
             <div class="pc-body">
@@ -526,23 +509,54 @@
                 <li>{{ item }}</li>
                 }
               </ul>
-              } @else {
+              }
+
+              @if (isLoadingHealthReports()) {
+              <p class="pc-inline-empty-text">Loading health reports...</p>
+              } @else if (patientHealthReports().length > 0) {
+              <div class="pc-reports-list">
+                @for (report of patientHealthReports(); track report.id) {
+                <div class="pc-report-row">
+                  <div class="pc-report-info">
+                    <span class="pc-report-name" [title]="report.reportName || 'Medical Report'">
+                      {{ report.reportName || 'Medical Report' }}
+                    </span>
+                    <span class="pc-report-meta">
+                      {{ getReportTypeLabel(report.filePath) }} &bull; {{ formatReportDate(report.uploadedAt) }}
+                    </span>
+                  </div>
+                  <div class="pc-report-actions">
+                    @if (report.filePath) {
+                    <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
+                    }
+                    <button type="button" class="btn-download-file"
+                      [disabled]="downloadingReportId() === report.id"
+                      (click)="downloadHealthReport(report)">
+                      {{ downloadingReportId() === report.id ? '...' : 'Download' }}
+                    </button>
+                  </div>
+                </div>
+                }
+              </div>
+              } @else if (!selectedPatient()!.medicalHistory || selectedPatient()!.medicalHistory.length === 0) {
               <div class="pc-empty-state">
                 <div class="pc-empty-icon-wrap">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    <path
+                      d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
+                    </path>
                   </svg>
                 </div>
                 <p class="pc-empty-text">No medical history recorded yet</p>
-                @if (canEditPatient()) {
-                <button type="button" class="btn-pc-pill" (click)="showEditModal.set(true)">+ Add history</button>
+                @if (canAddPatient() || canEditPatient()) {
+                <button type="button" class="btn-pc-pill" (click)="openHealthReportUploadModal()">+ Add history</button>
                 }
               </div>
               }
             </div>
           </div>
 
-          <!-- Card 4: Groups -->
+          <!-- Card 4: Groups
           <div class="profile-card">
             <div class="pc-header">
               <h3 class="pc-title">Groups</h3>
@@ -567,6 +581,7 @@
               }
             </div>
           </div>
+          -->
 
           <!-- Card 5: Memberships -->
           <div class="profile-card">
@@ -596,606 +611,637 @@
       }
 
       <!-- SUB-TAB: CONSULTATIONS (Added above Appointments) -->
-        @if (activeSubTab() === 'consultations') {
-        <div class="subtab-panel">
-          <div class="subtab-header">
-            <div>
-              <h3 class="subtab-title">Patient Consultations</h3>
-              <p class="subtab-subtitle">Clinical consultation history and encounter evaluations for {{
-                selectedPatient()!.fullName }}</p>
+      @if (activeSubTab() === 'consultations') {
+      <div class="subtab-panel">
+        <div class="subtab-header">
+          <div>
+            <h3 class="subtab-title">Patient Consultations</h3>
+            <p class="subtab-subtitle">Clinical consultation history and encounter evaluations for {{
+              selectedPatient()!.fullName }}</p>
+          </div>
+          <div class="header-action-group">
+            <button type="button" class="btn-table-outline"
+              (click)="loadPatientBookingHistory(selectedPatient()!.patientId ?? 1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="me-2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        @if (isLoadingConsultations()) {
+        <div class="empty-subtab-state">
+          <p>Loading patient consultations...</p>
+        </div>
+        } @else if (patientConsultations().length === 0) {
+        <div class="empty-subtab-state">
+          <p>No consultation records found for this patient.</p>
+        </div>
+        } @else {
+        <div class="consultation-cards-container">
+          @for (c of patientConsultations(); track c.consultancyBookingId || c.bookingId || $index) {
+          <div class="consultation-encounter-card">
+            <!-- Top Header Bar -->
+            <div class="c-card-header">
+              <div class="c-header-left">
+                <div class="c-date-pill">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span class="c-date-text">{{ c.consultancyDate| date:'dd MMM yyyy' }}</span>
+                  <span class="c-time-text">{{ c.startTime }} &ndash; {{ c.endTime }}</span>
+                </div>
+
+                <span class="visit-type-badge">{{ c.visitType || 'Clinic' }}</span>
+
+                <span class="status-badge" [class.completed]="c.assignmentStatus === 'Completed'"
+                  [class.scheduled]="c.assignmentStatus !== 'Completed'">
+                  {{ c.assignmentStatus || c.status || 'Booked' }}
+                </span>
+              </div>
+
+              <div class="c-header-right">
+                <span class="c-booking-chip">Booking #{{ c.consultancyBookingId || c.bookingId }}</span>
+                <span class="c-amount-chip">&#8377;{{ c.amount || 0 }}</span>
+              </div>
             </div>
-            <div class="header-action-group">
-              <button type="button" class="btn-table-outline"
-                (click)="loadPatientBookingHistory(selectedPatient()!.patientId ?? 1)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  class="me-2">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+
+            <!-- Meta Bar: Practitioner & Location -->
+            <div class="c-meta-bar">
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
                 </svg>
-                <span>Refresh</span>
-              </button>
+                <span class="c-meta-label">Doctor:</span>
+                <strong class="c-meta-val">{{ c.assignedPractitionerName || c.practitionerName }}</strong>
+              </div>
+
+
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 21h18"></path>
+                  <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
+                </svg>
+                <span class="c-meta-label">Clinic:</span>
+                <span class="c-meta-val">{{ c.clinicName }}</span>
+              </div>
+
+
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span class="c-meta-label">Address:</span>
+                <span class="c-meta-val">{{ c.clinicAddress }}</span>
+              </div>
+
+
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                </svg>
+                <span class="c-meta-label">Home Visit:</span>
+                <span class="c-meta-val">{{ c.homeVisitAddress }}</span>
+              </div>
+
             </div>
-          </div>
-
-          @if (isLoadingConsultations()) {
-          <div class="empty-subtab-state">
-            <p>Loading patient consultations...</p>
-          </div>
-          } @else if (patientConsultations().length === 0) {
-          <div class="empty-subtab-state">
-            <p>No consultation records found for this patient.</p>
-          </div>
-          } @else {
-          <div class="consultation-cards-container">
-            @for (c of patientConsultations(); track c.consultancyBookingId || c.bookingId || $index) {
-            <div class="consultation-encounter-card">
-              <!-- Top Header Bar -->
-              <div class="c-card-header">
-                <div class="c-header-left">
-                  <div class="c-date-pill">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                      <line x1="16" y1="2" x2="16" y2="6"></line>
-                      <line x1="8" y1="2" x2="8" y2="6"></line>
-                      <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                    <span class="c-date-text">{{ c.consultancyDate| date:'dd MMM yyyy' }}</span>
-                    <span class="c-time-text">{{ c.startTime }} &ndash; {{ c.endTime }}</span>
-                  </div>
-
-                  <span class="visit-type-badge">{{ c.visitType || 'Clinic' }}</span>
-
-                  <span class="status-badge" [class.completed]="c.assignmentStatus === 'Completed'"
-                    [class.scheduled]="c.assignmentStatus !== 'Completed'">
-                    {{ c.assignmentStatus || c.status || 'Booked' }}
-                  </span>
-                </div>
-
-                <div class="c-header-right">
-                  <span class="c-booking-chip">Booking #{{ c.consultancyBookingId || c.bookingId }}</span>
-                  <span class="c-amount-chip">&#8377;{{ c.amount || 0 }}</span>
-                </div>
-              </div>
-
-              <!-- Meta Bar: Practitioner & Location -->
-              <div class="c-meta-bar">
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                  <span class="c-meta-label">Doctor:</span>
-                  <strong class="c-meta-val">{{ c.assignedPractitionerName || c.practitionerName }}</strong>
-                </div>
 
 
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 21h18"></path>
-                    <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
-                  </svg>
-                  <span class="c-meta-label">Clinic:</span>
-                  <span class="c-meta-val">{{ c.clinicName }}</span>
-                </div>
+            <!-- Vitals Strip -->
+            <div class="c-vitals-strip">
+              <span class="c-vitals-label">Vitals:</span>
+              <div class="c-vitals-items">
 
+                <span class="c-vital-chip">
+                  <span class="c-vital-name">BP:</span>
+                  <strong>{{ c.bloodPressure }}</strong>
+                </span>
 
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                  </svg>
-                  <span class="c-meta-label">Address:</span>
-                  <span class="c-meta-val">{{ c.clinicAddress }}</span>
-                </div>
+                <span class="c-vital-chip">
+                  <span class="c-vital-name">Pulse:</span>
+                  <strong>{{ c.pulse }}</strong>
+                </span>
 
-
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  </svg>
-                  <span class="c-meta-label">Home Visit:</span>
-                  <span class="c-meta-val">{{ c.homeVisitAddress }}</span>
-                </div>
+                <span class="severity-badge" [class.mild]="c.painSeverity === 'Mild'"
+                  [class.moderate]="c.painSeverity === 'Moderate'" [class.severe]="c.painSeverity === 'Severe'">
+                  Pain: {{ c.painSeverity }}
+                </span>
 
               </div>
+            </div>
 
 
-              <!-- Vitals Strip -->
-              <div class="c-vitals-strip">
-                <span class="c-vitals-label">Vitals:</span>
-                <div class="c-vitals-items">
-
-                  <span class="c-vital-chip">
-                    <span class="c-vital-name">BP:</span>
-                    <strong>{{ c.bloodPressure }}</strong>
-                  </span>
-
-                  <span class="c-vital-chip">
-                    <span class="c-vital-name">Pulse:</span>
-                    <strong>{{ c.pulse }}</strong>
-                  </span>
-
-                  <span class="severity-badge" [class.mild]="c.painSeverity === 'Mild'"
-                    [class.moderate]="c.painSeverity === 'Moderate'" [class.severe]="c.painSeverity === 'Severe'">
-                    Pain: {{ c.painSeverity }}
-                  </span>
-
-                </div>
+            <!-- Clinical Encounter Details Grid -->
+            <div class="c-clinical-grid">
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Chief Complaint</div>
+                <div class="c-block-content">{{ c.chiefComplaint || 'None recorded' }}</div>
               </div>
 
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Clinical Findings</div>
+                <div class="c-block-content">{{ c.clinicalFindings || 'None recorded' }}</div>
+              </div>
 
-              <!-- Clinical Encounter Details Grid -->
-              <div class="c-clinical-grid">
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Chief Complaint</div>
-                  <div class="c-block-content">{{ c.chiefComplaint || 'None recorded' }}</div>
-                </div>
+              <div class="c-clinical-block highlight-diag-block">
+                <div class="c-block-tag">Provisional Diagnosis</div>
+                <div class="c-block-content diagnosis-text">{{ c.provisionalDiagnosis || 'None recorded' }}</div>
+              </div>
 
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Clinical Findings</div>
-                  <div class="c-block-content">{{ c.clinicalFindings || 'None recorded' }}</div>
-                </div>
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Treatment Given</div>
+                <div class="c-block-content">{{ c.treatmentGiven || 'None recorded' }}</div>
+              </div>
 
-                <div class="c-clinical-block highlight-diag-block">
-                  <div class="c-block-tag">Provisional Diagnosis</div>
-                  <div class="c-block-content diagnosis-text">{{ c.provisionalDiagnosis || 'None recorded' }}</div>
-                </div>
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Clinical Advice</div>
+                <div class="c-block-content">{{ c.clinicalAdvice || 'None recorded' }}</div>
+              </div>
 
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Treatment Given</div>
-                  <div class="c-block-content">{{ c.treatmentGiven || 'None recorded' }}</div>
-                </div>
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Investigation</div>
+                <div class="c-block-content">{{ c.investigation || 'None recorded' }}</div>
+              </div>
 
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Clinical Advice</div>
-                  <div class="c-block-content">{{ c.clinicalAdvice || 'None recorded' }}</div>
-                </div>
-
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Investigation</div>
-                  <div class="c-block-content">{{ c.investigation || 'None recorded' }}</div>
-                </div>
-
-                <!-- <div class="c-clinical-block c-block-full">
+              <!-- <div class="c-clinical-block c-block-full">
                   <div class="c-block-tag">Clinical Notes</div>
                   <div class="c-block-content">{{ c.notes }}</div>
                 </div> -->
 
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+      }
+
+      <!-- SUB-TAB 2: APPOINTMENTS -->
+      @if (activeSubTab() === 'appointments') {
+      <div class="subtab-panel">
+        <div class="subtab-header">
+          <div>
+            <h3 class="subtab-title">Patient Treatments</h3>
+            <p class="subtab-subtitle">Treatment schedule and therapy booking history for {{ selectedPatient()!.fullName
+              }}</p>
+          </div>
+          <div class="header-action-group">
+            <div class="view-mode-toggle me-2">
+              <button type="button" class="btn-toggle-view" [class.active]="appointmentViewMode() === 'cards'"
+                (click)="appointmentViewMode.set('cards')">
+                Cards
+              </button>
+              <button type="button" class="btn-toggle-view" [class.active]="appointmentViewMode() === 'table'"
+                (click)="appointmentViewMode.set('table')">
+                Table
+              </button>
+            </div>
+
+            <button type="button" class="btn-table-outline"
+              (click)="loadPatientAppointmentHistory(selectedPatient()!.patientId ?? 1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="me-2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Refresh</span>
+            </button>
+
+            @if (canScheduleTreatment()) {
+            <button type="button" class="btn-primary-action-sm" routerLink="/doctor-dashboard/schedule-treatment">
+              Schedule Treatment
+            </button>
+            }
+          </div>
+        </div>
+
+        @if (isLoadingAppointments()) {
+        <div class="empty-subtab-state">
+          <p>Loading patient treatments...</p>
+        </div>
+        } @else if (patientAppointments().length === 0) {
+        <div class="empty-subtab-state">
+          <p>No treatment records found for this patient.</p>
+        </div>
+        } @else {
+
+        <!-- View Mode: Encounter Cards (Just like Consultancy) -->
+        @if (appointmentViewMode() === 'cards') {
+        <div class="consultation-cards-container">
+          @for (apt of patientAppointments(); track apt.id || $index) {
+          <div class="consultation-encounter-card">
+            <!-- Top Header Bar -->
+            <div class="c-card-header">
+              <div class="c-header-left">
+                <div class="c-date-pill">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span class="c-date-text">{{ apt.appointmentDate | date:'dd MMM yyyy' }}</span>
+                  <span class="c-time-text">{{ apt.timeSlot || (apt.startTime ? (apt.startTime + ' – ' + apt.endTime) :
+                    (apt.appointmentTime || 'Scheduled')) }}</span>
+                </div>
+
+                <span class="visit-type-badge">{{ apt.visitType || 'Clinic' }}</span>
+
+                <span class="status-badge" [class.completed]="apt.status === 'Completed'"
+                  [class.in-progress]="apt.status === 'In-Progress'"
+                  [class.scheduled]="apt.status !== 'Completed' && apt.status !== 'In-Progress'">
+                  {{ apt.status || 'Scheduled' }}
+                </span>
+              </div>
+
+              <div class="c-header-right">
+                <span class="c-booking-chip">Session #{{ apt.sessionNumber || 1 }}</span>
+                <span class="c-booking-chip">APT-{{ apt.id }}</span>
+                <span class="c-amount-chip">&#8377;{{ apt.amount || 0 }}</span>
+                @if (isBothPaid(apt)) {
+                <span class="apt-status-pill completed">&#10003; Paid</span>
+                } @else if (isAddOnDue(apt)) {
+                <span class="apt-status-pill addon-due-pill">
+                  <span class="addon-due-dot"></span>
+                  Add-on Due: &#8377;{{ apt.addOnFees || 0 }}
+                </span>
+                } @else {
+                <span class="apt-status-pill in-progress">{{ apt.paymentStatus || 'Due' }}</span>
+                }
               </div>
             </div>
-            }
+
+            <!-- Meta Bar: Practitioner & Location -->
+            <div class="c-meta-bar">
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span class="c-meta-label">Doctor / Specialist:</span>
+                <strong class="c-meta-val">{{ apt.assignedPractitionerName || apt.practitionerName || 'Doctor'
+                  }}</strong>
+              </div>
+
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 21h18"></path>
+                  <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
+                </svg>
+                <span class="c-meta-label">Clinic:</span>
+                <span class="c-meta-val">{{ apt.clinicName || 'Clinic' }}</span>
+              </div>
+
+              @if (apt.homeVisitAddress) {
+              <div class="c-meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                </svg>
+                <span class="c-meta-label">Home Visit:</span>
+                <span class="c-meta-val">{{ apt.homeVisitAddress }}</span>
+              </div>
+              }
+
+              @if (apt.assignmentStatus) {
+              <div class="c-meta-item">
+                <span class="c-meta-label">Assignment:</span>
+                <span class="c-meta-val">{{ apt.assignmentStatus }}</span>
+              </div>
+              }
+            </div>
+
+            <!-- Treatment Notes & Billing Grid -->
+            <div class="c-clinical-grid">
+              <div class="c-clinical-block" style="grid-column: span 2;">
+                <div class="c-block-tag">Treatment Notes &amp; Precautions</div>
+                <div class="c-block-content">{{ apt.notes || 'None recorded' }}</div>
+              </div>
+
+              @if ((apt.addOns && apt.addOns.length > 0) || apt.hasAddOnTreatment) {
+              <div class="c-clinical-block addon-clinical-block">
+                <div class="c-block-tag">
+                  Add-on Services @if (apt.addOns && apt.addOns.length > 0) { ({{ apt.addOns.length }}) }
+                </div>
+                <div class="c-block-content">
+                  @if (apt.addOns && apt.addOns.length > 0) {
+                  <div class="addon-chips-list">
+                    @for (addon of apt.addOns; track addon.addOnId) {
+                    <div class="addon-item-chip">
+                      <div class="addon-chip-info">
+                        <span class="addon-chip-name">{{ addon.addOnName }}</span>
+                        <span class="addon-chip-price">&#8377;{{ addon.amount }}</span>
+                      </div>
+                      <span class="addon-chip-status"
+                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'"
+                        [class.due]="(addon.paymentStatus || '').toLowerCase() !== 'paid' && (addon.paymentStatus || '').toLowerCase() !== 'success'">
+                        {{ addon.paymentStatus || 'Due' }}
+                      </span>
+                    </div>
+                    }
+                  </div>
+                  } @else {
+                  Fee: <strong>&#8377;{{ apt.addOnFees }}</strong>
+                  &bull; Status: <span [class.text-danger]="apt.addOnPaymentStatus === 'Due'">{{ apt.addOnPaymentStatus
+                    || 'Due' }}</span>
+                  }
+                </div>
+              </div>
+              }
+
+              <div class="c-clinical-block">
+                <div class="c-block-tag">Financial &amp; Payment</div>
+                <div class="c-block-content">
+                  Status: <strong>{{ apt.paymentStatus || 'Due' }}</strong>
+                  @if (apt.paymentMethod) { &bull; Method: {{ apt.paymentMethod }} }
+                  &bull; Amount: &#8377;{{ apt.amount || 0 }}
+                </div>
+              </div>
+            </div>
           </div>
           }
         </div>
         }
 
-        <!-- SUB-TAB 2: APPOINTMENTS -->
-        @if (activeSubTab() === 'appointments') {
-        <div class="subtab-panel">
-          <div class="subtab-header">
-            <div>
-              <h3 class="subtab-title">Patient Treatments</h3>
-              <p class="subtab-subtitle">Treatment schedule and therapy booking history for {{ selectedPatient()!.fullName }}</p>
-            </div>
-            <div class="header-action-group">
-              <div class="view-mode-toggle me-2">
-                <button type="button" class="btn-toggle-view" [class.active]="appointmentViewMode() === 'cards'"
-                  (click)="appointmentViewMode.set('cards')">
-                  Cards
-                </button>
-                <button type="button" class="btn-toggle-view" [class.active]="appointmentViewMode() === 'table'"
-                  (click)="appointmentViewMode.set('table')">
-                  Table
-                </button>
-              </div>
-
-              <button type="button" class="btn-table-outline"
-                (click)="loadPatientAppointmentHistory(selectedPatient()!.patientId ?? 1)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  class="me-2">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                </svg>
-                <span>Refresh</span>
-              </button>
-
-              @if (canScheduleTreatment()) {
-              <button type="button" class="btn-primary-action-sm" routerLink="/doctor-dashboard/schedule-treatment">
-                Schedule Treatment
-              </button>
-              }
-            </div>
-          </div>
-
-          @if (isLoadingAppointments()) {
-          <div class="empty-subtab-state">
-            <p>Loading patient treatments...</p>
-          </div>
-          } @else if (patientAppointments().length === 0) {
-          <div class="empty-subtab-state">
-            <p>No treatment records found for this patient.</p>
-          </div>
-          } @else {
-
-          <!-- View Mode: Encounter Cards (Just like Consultancy) -->
-          @if (appointmentViewMode() === 'cards') {
-          <div class="consultation-cards-container">
-            @for (apt of patientAppointments(); track apt.id || $index) {
-            <div class="consultation-encounter-card">
-              <!-- Top Header Bar -->
-              <div class="c-card-header">
-                <div class="c-header-left">
-                  <div class="c-date-pill">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                      <line x1="16" y1="2" x2="16" y2="6"></line>
-                      <line x1="8" y1="2" x2="8" y2="6"></line>
-                      <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                    <span class="c-date-text">{{ apt.appointmentDate | date:'dd MMM yyyy' }}</span>
-                    <span class="c-time-text">{{ apt.timeSlot || (apt.startTime ? (apt.startTime + ' – ' + apt.endTime) : (apt.appointmentTime || 'Scheduled')) }}</span>
+        <!-- View Mode: Table (Matching screenshot layout with real data) -->
+        @if (appointmentViewMode() === 'table') {
+        <div class="subtab-table-box">
+          <table class="subtab-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Therapy / Reason</th>
+                <th>Assigned Specialist</th>
+                <th>Facility / Room</th>
+                <th>Payment</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (apt of patientAppointments(); track apt.id || $index) {
+              <tr>
+                <td>
+                  <strong>{{ apt.appointmentDate | date:'dd MMM yyyy' }}</strong>
+                  <div class="cell-sub">{{ apt.timeSlot || apt.startTime || apt.appointmentTime || 'Scheduled' }}</div>
+                </td>
+                <td>
+                  <strong>Session #{{ apt.sessionNumber || 1 }}</strong>
+                  <div class="cell-sub">{{ apt.visitType || 'In-Clinic' }}</div>
+                  @if (apt.addOns && apt.addOns.length > 0) {
+                  <div class="addon-table-chips">
+                    @for (addon of apt.addOns; track addon.addOnId) {
+                    <span class="addon-table-pill"
+                      [title]="addon.addOnName + ' (₹' + addon.amount + ' - ' + addon.paymentStatus + ')'">
+                      + {{ addon.addOnName }} <strong class="ms-1">&#8377;{{ addon.amount }}</strong>
+                      <span class="addon-table-status"
+                        [class.is-paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
+                        {{ addon.paymentStatus || 'Due' }}
+                      </span>
+                    </span>
+                    }
                   </div>
-
-                  <span class="visit-type-badge">{{ apt.visitType || 'Clinic' }}</span>
-
-                  <span class="status-badge"
-                    [class.completed]="apt.status === 'Completed'"
+                  }
+                  @if (apt.notes) {
+                  <div class="cell-sub text-muted"
+                    style="max-width: 220px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                    {{ apt.notes }}
+                  </div>
+                  }
+                </td>
+                <td>{{ apt.assignedPractitionerName || apt.practitionerName || 'Doctor' }}</td>
+                <td>{{ apt.clinicName || 'Clinic' }}</td>
+                <td>
+                  <strong>&#8377;{{ apt.amount || 0 }}</strong>
+                  @if (apt.addOns && apt.addOns.length > 0) {
+                  <div class="addon-pay-summary">
+                    @for (addon of apt.addOns; track addon.addOnId) {
+                    <div class="addon-pay-line">
+                      <span class="addon-pay-name">+ {{ addon.addOnName }}:</span>
+                      <strong class="addon-pay-amt">&#8377;{{ addon.amount }}</strong>
+                      <span class="addon-pay-stat"
+                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
+                        ({{ addon.paymentStatus || 'Due' }})
+                      </span>
+                    </div>
+                    }
+                  </div>
+                  } @else if (apt.hasAddOnTreatment && (apt.addOnFees ?? 0) > 0) {
+                  <div class="cell-sub text-warning">+ Add-on: &#8377;{{ apt.addOnFees }}</div>
+                  }
+                  <div class="mt-1">
+                    @if (isBothPaid(apt)) {
+                    <span class="apt-status-pill completed">&#10003; Paid</span>
+                    } @else if (isAddOnDue(apt)) {
+                    <span class="apt-status-pill addon-due-pill">
+                      <span class="addon-due-dot"></span>
+                      Add-on Due
+                    </span>
+                    } @else {
+                    <span class="apt-status-pill in-progress">{{ apt.paymentStatus || 'Due' }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="status-badge" [class.completed]="apt.status === 'Completed'"
                     [class.in-progress]="apt.status === 'In-Progress'"
                     [class.scheduled]="apt.status !== 'Completed' && apt.status !== 'In-Progress'">
                     {{ apt.status || 'Scheduled' }}
                   </span>
-                </div>
-
-                <div class="c-header-right">
-                  <span class="c-booking-chip">Session #{{ apt.sessionNumber || 1 }}</span>
-                  <span class="c-booking-chip">APT-{{ apt.id }}</span>
-                  <span class="c-amount-chip">&#8377;{{ apt.amount || 0 }}</span>
-                  @if (isBothPaid(apt)) {
-                  <span class="apt-status-pill completed">&#10003; Paid</span>
-                  } @else if (isAddOnDue(apt)) {
-                  <span class="apt-status-pill addon-due-pill">
-                    <span class="addon-due-dot"></span>
-                    Add-on Due: &#8377;{{ apt.addOnFees || 0 }}
-                  </span>
-                  } @else {
-                  <span class="apt-status-pill in-progress">{{ apt.paymentStatus || 'Due' }}</span>
-                  }
-                </div>
-              </div>
-
-              <!-- Meta Bar: Practitioner & Location -->
-              <div class="c-meta-bar">
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                  <span class="c-meta-label">Doctor / Specialist:</span>
-                  <strong class="c-meta-val">{{ apt.assignedPractitionerName || apt.practitionerName || 'Doctor' }}</strong>
-                </div>
-
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 21h18"></path>
-                    <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
-                  </svg>
-                  <span class="c-meta-label">Clinic:</span>
-                  <span class="c-meta-val">{{ apt.clinicName || 'Clinic' }}</span>
-                </div>
-
-                @if (apt.homeVisitAddress) {
-                <div class="c-meta-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                  </svg>
-                  <span class="c-meta-label">Home Visit:</span>
-                  <span class="c-meta-val">{{ apt.homeVisitAddress }}</span>
-                </div>
-                }
-
-                @if (apt.assignmentStatus) {
-                <div class="c-meta-item">
-                  <span class="c-meta-label">Assignment:</span>
-                  <span class="c-meta-val">{{ apt.assignmentStatus }}</span>
-                </div>
-                }
-              </div>
-
-              <!-- Treatment Notes & Billing Grid -->
-              <div class="c-clinical-grid">
-                <div class="c-clinical-block" style="grid-column: span 2;">
-                  <div class="c-block-tag">Treatment Notes &amp; Precautions</div>
-                  <div class="c-block-content">{{ apt.notes || 'None recorded' }}</div>
-                </div>
-
-                @if ((apt.addOns && apt.addOns.length > 0) || apt.hasAddOnTreatment) {
-                <div class="c-clinical-block addon-clinical-block">
-                  <div class="c-block-tag">
-                    Add-on Services @if (apt.addOns && apt.addOns.length > 0) { ({{ apt.addOns.length }}) }
-                  </div>
-                  <div class="c-block-content">
-                    @if (apt.addOns && apt.addOns.length > 0) {
-                    <div class="addon-chips-list">
-                      @for (addon of apt.addOns; track addon.addOnId) {
-                      <div class="addon-item-chip">
-                        <div class="addon-chip-info">
-                          <span class="addon-chip-name">{{ addon.addOnName }}</span>
-                          <span class="addon-chip-price">&#8377;{{ addon.amount }}</span>
-                        </div>
-                        <span class="addon-chip-status"
-                          [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'"
-                          [class.due]="(addon.paymentStatus || '').toLowerCase() !== 'paid' && (addon.paymentStatus || '').toLowerCase() !== 'success'">
-                          {{ addon.paymentStatus || 'Due' }}
-                        </span>
-                      </div>
-                      }
-                    </div>
-                    } @else {
-                    Fee: <strong>&#8377;{{ apt.addOnFees }}</strong>
-                    &bull; Status: <span [class.text-danger]="apt.addOnPaymentStatus === 'Due'">{{ apt.addOnPaymentStatus || 'Due' }}</span>
-                    }
-                  </div>
-                </div>
-                }
-
-                <div class="c-clinical-block">
-                  <div class="c-block-tag">Financial &amp; Payment</div>
-                  <div class="c-block-content">
-                    Status: <strong>{{ apt.paymentStatus || 'Due' }}</strong>
-                    @if (apt.paymentMethod) { &bull; Method: {{ apt.paymentMethod }} }
-                    &bull; Amount: &#8377;{{ apt.amount || 0 }}
-                  </div>
-                </div>
-              </div>
-            </div>
-            }
-          </div>
-          }
-
-          <!-- View Mode: Table (Matching screenshot layout with real data) -->
-          @if (appointmentViewMode() === 'table') {
-          <div class="subtab-table-box">
-            <table class="subtab-table">
-              <thead>
-                <tr>
-                  <th>Date &amp; Time</th>
-                  <th>Therapy / Reason</th>
-                  <th>Assigned Specialist</th>
-                  <th>Facility / Room</th>
-                  <th>Payment</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (apt of patientAppointments(); track apt.id || $index) {
-                <tr>
-                  <td>
-                    <strong>{{ apt.appointmentDate | date:'dd MMM yyyy' }}</strong>
-                    <div class="cell-sub">{{ apt.timeSlot || apt.startTime || apt.appointmentTime || 'Scheduled' }}</div>
-                  </td>
-                  <td>
-                    <strong>Session #{{ apt.sessionNumber || 1 }}</strong>
-                    <div class="cell-sub">{{ apt.visitType || 'In-Clinic' }}</div>
-                    @if (apt.addOns && apt.addOns.length > 0) {
-                    <div class="addon-table-chips">
-                      @for (addon of apt.addOns; track addon.addOnId) {
-                      <span class="addon-table-pill" [title]="addon.addOnName + ' (₹' + addon.amount + ' - ' + addon.paymentStatus + ')'">
-                        + {{ addon.addOnName }} <strong class="ms-1">&#8377;{{ addon.amount }}</strong>
-                        <span class="addon-table-status" [class.is-paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
-                          {{ addon.paymentStatus || 'Due' }}
-                        </span>
-                      </span>
-                      }
-                    </div>
-                    }
-                    @if (apt.notes) {
-                    <div class="cell-sub text-muted" style="max-width: 220px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
-                      {{ apt.notes }}
-                    </div>
-                    }
-                  </td>
-                  <td>{{ apt.assignedPractitionerName || apt.practitionerName || 'Doctor' }}</td>
-                  <td>{{ apt.clinicName || 'Clinic' }}</td>
-                  <td>
-                    <strong>&#8377;{{ apt.amount || 0 }}</strong>
-                    @if (apt.addOns && apt.addOns.length > 0) {
-                    <div class="addon-pay-summary">
-                      @for (addon of apt.addOns; track addon.addOnId) {
-                      <div class="addon-pay-line">
-                        <span class="addon-pay-name">+ {{ addon.addOnName }}:</span>
-                        <strong class="addon-pay-amt">&#8377;{{ addon.amount }}</strong>
-                        <span class="addon-pay-stat" [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
-                          ({{ addon.paymentStatus || 'Due' }})
-                        </span>
-                      </div>
-                      }
-                    </div>
-                    } @else if (apt.hasAddOnTreatment && (apt.addOnFees ?? 0) > 0) {
-                    <div class="cell-sub text-warning">+ Add-on: &#8377;{{ apt.addOnFees }}</div>
-                    }
-                    <div class="mt-1">
-                      @if (isBothPaid(apt)) {
-                      <span class="apt-status-pill completed">&#10003; Paid</span>
-                      } @else if (isAddOnDue(apt)) {
-                      <span class="apt-status-pill addon-due-pill">
-                        <span class="addon-due-dot"></span>
-                        Add-on Due
-                      </span>
-                      } @else {
-                      <span class="apt-status-pill in-progress">{{ apt.paymentStatus || 'Due' }}</span>
-                      }
-                    </div>
-                  </td>
-                  <td>
-                    <span class="status-badge"
-                      [class.completed]="apt.status === 'Completed'"
-                      [class.in-progress]="apt.status === 'In-Progress'"
-                      [class.scheduled]="apt.status !== 'Completed' && apt.status !== 'In-Progress'">
-                      {{ apt.status || 'Scheduled' }}
-                    </span>
-                  </td>
-                </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          }
-
-          }
-        </div>
-        }
-
-        <!-- SUB-TAB 8: FILES -->
-        @if (activeSubTab() === 'files') {
-        <div class="subtab-panel">
-          <div class="subtab-header">
-            <div>
-              <h3 class="subtab-title">Medical Reports & Files ({{ selectedPatient()!.counts.files }})</h3>
-              <p class="subtab-subtitle">Diagnostic scans, radiological imaging, and clinical evaluation PDFs</p>
-            </div>
-            @if (canAddPatient()) {
-            <button type="button" class="btn-primary-action-sm">Upload File</button>
-            }
-          </div>
-
-          <div class="files-grid">
-            @for (file of dummyFiles; track file.title) {
-            <div class="file-item-card">
-              <div class="file-icon-box">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                </svg>
-              </div>
-              <div class="file-details">
-                <h5 class="file-name">{{ file.title }}</h5>
-                <span class="file-meta">{{ file.size }} ΓÇó {{ file.date }} ΓÇó {{ file.doctor }}</span>
-              </div>
-              <button type="button" class="btn-download-file">Download</button>
-            </div>
-            }
-          </div>
-        </div>
-        }
-
-        <!-- SUB-TAB 9: BILLING & PAYMENTS -->
-        @if ( activeSubTab() === 'payments' ){
-        <div class="subtab-panel">
-          <div class="subtab-header">
-            <div>
-              <h3 class="subtab-title">Billing & Payment Records</h3>
-              <p class="subtab-subtitle">Financial statements, receipt logs, and payment transactions for {{
-                selectedPatient()?.fullName }}</p>
-            </div>
-            <div class="header-action-group">
-              <button type="button" class="btn-table-outline" (click)="GetPayment(selectedPatient()?.patientId)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  class="me-1">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                </svg>
-                <span>Refresh</span>
-              </button>
-              @if (canAddPatient() || canEditPatient()) {
-              <button type="button" class="btn-primary-action-sm">Generate Invoice</button>
+                </td>
+              </tr>
               }
-            </div>
-          </div>
+            </tbody>
+          </table>
+        </div>
+        }
 
-          @if (PatientPayments().length === 0) {
-          <div class="empty-subtab-state">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5">
-              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-              <line x1="2" y1="10" x2="22" y2="10"></line>
-            </svg>
-            <p>No payment records found for this patient.</p>
-          </div>
-          } @else {
-          <div class="payment-date-groups-container">
-            @for (group of PatientPayments(); track group.date || $index) {
-            <div class="payment-date-card">
-              <!-- Date Header -->
-              <div class="payment-date-card-header">
-                <div class="payment-date-left">
-                  <div class="c-date-pill">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                      <line x1="16" y1="2" x2="16" y2="6"></line>
-                      <line x1="8" y1="2" x2="8" y2="6"></line>
-                      <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                    <span class="c-date-text">{{group.date| date:'dd MMM yyyy' }}</span>
-                  </div>
-                  <span class="payment-count-badge">
-                    {{ group.totalPayments}} Payments
-                  </span>
-                </div>
-                <div class="payment-date-right">
-                  <span class="subtotal-label">Total Amount:</span>
-                  <span class="payment-total-chip">&#8377;{{ $any(group).totalAmount ?? group.TotalAmount ?? 0 }}</span>
-                </div>
-              </div>
+        }
+      </div>
+      }
 
-              <!-- Table for this Date's payments -->
-              <div class="subtab-table-box">
-                <table class="subtab-table">
-                  <thead>
-                    <tr>
-                      <th>Payment #</th>
-                      <th>Service Date</th>
-                      <th>Service / Reference</th>
-                      <th>Provider</th>
-                      <th>Amount</th>
-                      <th>Payment Mode</th>
-                      <th>Status</th>
-                      <th class="text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (inv of ($any(group).payments || group.Payments || [group]); track inv.id || $index) {
-                    <tr>
-                      <td><strong>#{{ inv.id }}</strong></td>
-                      <td>
-                        <strong>{{ (inv.serviceDate || inv.paidAt || $any(group).date) | date:'dd/MM/yyyy' }}</strong>
-                        @if (inv.paidAt) {
-                        <div class="cell-sub">{{ inv.paidAt | date:'shortTime' }}</div>
-                        }
-                      </td>
-                      <td>
-                        <strong>{{ inv.referenceType || 'Consultancy' }}</strong>
-                        @if ($any(inv).addOnName) {
-                        <div class="cell-sub">{{ $any(inv).addOnName }}</div>
-                        }
-                      </td>
-                      <td>
-                        <span class="provider-type-tag">{{ inv.providerType || 'Practitioner' }}</span>
-                      </td>
-                      <td><strong class="payment-amount">&#8377;{{ inv.amount }}</strong></td>
-                      <td><span class="tag-chip">{{ inv.paymentMethod || 'UPI' }}</span></td>
-                      <td>
-                        <span class="status-badge" [class.completed]="inv.paymentStatus === 'Paid'"
-                          [class.pending]="inv.paymentStatus !== 'Paid'">
-                          {{ inv.paymentStatus || 'Paid' }}
-                        </span>
-                      </td>
-                      <td class="text-right">
-                        <button type="button" class="btn-table-outline">Receipt</button>
-                      </td>
-                    </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
+      <!-- SUB-TAB 8: FILES -->
+      @if (activeSubTab() === 'files') {
+      <div class="subtab-panel">
+        <div class="subtab-header">
+          <div>
+            <h3 class="subtab-title">Medical Reports &amp; Files ({{ patientHealthReports().length }})</h3>
+            <p class="subtab-subtitle">Diagnostic scans, radiological imaging, and clinical evaluation PDFs</p>
+          </div>
+          <div class="header-action-group">
+            <button type="button" class="btn-table-outline"
+              (click)="loadPatientHealthReports()" [disabled]="isLoadingHealthReports()">
+              <span>{{ isLoadingHealthReports() ? 'Refreshing...' : 'Refresh' }}</span>
+            </button>
+            @if (canAddPatient() || canEditPatient()) {
+            <button type="button" class="btn-primary-action-sm" (click)="openHealthReportUploadModal()">Upload File</button>
             }
+          </div>
+        </div>
+
+        @if (isLoadingHealthReports()) {
+        <div class="empty-subtab-state">
+          <p>Loading medical reports...</p>
+        </div>
+        } @else if (patientHealthReports().length === 0) {
+        <div class="empty-subtab-state">
+          <p>No medical reports uploaded for this patient yet.</p>
+        </div>
+        } @else {
+        <div class="files-grid">
+          @for (report of patientHealthReports(); track report.id) {
+          <div class="file-item-card">
+            <div class="file-icon-box">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </div>
+            <div class="file-details">
+              <h5 class="file-name" [title]="report.reportName || 'Medical Report'">{{ report.reportName || 'Medical Report' }}</h5>
+              <span class="file-meta">{{ getReportTypeLabel(report.filePath) }} &bull; {{ formatReportDate(report.uploadedAt) }}</span>
+            </div>
+            <div class="pc-report-actions">
+              @if (report.filePath) {
+              <button type="button" class="btn-download-file" (click)="viewHealthReport(report)">View</button>
+              }
+              <button type="button" class="btn-download-file"
+                [disabled]="downloadingReportId() === report.id"
+                (click)="downloadHealthReport(report)">
+                {{ downloadingReportId() === report.id ? 'Downloading...' : 'Download' }}
+              </button>
+            </div>
           </div>
           }
         </div>
         }
+      </div>
+      }
 
-
-
+      <!-- SUB-TAB 9: BILLING & PAYMENTS -->
+      @if ( activeSubTab() === 'payments' ){
+      <div class="subtab-panel">
+        <div class="subtab-header">
+          <div>
+            <h3 class="subtab-title">Billing & Payment Records</h3>
+            <p class="subtab-subtitle">Financial statements, receipt logs, and payment transactions for {{
+              selectedPatient()?.fullName }}</p>
           </div>
+          <div class="header-action-group">
+            <button type="button" class="btn-table-outline" (click)="GetPayment(selectedPatient()?.patientId)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="me-1">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Refresh</span>
+            </button>
+            @if (canAddPatient() || canEditPatient()) {
+            <button type="button" class="btn-primary-action-sm">Generate Invoice</button>
+            }
+          </div>
+        </div>
+
+        @if (PatientPayments().length === 0) {
+        <div class="empty-subtab-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+          <p>No payment records found for this patient.</p>
+        </div>
+        } @else {
+        <div class="payment-date-groups-container">
+          @for (group of PatientPayments(); track group.date || $index) {
+          <div class="payment-date-card">
+            <!-- Date Header -->
+            <div class="payment-date-card-header">
+              <div class="payment-date-left">
+                <div class="c-date-pill">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span class="c-date-text">{{group.date| date:'dd MMM yyyy' }}</span>
+                </div>
+                <span class="payment-count-badge">
+                  {{ group.totalPayments}} Payments
+                </span>
+              </div>
+              <div class="payment-date-right">
+                <span class="subtotal-label">Total Amount:</span>
+                <span class="payment-total-chip">&#8377;{{ $any(group).totalAmount ?? group.TotalAmount ?? 0 }}</span>
+              </div>
+            </div>
+
+            <!-- Table for this Date's payments -->
+            <div class="subtab-table-box">
+              <table class="subtab-table">
+                <thead>
+                  <tr>
+                    <th>Payment #</th>
+                    <th>Service Date</th>
+                    <th>Service / Reference</th>
+                    <th>Provider</th>
+                    <th>Amount</th>
+                    <th>Payment Mode</th>
+                    <th>Status</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (inv of ($any(group).payments || group.Payments || [group]); track inv.id || $index) {
+                  <tr>
+                    <td><strong>#{{ inv.id }}</strong></td>
+                    <td>
+                      <strong>{{ (inv.serviceDate || inv.paidAt || $any(group).date) | date:'dd/MM/yyyy' }}</strong>
+                      @if (inv.paidAt) {
+                      <div class="cell-sub">{{ inv.paidAt | date:'shortTime' }}</div>
+                      }
+                    </td>
+                    <td>
+                      <strong>{{ inv.referenceType || 'Consultancy' }}</strong>
+                      @if ($any(inv).addOnName) {
+                      <div class="cell-sub">{{ $any(inv).addOnName }}</div>
+                      }
+                    </td>
+                    <td>
+                      <span class="provider-type-tag">{{ inv.providerType || 'Practitioner' }}</span>
+                    </td>
+                    <td><strong class="payment-amount">&#8377;{{ inv.amount }}</strong></td>
+                    <td><span class="tag-chip">{{ inv.paymentMethod || 'UPI' }}</span></td>
+                    <td>
+                      <span class="status-badge" [class.completed]="inv.paymentStatus === 'Paid'"
+                        [class.pending]="inv.paymentStatus !== 'Paid'">
+                        {{ inv.paymentStatus || 'Paid' }}
+                      </span>
+                    </td>
+                    <td class="text-right">
+                      <button type="button" class="btn-table-outline">Receipt</button>
+                    </td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+      }
+
+
+
+    </div>
 
   </div>
   }
@@ -1255,6 +1301,53 @@
         @if (canEditPatient()) {
         <button type="button" class="btn-modal-submit" (click)="showEditModal.set(false)">Save Changes</button>
         }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- =========================================================================
+       MODAL: UPLOAD HEALTH REPORT (MEDICAL HISTORY)
+       ========================================================================= -->
+  @if (showHealthReportModal()) {
+  <div class="modal-backdrop" (click)="closeHealthReportUploadModal()">
+    <div class="modal-dialog-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h4>Add Medical History / Health Report</h4>
+        <button type="button" class="btn-modal-x" (click)="closeHealthReportUploadModal()">&times;</button>
+      </div>
+      <div class="modal-form-content">
+        <div class="report-upload-zone" (click)="healthReportInput.click()">
+          <input #healthReportInput type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display: none;"
+            (change)="onHealthReportFileSelected($event)" />
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          @if (selectedHealthReportFile(); as file) {
+          <p><strong>{{ file.name }}</strong></p>
+          <span class="subtext">{{ (file.size / (1024 * 1024)).toFixed(2) }} MB</span>
+          } @else {
+          <p>Click to select report file (PDF, JPG, PNG, WEBP)</p>
+          <span class="subtext">Max file size: 15MB</span>
+          }
+        </div>
+        <div class="form-group">
+          <label for="health-report-title">Report Title *</label>
+          <input id="health-report-title" type="text" class="modal-input"
+            placeholder="e.g. Spine MRI Scan, X-Ray Report"
+            [ngModel]="healthReportTitle()" (ngModelChange)="healthReportTitle.set($event)" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-modal-cancel" (click)="closeHealthReportUploadModal()"
+          [disabled]="isUploadingHealthReport()">Cancel</button>
+        <button type="button" class="btn-modal-submit"
+          [disabled]="!healthReportTitle().trim() || !selectedHealthReportFile() || isUploadingHealthReport()"
+          (click)="uploadPatientHealthReport()">
+          {{ isUploadingHealthReport() ? 'Uploading...' : 'Upload Report' }}
+        </button>
       </div>
     </div>
   </div>
