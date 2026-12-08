@@ -330,6 +330,12 @@ export class ConsultancyList implements OnInit {
     const item = this.selectedPaymentItem();
     if (!item) return;
 
+    const amount = Number(this.paymentAmount());
+    if (!Number.isFinite(amount) || amount < 0 || amount > 10000) {
+      this.alertService.toastWarning('Consultation amount must be between ₹0 and ₹10,000.');
+      return;
+    }
+
     // Update in local state
     this.consultancies.update(list =>
       list.map(c =>

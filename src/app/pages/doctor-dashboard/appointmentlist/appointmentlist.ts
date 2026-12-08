@@ -493,6 +493,12 @@ export class Appointmentlist implements OnInit {
       return;
     }
 
+    const enteredAmount = Number(this.paymentAmount());
+    if (!Number.isFinite(enteredAmount) || enteredAmount < 0 || enteredAmount > 10000) {
+      this.alertService.toastWarning('Payment amount must be between ₹0 and ₹10,000.');
+      return;
+    }
+
     const method = this.paymentMode();
     let payload: PaymentModel;
 

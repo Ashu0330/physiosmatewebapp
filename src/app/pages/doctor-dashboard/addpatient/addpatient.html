@@ -93,8 +93,19 @@
         <!-- Col 2: Mobile Number -->
         <div class="form-group">
           <label class="form-label" for="doc-mobile">Mobile Number <span class="req">*</span></label>
-          <input id="doc-mobile" formControlName="mobile" type="tel" class="form-input"
-            placeholder="e.g. +91 98234 56789" (input)="Getpatient(form.get('mobile')?.value)" required />
+          <input id="doc-mobile" formControlName="mobile" type="tel" inputmode="numeric" maxlength="10"
+            class="form-input" placeholder="e.g. 9823456789"
+            [class.is-invalid]="form.get('mobile')?.invalid && (form.get('mobile')?.touched || form.get('mobile')?.dirty)"
+            (input)="onMobileInput($event)" required />
+          @if (form.get('mobile')?.invalid && (form.get('mobile')?.touched || form.get('mobile')?.dirty)) {
+          <span class="field-error">
+            @if (form.get('mobile')?.hasError('required')) {
+              Mobile number is required.
+            } @else {
+              Please enter a valid 10-digit mobile number.
+            }
+          </span>
+          }
         </div>
         <!-- Col 1: Full Name -->
         <div class="form-group">
@@ -272,7 +283,18 @@
           <label class="form-label" for="doc-amount">
             {{ form.get('visitType')?.value === 'Consultancy' ? 'Consultation Amount' : 'Treatment Amount' }}
           </label>
-          <input id="doc-amount" formControlName="amount" type="number" class="form-input" placeholder="e.g. 500" />
+          <input id="doc-amount" formControlName="amount" type="number" min="0" max="10000" class="form-input"
+            [class.is-invalid]="form.get('amount')?.invalid && (form.get('amount')?.touched || form.get('amount')?.dirty)"
+            placeholder="e.g. 500" />
+          @if (form.get('amount')?.invalid && (form.get('amount')?.touched || form.get('amount')?.dirty)) {
+          <span class="field-error">
+            @if (form.get('amount')?.hasError('min')) {
+              Amount cannot be negative.
+            } @else if (form.get('amount')?.hasError('max')) {
+              Amount cannot exceed ₹10,000.
+            }
+          </span>
+          }
         </div>
 
         <!-- Payment Mode -->

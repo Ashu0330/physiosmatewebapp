@@ -437,7 +437,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     this.doctorForm = this.fb.group({
       specializationId: [null],
       experienceYears: [null, [Validators.required, Validators.min(0)]],
-      consultationFee: [null, [Validators.required, Validators.min(0)]],
+      consultationFee: [null, [Validators.required, Validators.min(0), Validators.max(10000)]],
       institute: ['', [Validators.required]],
       about: [''],
     });
@@ -445,7 +445,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     this.clinicForm = this.fb.group({
       clinicName: ['', [Validators.required, Validators.minLength(2)]],
       establishedYear: [null, [Validators.required, Validators.min(1900), Validators.max(new Date().getFullYear())]],
-      consultancyFees: [null, [Validators.required, Validators.min(0)]],
+      consultancyFees: [null, [Validators.required, Validators.min(0), Validators.max(10000)]],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
       email: [defaultEmail, [Validators.required, Validators.email]],
       state: [null, [Validators.required]],

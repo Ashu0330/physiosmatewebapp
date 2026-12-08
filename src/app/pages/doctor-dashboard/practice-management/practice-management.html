@@ -123,15 +123,10 @@
           <p class="pm-section-subtitle">Set your weekly consultation hours and manage when patients can book you.</p>
         </div>
       </div>
-      @if (canAddPractice() || (showAddForm() && editingSlotId() > 0 && canEditPractice())) {
-      <button type="button" class="pm-btn-primary" (click)="toggleAddForm()">
-        {{ showAddForm() && editingSlotId() === 0 ? 'Hide Form' : 'Add Time Slot' }}
-      </button>
-      }
     </div>
 
     <!-- Main Grid Layout (Form + How it works) -->
-    <div class="pm-grid-layout" *ngIf="showAddForm() && (editingSlotId() > 0 ? canEditPractice() : canAddPractice())">
+    <div class="pm-grid-layout" *ngIf="editingSlotId() > 0 ? canEditPractice() : canAddPractice()">
       <!-- Add/Edit Time Slot Form Card -->
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
@@ -264,7 +259,7 @@
 
         <!-- Form Actions -->
         <div class="pm-form-actions">
-          <button type="button" class="pm-btn-secondary" (click)="resetForm(); showAddForm.set(false);">Cancel</button>
+          <button type="button" class="pm-btn-secondary" (click)="resetForm()">Cancel</button>
           <button type="button" class="pm-btn-submit" [disabled]="isSaving()" (click)="onSaveSlot()">
             <span *ngIf="isSaving()" class="pm-spinner"></span>
             {{ editingSlotId() ? 'Update Slot' : 'Add Slot' }}
@@ -398,16 +393,11 @@
           </p>
         </div>
       </div>
-      @if (canAddPractice() || (showAppointmentSlotForm() && editingAppointmentSlotId() > 0 && canEditPractice())) {
-      <button type="button" class="pm-btn-primary" (click)="toggleAppointmentSlotForm()">
-        {{ showAppointmentSlotForm() && editingAppointmentSlotId() === 0 ? 'Hide Form' : 'Add Treatment Slot' }}
-      </button>
-      }
     </div>
 
     <!-- Main Grid Layout (Form + How it works) -->
     <div class="pm-grid-layout"
-      *ngIf="showAppointmentSlotForm() && (editingAppointmentSlotId() > 0 ? canEditPractice() : canAddPractice())">
+      *ngIf="editingAppointmentSlotId() > 0 ? canEditPractice() : canAddPractice()">
       <!-- Add/Edit Treatment Slot Form Card -->
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
@@ -535,8 +525,15 @@
             <label class="pm-label">Max Capacity <span class="pm-required">*</span></label>
             <div class="pm-input-wrapper">
               <input type="number" class="pm-input" [ngModel]="apptSlotMaxCapacity()"
-                (ngModelChange)="apptSlotMaxCapacity.set(toNumberValue($event))" min="1" placeholder="e.g. 2" />
+                (ngModelChange)="apptSlotMaxCapacity.set(toNumberValue($event))" min="1" max="100"
+                [class.is-invalid]="apptSlotMaxCapacity() < 1 || apptSlotMaxCapacity() > 100"
+                placeholder="e.g. 2" />
             </div>
+            @if (apptSlotMaxCapacity() < 1) {
+            <span class="pm-field-error">Max capacity must be at least 1.</span>
+            } @else if (apptSlotMaxCapacity() > 100) {
+            <span class="pm-field-error">Max capacity cannot exceed 100.</span>
+            }
           </div>
 
           <!-- Active Toggle -->
@@ -552,8 +549,9 @@
         <!-- Form Actions -->
         <div class="pm-form-actions">
           <button type="button" class="pm-btn-secondary"
-            (click)="resetAppointmentSlotForm(); showAppointmentSlotForm.set(false);">Cancel</button>
-          <button type="button" class="pm-btn-submit" [disabled]="isSavingAppointmentSlot()"
+            (click)="resetAppointmentSlotForm()">Cancel</button>
+          <button type="button" class="pm-btn-submit"
+            [disabled]="isSavingAppointmentSlot() || apptSlotMaxCapacity() < 1 || apptSlotMaxCapacity() > 100"
             (click)="createAppointmentSlot()">
             <span *ngIf="isSavingAppointmentSlot()" class="pm-spinner"></span>
             {{ editingAppointmentSlotId() ? 'Update Slot' : 'Add Slot' }}
@@ -694,15 +692,10 @@
           </p>
         </div>
       </div>
-      @if (canAddPractice() || (showPlanForm() && editingPlanId() > 0 && canEditPractice())) {
-      <button type="button" class="pm-btn-primary" (click)="togglePlanForm()">
-        {{ showPlanForm() && editingPlanId() === 0 ? 'Hide Form' : 'Add Plan' }}
-      </button>
-      }
     </div>
 
     <!-- Add / Edit Plan Form -->
-    <div class="pm-grid-layout" *ngIf="showPlanForm() && (editingPlanId() > 0 ? canEditPractice() : canAddPractice())">
+    <div class="pm-grid-layout" *ngIf="editingPlanId() > 0 ? canEditPractice() : canAddPractice()">
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
           {{ editingPlanId() ? ('Edit Plan (ID: #' + editingPlanId() + ')') : 'Add Subscription Plan' }}
@@ -776,7 +769,7 @@
         <!-- Form Actions -->
         <div class="pm-form-actions">
           <button type="button" class="pm-btn-secondary"
-            (click)="resetPlanForm(); showPlanForm.set(false);">Cancel</button>
+            (click)="resetPlanForm()">Cancel</button>
           <button type="button" class="pm-btn-submit" [disabled]="isSavingPlan() || !planName().trim()"
             (click)="addProviderPlan()">
             <span *ngIf="isSavingPlan()" class="pm-spinner"></span>
@@ -949,16 +942,11 @@
             treatments.</p>
         </div>
       </div>
-      @if (canAddPractice() || (showAddonForm() && editingAddonId() > 0 && canEditPractice())) {
-      <button type="button" class="pm-btn-primary" (click)="toggleAddonForm()">
-        {{ showAddonForm() && editingAddonId() === 0 ? 'Hide Form' : 'Add Add-on' }}
-      </button>
-      }
     </div>
 
     <!-- Add / Edit Form -->
     <div class="pm-grid-layout"
-      *ngIf="showAddonForm() && (editingAddonId() > 0 ? canEditPractice() : canAddPractice())">
+      *ngIf="editingAddonId() > 0 ? canEditPractice() : canAddPractice()">
       <div class="pm-card pm-form-card">
         <h3 class="pm-card-title">
           {{ editingAddonId() ? ('Edit Add-on (ID: #' + editingAddonId() + ')') : 'Add Add-on Service' }}
@@ -987,7 +975,7 @@
         <!-- Form Actions -->
         <div class="pm-form-actions">
           <button type="button" class="pm-btn-secondary"
-            (click)="resetAddonForm(); showAddonForm.set(false);">Cancel</button>
+            (click)="resetAddonForm()">Cancel</button>
           <button type="button" class="pm-btn-submit" [disabled]="isSavingAddon() || !addonName().trim()"
             (click)="addAddon()">
             <span *ngIf="isSavingAddon()" class="pm-spinner"></span>

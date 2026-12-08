@@ -447,6 +447,14 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
     this.patientBookingHistory.set([]);
     this.selectedBooking.set(null);
     this.patientSearchResults.set([]);
+    this.patientSearchQuery.set('');
+    this.isSearchDropdownOpen.set(false);
+    this.conditionSearch.set('');
+    this.precautionSearch.set('');
+    this.newConditionInput = '';
+    this.newPrecautionInput = '';
+    this.showAddCondition = false;
+    this.showAddPrecaution = false;
 
     this.formData = {
       consultationType: 'Initial Assessment',
@@ -558,6 +566,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
 
         this.recentConsultations = [record, ...this.recentConsultations];
         this.consultationAdded.emit(record);
+        this.clearConsultation();
         this.alertService.toastSuccess(res.message || `Consultation ${newCode} recorded for ${record.patientName}!`);
       } else {
         this.alertService.toastError(res?.message || 'Failed to finalize consultation.');

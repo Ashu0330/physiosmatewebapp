@@ -620,6 +620,10 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       this.alert.toastWarning('Max capacity must be at least 1.');
       return;
     }
+    if (maxCapacity > 100) {
+      this.alert.toastWarning('Max capacity cannot exceed 100.');
+      return;
+    }
 
     const list = [...this.branchAppointmentSlots()];
     const duplicate = list.some(
@@ -745,6 +749,18 @@ export class BranchFormComponent implements OnInit, OnDestroy {
     }
     if (!this.branch.pincode || this.branch.pincode.trim() === '') {
       this.alert.toastWarning('Please enter the pincode.');
+      return false;
+    }
+    if (this.branchAppointmentSlots().some((s) => Number(s.maxCapacity) < 1 || Number(s.maxCapacity) > 100)) {
+      this.alert.toastWarning('Slot max capacity must be between 1 and 100.');
+      return false;
+    }
+    if (
+      this.branch.defaultConsultationFee !== null &&
+      this.branch.defaultConsultationFee !== undefined &&
+      (Number(this.branch.defaultConsultationFee) < 0 || Number(this.branch.defaultConsultationFee) > 10000)
+    ) {
+      this.alert.toastWarning('Consultation fee must be between 0 and ₹10,000.');
       return false;
     }
     if (!this.clinicId || this.clinicId <= 0) {

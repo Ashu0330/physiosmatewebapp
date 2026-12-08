@@ -653,9 +653,21 @@
         <label for="doc-fee" class="form-label">Consultation Fee (₹) <span class="required-star">*</span></label>
         <div class="input-wrapper">
           <span class="fee-prefix">₹</span>
-          <input id="doc-fee" type="number" formControlName="consultationFee" placeholder="600"
-            class="form-input fee-input" />
+          <input id="doc-fee" type="number" formControlName="consultationFee" min="0" max="10000" placeholder="600"
+            class="form-input fee-input"
+            [class.is-invalid]="doctorForm.get('consultationFee')?.invalid && (doctorForm.get('consultationFee')?.touched || doctorForm.get('consultationFee')?.dirty)" />
         </div>
+        @if (doctorForm.get('consultationFee')?.invalid && (doctorForm.get('consultationFee')?.touched || doctorForm.get('consultationFee')?.dirty)) {
+        <span class="field-error">
+          @if (doctorForm.get('consultationFee')?.hasError('required')) {
+            Please enter your consultation fee
+          } @else if (doctorForm.get('consultationFee')?.hasError('min')) {
+            Consultation fee cannot be negative
+          } @else if (doctorForm.get('consultationFee')?.hasError('max')) {
+            Consultation fee cannot exceed ₹10,000
+          }
+        </span>
+        }
       </div>
     </div>
 
@@ -901,9 +913,21 @@
     <label for="clinic-fees" class="form-label">Consultancy Fees (₹) <span class="required-star">*</span></label>
     <div class="input-wrapper">
       <span class="fee-prefix">₹</span>
-      <input id="clinic-fees" type="number" formControlName="consultancyFees" placeholder="500"
-        class="form-input fee-input" />
+      <input id="clinic-fees" type="number" formControlName="consultancyFees" min="0" max="10000" placeholder="500"
+        class="form-input fee-input"
+        [class.is-invalid]="clinicForm.get('consultancyFees')?.invalid && (clinicForm.get('consultancyFees')?.touched || clinicForm.get('consultancyFees')?.dirty)" />
     </div>
+    @if (clinicForm.get('consultancyFees')?.invalid && (clinicForm.get('consultancyFees')?.touched || clinicForm.get('consultancyFees')?.dirty)) {
+    <span class="field-error">
+      @if (clinicForm.get('consultancyFees')?.hasError('required')) {
+        Please enter consultancy fees
+      } @else if (clinicForm.get('consultancyFees')?.hasError('min')) {
+        Consultancy fees cannot be negative
+      } @else if (clinicForm.get('consultancyFees')?.hasError('max')) {
+        Consultancy fees cannot exceed ₹10,000
+      }
+    </span>
+    }
   </div>
 </div>
 

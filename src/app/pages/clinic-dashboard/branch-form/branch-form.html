@@ -586,8 +586,14 @@
 
           <div class="form-group">
             <label class="form-label">MAX CAPACITY</label>
-            <input type="number" class="form-input" min="1" placeholder="1" name="slotMaxCapacity"
-              [(ngModel)]="slotMaxCapacity" />
+            <input type="number" class="form-input" min="1" max="100" placeholder="1" name="slotMaxCapacity"
+              [(ngModel)]="slotMaxCapacity"
+              [class.is-invalid]="slotMaxCapacity < 1 || slotMaxCapacity > 100" />
+            @if (slotMaxCapacity < 1) {
+            <span class="field-error">Max capacity must be at least 1.</span>
+            } @else if (slotMaxCapacity > 100) {
+            <span class="field-error">Max capacity cannot exceed 100.</span>
+            }
           </div>
 
           <div class="form-group">
@@ -597,7 +603,9 @@
                 <input type="checkbox" name="slotIsActive" [(ngModel)]="slotIsActive" />
                 <span class="slider"></span>
               </label>
-              <button type="button" class="btn-inline-add" (click)="saveAppointmentSlotItem()">
+              <button type="button" class="btn-inline-add"
+                [disabled]="slotMaxCapacity < 1 || slotMaxCapacity > 100"
+                (click)="saveAppointmentSlotItem()">
                 {{ editingSlotIndex !== null ? 'Update' : '+ Add' }}
               </button>
               @if (editingSlotIndex !== null) {
@@ -668,8 +676,14 @@
 
           <div class="form-group">
             <label class="form-label">DEFAULT CONSULTATION FEE (₹)</label>
-            <input type="number" class="form-input" placeholder="e.g., 500" name="defaultConsultationFee"
-              [(ngModel)]="branch.defaultConsultationFee" />
+            <input type="number" class="form-input" min="0" max="10000" placeholder="e.g., 500"
+              name="defaultConsultationFee" [(ngModel)]="branch.defaultConsultationFee"
+              [class.is-invalid]="branch.defaultConsultationFee !== null && branch.defaultConsultationFee !== undefined && (branch.defaultConsultationFee < 0 || branch.defaultConsultationFee > 10000)" />
+            @if (branch.defaultConsultationFee !== null && branch.defaultConsultationFee !== undefined && branch.defaultConsultationFee < 0) {
+            <span class="field-error">Consultation fee cannot be negative.</span>
+            } @else if (branch.defaultConsultationFee !== null && branch.defaultConsultationFee !== undefined && branch.defaultConsultationFee > 10000) {
+            <span class="field-error">Consultation fee cannot exceed ₹10,000.</span>
+            }
           </div>
 
           <div class="form-group">

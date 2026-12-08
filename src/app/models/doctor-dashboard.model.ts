@@ -416,6 +416,25 @@ export interface BookAppointmentRequest {
   paymentStatus?: string | null;
 }
 
+export interface BookConsultancyByProviderRequest {
+  id?: number;
+  slotId: number;
+  userId?: number;
+  status?: string | null;
+  consultancydate: string;
+  providerId?: number | null;
+  providerType?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  amount?: number | null;
+  patientId: number;
+  visitType?: string | null;
+  homeVisitAddress?: string | null;
+  assignedPractitionerId?: number | null;
+  chiefComplaint?: string | null;
+  clinicBranchId?: number | null;
+}
+
 export interface AppointmentBookedResponse {
   appointmentId: number;
   doctorName: string;

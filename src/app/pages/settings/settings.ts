@@ -1,5 +1,5 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal, computed, viewChild } from '@angular/core';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BaseComponent } from '../../helper/base-component';
 import { SharedModule } from '../../shared/shared-module';
@@ -717,6 +717,13 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
     try {
       if (this.roleId === 2) {
+        const pracFeeRaw = this.form.get('consultationFee')?.value;
+        const hasPracFee = pracFeeRaw !== null && pracFeeRaw !== undefined && String(pracFeeRaw).trim() !== '';
+        const pracFee = Number(pracFeeRaw);
+        if (hasPracFee && (isNaN(pracFee) || pracFee < 0 || pracFee > 10000)) {
+          this.alert.toastWarning('Consultation fee must be between ₹0 and ₹10,000.');
+          return;
+        }
         const payload = {
           practitionerId: this.form.get('practitionerId')?.value || this.authService.getCurrentProfessionalId(),
           specialization: this.form.get('specialization')?.value,
@@ -754,6 +761,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
         const fees = Number(feesRaw);
         if (hasFees && (isNaN(fees) || fees < 0)) {
           this.alert.toastWarning('Consultancy fee cannot be negative.');
+          return;
+        }
+        if (hasFees && fees > 10000) {
+          this.alert.toastWarning('Consultancy fee cannot exceed ₹10,000.');
           return;
         }
 
@@ -1086,7 +1097,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       specializationId: [null],
       experienceYears: [null],
       about: [''],
-      consultationFee: [null],
+      consultationFee: [null, [Validators.min(0), Validators.max(10000)]],
       clinicId: [null],
       clinicName: [''],
       isVerified: [false],
@@ -1099,7 +1110,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       phone: [''],
       clinicEmail: [''],
       establishedYear: [null],
-      consultancyFees: [null],
+      consultancyFees: [null, [Validators.min(0), Validators.max(10000)]],
       pincode: [''],
       clinicState: [null],
       clinicCity: [null],

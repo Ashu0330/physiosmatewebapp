@@ -294,28 +294,6 @@
 }
 
 /* Buttons */
-.pm-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--primary-color, #10a896);
-  color: #ffffff;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-family: var(--font-body, 'Manrope', sans-serif);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(16, 168, 150, 0.25);
-}
-
-.pm-btn-primary:hover {
-  background: var(--primary-hover, #0e9282);
-  transform: translateY(-1px);
-}
-
 .pm-btn-secondary {
   background: var(--bg-surface, #ffffff);
   color: var(--text-body, #334155);
@@ -851,6 +829,18 @@ input:checked+.pm-slider:before {
   color: var(--text-muted, #94a3b8);
 }
 
+.pm-input.is-invalid {
+  border-color: #DC2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.pm-field-error {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #DC2626;
+  line-height: 1.3;
+}
+
 .pm-required {
   color: var(--danger, #ef4444);
 }
@@ -1236,11 +1226,6 @@ input:checked+.pm-slider:before {
   .pm-section-card-header {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .pm-section-card-header .pm-btn-primary {
-    width: 100%;
-    justify-content: center;
   }
 
   .pm-plans-grid {

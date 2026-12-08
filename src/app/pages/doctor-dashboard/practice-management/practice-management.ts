@@ -71,7 +71,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         slots: daySlots
       }));
   });
-  readonly showAppointmentSlotForm = signal<boolean>(true);
   readonly editingAppointmentSlotId = signal<number>(0);
   readonly apptSlotDay = signal<number>(1);
   readonly apptSlotStartTime = signal<string>('09:00:00');
@@ -83,7 +82,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   // ── Subscription Plans ─────────────────────────────────────────────
   readonly providerPlans = signal<ProviderPlan[]>([]);
-  readonly showPlanForm = signal<boolean>(true);
   readonly editingPlanId = signal<number>(0);
   readonly planName = signal<string>('');
   readonly planTotalSessions = signal<number>(10);
@@ -97,7 +95,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   // ── Add-on Services ────────────────────────────────────────────────
   readonly addons = signal<ProviderAddon[]>([]);
-  readonly showAddonForm = signal<boolean>(true);
   readonly editingAddonId = signal<number>(0);
   readonly addonName = signal<string>('');
   readonly addonPrice = signal<number | null>(null);
@@ -150,7 +147,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     { label: '11:00 PM', value: '23:00:00' },
   ];
 
-  readonly showAddForm = signal<boolean>(true);
   readonly editingSlotId = signal<number>(0);
   readonly selectedDay = signal<number>(1);
   readonly startTime = signal<string>('09:30:00');
@@ -390,14 +386,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     }
   }
 
-  toggleAddForm(): void {
-    const next = !this.showAddForm();
-    this.showAddForm.set(next);
-    if (next) {
-      this.resetForm();
-    }
-  }
-
   resetForm(): void {
     this.editingSlotId.set(0);
     this.selectedDay.set(1);
@@ -461,7 +449,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.startTime.set(this.normalizeTime(slot.startTime));
     this.endTime.set(this.normalizeTime(slot.endTime));
     this.isActive.set(slot.isActive !== false);
-    this.showAddForm.set(true);
   }
 
   getDayName(dayNumber: number): string {
@@ -559,6 +546,10 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('Max capacity must be at least 1.');
       return;
     }
+    if (this.apptSlotMaxCapacity() > 100) {
+      this.showError('Max capacity cannot exceed 100.');
+      return;
+    }
     const branchId = this.isClinic ? this.clinicBranchId : null;
     if (this.hasMissingAssignedBranch(branchId)) {
       this.showError('No active branch is assigned to your Receptionist profile.');
@@ -598,14 +589,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     }
   }
 
-  toggleAppointmentSlotForm(): void {
-    const next = !this.showAppointmentSlotForm();
-    this.showAppointmentSlotForm.set(next);
-    if (next && this.editingAppointmentSlotId() === 0) {
-      this.resetAppointmentSlotForm();
-    }
-  }
-
   resetAppointmentSlotForm(): void {
     this.editingAppointmentSlotId.set(0);
     this.apptSlotDay.set(1);
@@ -622,7 +605,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.apptSlotEndTime.set(this.normalizeTime(slot.endTime));
     this.apptSlotMaxCapacity.set(slot.maxCapacity);
     this.apptSlotIsActive.set(slot.isActive);
-    this.showAppointmentSlotForm.set(true);
   }
 
   // ─── Subscription Plans ────────────────────────────────────────────
@@ -702,14 +684,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     }
   }
 
-  togglePlanForm(): void {
-    const next = !this.showPlanForm();
-    this.showPlanForm.set(next);
-    if (next && this.editingPlanId() === 0) {
-      this.resetPlanForm();
-    }
-  }
-
   resetPlanForm(): void {
     this.editingPlanId.set(0);
     this.planName.set('');
@@ -730,7 +704,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.planIsPopular.set(plan.isPopular);
     this.planIsActive.set(plan.isActive);
     this.planBenefitsInput.set((plan.benefits || []).map((b: PlanBenefit) => b.benefitName).join('\n'));
-    this.showPlanForm.set(true);
   }
 
   // ─── Add-on Services ────────────────────────────────────────────
@@ -794,14 +767,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     }
   }
 
-  toggleAddonForm(): void {
-    const next = !this.showAddonForm();
-    this.showAddonForm.set(next);
-    if (next && this.editingAddonId() === 0) {
-      this.resetAddonForm();
-    }
-  }
-
   resetAddonForm(): void {
     this.editingAddonId.set(0);
     this.addonName.set('');
@@ -812,6 +777,5 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.editingAddonId.set(addon.id);
     this.addonName.set(addon.addOnName);
     this.addonPrice.set(addon.price ?? null);
-    this.showAddonForm.set(true);
   }
 }

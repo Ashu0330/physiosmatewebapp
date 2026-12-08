@@ -328,7 +328,7 @@ export class Addpatient implements OnInit {
       endTime: [''],
       slotTime: [null],
       appointmentSlotId: [null],   // ← for Appointment visit type
-      amount: [null],
+      amount: [null, [Validators.min(0), Validators.max(10000)]],
       paymentMode: [null],
       paymentStatus: [null],
       userId: [1],
@@ -837,15 +837,33 @@ export class Addpatient implements OnInit {
       this.alert.toastError('You have read-only permission. You do not have permission to register patients.');
       return;
     }
+    this.form.markAllAsTouched();
     const formVal = this.form.getRawValue();
 
     if (!formVal.fullName?.trim()) {
       this.alert.error('Please enter patient full name.');
       return;
     }
-    if (!formVal.mobile?.trim()) {
+    const mobile = String(formVal.mobile || '').trim();
+    if (!mobile) {
       this.alert.error('Please enter mobile number.');
       return;
+    }
+    if (!/^[0-9]{10}$/.test(mobile)) {
+      this.alert.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (
+      this.isConsultancyOrTreatment &&
+      formVal.amount !== null &&
+      formVal.amount !== undefined &&
+      String(formVal.amount).trim() !== ''
+    ) {
+      const amountVal = Number(formVal.amount);
+      if (isNaN(amountVal) || amountVal < 0 || amountVal > 10000) {
+        this.alert.error('Consultation / treatment amount must be between ₹0 and ₹10,000.');
+        return;
+      }
     }
 
     const branchId = this.currentBranchId;
@@ -992,12 +1010,29 @@ export class Addpatient implements OnInit {
       : 'PT';
   }
 
+  onMobileInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitsOnly = (input.value || '').replace(/\D/g, '').slice(0, 10);
+    if (input.value !== digitsOnly) {
+      input.value = digitsOnly;
+    }
+    const mobileCtrl = this.form.get('mobile');
+    if (mobileCtrl && mobileCtrl.value !== digitsOnly) {
+      mobileCtrl.setValue(digitsOnly, { emitEvent: false });
+    }
+    mobileCtrl?.markAsDirty();
+    mobileCtrl?.updateValueAndValidity();
+    if (digitsOnly.length === 10) {
+      void this.Getpatient(digitsOnly);
+    }
+  }
+
   async Getpatient(e: any): Promise<void> {
     const val = typeof e === 'string' ? e : this.form.get('mobile')?.value;
-    if (!val || val.length < 10) {
+    const mobile = String(val || '').replace(/\D/g, '').slice(0, 10);
+    if (mobile.length !== 10) {
       return;
     }
-    const mobile = val.trim();
     const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
     if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
       return;
@@ -1017,9 +1052,10 @@ export class Addpatient implements OnInit {
         const patient = response.data.items[0];
         const rawState = String(patient.state ?? patient.stateName ?? '').trim();
         const rawCity = String(patient.city ?? '').trim();
+        const normalizedMobile = String(patient.mobile ?? mobile).replace(/\D/g, '').slice(-10) || mobile;
         this.form.patchValue({
           fullName: patient.fullName ?? '',
-          mobile: patient.mobile ?? mobile,
+          mobile: normalizedMobile,
           email: patient.email ?? '',
           gender: patient.gender ?? 'Male',
           dob: patient.dob ?? '',

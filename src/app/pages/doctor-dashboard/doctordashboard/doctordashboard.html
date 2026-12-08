@@ -774,8 +774,14 @@
                       <div class="mb-3">
                         <label class="form-label small fw-bold text-muted">AMOUNT (&#8377;)</label>
                         <input type="number" class="form-control form-control-sm payment-amount-input" min="0"
-                          step="0.01" [ngModel]="paymentAmount()" (ngModelChange)="onPaymentAmountChange($event)"
+                          max="10000" step="0.01" [ngModel]="paymentAmount()" (ngModelChange)="onPaymentAmountChange($event)"
+                          [class.is-invalid]="paymentAmount() < 0 || paymentAmount() > 10000"
                           name="paymentAmount" placeholder="e.g. 500" />
+                        @if (paymentAmount() < 0) {
+                        <span class="text-danger small d-block mt-1">Payment amount cannot be negative.</span>
+                        } @else if (paymentAmount() > 10000) {
+                        <span class="text-danger small d-block mt-1">Payment amount cannot exceed ₹10,000.</span>
+                        }
                       </div>
                     </div>
                   </div>
@@ -787,7 +793,7 @@
                       Cancel
                     </button>
                     <button type="submit" class="payment-submit-button"
-                      [disabled]="isUpdatingPayment() || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !item.paymentId)">
+                      [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !item.paymentId)">
                       {{ isUpdatingPayment() ? 'Submitting...' : 'Submit' }}
                     </button>
                   </div>

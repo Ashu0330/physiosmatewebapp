@@ -7,6 +7,7 @@ import {
   DoctorTreatmentPlan,
   PatientSearchItem,
   BookAppointmentRequest,
+  BookConsultancyByProviderRequest,
   AppointmentBookedResponse,
   UserSubscriptionViewModel,
   ProviderSubscriptionPlanItem,
@@ -28,6 +29,7 @@ import { ClinicRelationshipService } from '../../../services/clinic-relationship
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { ConsultancySlotOption, DateHelper, DefaultFee } from '../../../helper/utilities';
 import { SharedModule } from '../../../shared/shared-module';
 
 @Component({
@@ -58,11 +60,14 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     this.selectedPractitionerId.set(null);
     this.availableSlots.set([]);
     this.selectedSlot.set(null);
+    this.selectedConsultancyPractitionerId.set(null);
+    this.consultancyAvailableSlots.set([]);
+    this.selectedConsultancySlot.set(null);
     void this.initBranchScopeAndData();
   });
 
   // ─── Active Tab ────────────────────────────────────────────────────────────
-  activeTab = signal<'daily' | 'weekly' | 'assign-plan' | 'list'>('daily');
+  activeTab = signal<'daily' | 'consultancy' | 'weekly' | 'assign-plan' | 'list'>('daily');
   clinicBranches = signal<ClinicBranchDto[]>([]);
   selectedBranchId = signal<number | null>(null);
 
@@ -97,6 +102,19 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   isBookingTreatment = signal<boolean>(false);
 
   private slotsRequestSeq = 0;
+
+  // ─── Consultation Form (BookConsultancyByProvider) ─────────────────────────
+  consultancyDate = signal<string>(this.getTodayDateString());
+  selectedConsultancyPractitionerId = signal<number | null>(null);
+  consultancyAvailableSlots = signal<ConsultancySlotOption[]>([]);
+  isLoadingConsultancySlots = signal<boolean>(false);
+  selectedConsultancySlot = signal<ConsultancySlotOption | null>(null);
+  consultancyVisitType = signal<'Clinic' | 'Home'>('Clinic');
+  consultancyHomeVisitAddress = signal<string>('');
+  consultancyFee = signal<number>(DefaultFee);
+  consultancyChiefComplaint = signal<string>('');
+  isBookingConsultancy = signal<boolean>(false);
+  private consultancySlotsRequestSeq = 0;
 
   // ─── Weekly Plan Scheduler (Accordion) ─────────────────────────────────────
   expandedPlanId = signal<string | null>(null);
@@ -241,6 +259,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     }
     this.searchRequestSeq++;
     this.slotsRequestSeq++;
+    this.consultancySlotsRequestSeq++;
   }
 
   @HostListener('document:click', ['$event'])
@@ -371,6 +390,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     this.patientSearchResults.set([]);
     this.isSearchDropdownOpen.set(false);
     this.homeVisitAddress.set(this.selectedPatientItem()?.address || pt.address || '');
+    this.consultancyHomeVisitAddress.set(this.selectedPatientItem()?.address || pt.address || '');
     this.activeSubscriptionSummary.set(null);
     this.expandedPlanId.set(null);
     this.weeklyDraftSessions.set([]);
@@ -425,6 +445,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       this.selectedSlot.set(null);
       this.isLoadingPractitioners.set(false);
       this.isLoadingSlots.set(false);
+      this.selectedConsultancyPractitionerId.set(null);
+      this.consultancyAvailableSlots.set([]);
+      this.selectedConsultancySlot.set(null);
+      this.isLoadingConsultancySlots.set(false);
       return;
     }
 
@@ -433,8 +457,12 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       const selfName = this.auth.getUserName() || 'Assigned Doctor';
       this.practitioners.set(selfId > 0 ? [{ id: selfId, name: selfName }] : []);
       this.selectedPractitionerId.set(selfId > 0 ? selfId : null);
+      this.selectedConsultancyPractitionerId.set(selfId > 0 ? selfId : null);
       this.isLoadingPractitioners.set(false);
-      await this.loadAvailableSlots();
+      await Promise.all([
+        this.loadAvailableSlots(),
+        this.loadConsultancySlots()
+      ]);
       return;
     }
 
@@ -461,9 +489,15 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       if (!this.selectedPractitionerId() && loaded.length > 0) {
         this.selectedPractitionerId.set(loaded[0].id);
       }
+      if (!this.selectedConsultancyPractitionerId() && loaded.length > 0) {
+        this.selectedConsultancyPractitionerId.set(loaded[0].id);
+      }
 
       this.isLoadingPractitioners.set(false);
-      await this.loadAvailableSlots();
+      await Promise.all([
+        this.loadAvailableSlots(),
+        this.loadConsultancySlots()
+      ]);
     }
   }
 
@@ -573,6 +607,9 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     this.selectedPractitionerId.set(null);
     this.availableSlots.set([]);
     this.selectedSlot.set(null);
+    this.selectedConsultancyPractitionerId.set(null);
+    this.consultancyAvailableSlots.set([]);
+    this.selectedConsultancySlot.set(null);
     void this.loadPractitioners();
     void this.loadSlotTemplates();
   }
@@ -906,6 +943,207 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       this.alertService.toastError('Unable to book appointment. Please try again.');
     } finally {
       this.isBookingTreatment.set(false);
+    }
+  }
+
+  // ─── Consultation Methods (GetAvailability & BookConsultancyByProvider) ─────
+
+  async loadConsultancySlots(): Promise<void> {
+    const seq = ++this.consultancySlotsRequestSeq;
+    const date = this.consultancyDate();
+    const today = this.getTodayDateString();
+
+    if (!date || date < today) {
+      this.consultancyAvailableSlots.set([]);
+      this.selectedConsultancySlot.set(null);
+      this.isLoadingConsultancySlots.set(false);
+      return;
+    }
+
+    this.isLoadingConsultancySlots.set(true);
+    try {
+      const slots = await this.relationshipService.loadAvailableConsultancySlots({
+        date,
+        practitionerId: this.canAssignPractitioner ? this.selectedConsultancyPractitionerId() : this.practitionerId,
+        branchId: this.clinicBranchId,
+        routeBranchId: this.route.snapshot.queryParamMap.get('branchId')
+      });
+
+      if (seq !== this.consultancySlotsRequestSeq) return;
+
+      this.consultancyAvailableSlots.set(slots);
+
+      const prevSlotId = this.selectedConsultancySlot()?.id;
+      const retained = prevSlotId ? slots.find(s => s.id === prevSlotId) : undefined;
+      this.selectedConsultancySlot.set(retained ?? slots[0] ?? null);
+    } catch (e) {
+      if (seq !== this.consultancySlotsRequestSeq) return;
+      console.error('Error loading consultancy slots', e);
+      this.consultancyAvailableSlots.set([]);
+      this.selectedConsultancySlot.set(null);
+    } finally {
+      if (seq === this.consultancySlotsRequestSeq) {
+        this.isLoadingConsultancySlots.set(false);
+      }
+    }
+  }
+
+  onConsultancyDateChange(date: string): void {
+    this.consultancyDate.set(date);
+    this.selectedConsultancySlot.set(null);
+    void this.loadConsultancySlots();
+  }
+
+  onConsultancyPractitionerChange(practitionerId: number | string | null): void {
+    const numericId = practitionerId !== null && practitionerId !== '' ? Number(practitionerId) : null;
+    this.selectedConsultancyPractitionerId.set(numericId && !isNaN(numericId) ? numericId : null);
+    this.selectedConsultancySlot.set(null);
+    void this.loadConsultancySlots();
+  }
+
+  onConsultancyVisitTypeChange(type: 'Clinic' | 'Home'): void {
+    this.consultancyVisitType.set(type);
+    if (type === 'Home' && !this.consultancyHomeVisitAddress().trim()) {
+      const addr = this.selectedPatientItem()?.address || this.selectedPatient()?.address || '';
+      if (addr) {
+        this.consultancyHomeVisitAddress.set(addr);
+      }
+    }
+  }
+
+  selectConsultancySlot(slot: ConsultancySlotOption): void {
+    if (!this.canAddSchedule()) return;
+    this.selectedConsultancySlot.set(slot);
+  }
+
+  getSelectedConsultancyPractitionerName(): string {
+    const pid = this.selectedConsultancyPractitionerId();
+    if (!pid) return this.auth.getUserName() || 'Assigned Doctor';
+    return this.practitioners().find(p => p.id === pid)?.name || this.auth.getUserName() || 'Assigned Doctor';
+  }
+
+  async submitConsultancy(): Promise<void> {
+    if (!this.canAddSchedule()) {
+      this.alertService.toastError('You have read-only permission. You cannot schedule consultations.');
+      return;
+    }
+    if (this.isBookingConsultancy()) return;
+
+    const pt = this.selectedPatient();
+    const ptItem = this.selectedPatientItem();
+    const rawPatientId = ptItem?.patientId ?? Number(String(pt?.patientCode || pt?.id || '').replace(/\D/g, ''));
+    if (!pt || !rawPatientId || isNaN(rawPatientId)) {
+      this.alertService.toastError('Please select a patient.');
+      return;
+    }
+
+    const date = this.consultancyDate();
+    if (!date) {
+      this.alertService.toastError('Please select a consultation date.');
+      return;
+    }
+    if (date < this.getTodayDateString()) {
+      this.alertService.toastError('Consultation date cannot be in the past.');
+      return;
+    }
+
+    const slot = this.selectedConsultancySlot();
+    if (!slot || slot.id <= 0) {
+      this.alertService.toastError('Please select an available consultation time slot.');
+      return;
+    }
+
+    const practitionerId = this.selectedConsultancyPractitionerId() || (!this.canAssignPractitioner ? this.practitionerId : null);
+    if (this.canAssignPractitioner && !practitionerId && this.practitioners().length > 0) {
+      this.alertService.toastError('Please select an assigned practitioner.');
+      return;
+    }
+
+    const visitMode = this.consultancyVisitType();
+    const trimmedAddress = this.consultancyHomeVisitAddress().trim();
+    if (visitMode === 'Home' && !trimmedAddress) {
+      this.alertService.toastError('Please enter home visit address.');
+      return;
+    }
+
+    const fee = Number(this.consultancyFee());
+    if (!Number.isFinite(fee) || fee < 0 || fee > 10000) {
+      this.alertService.toastError('Consultation fee must be between ₹0 and ₹10,000.');
+      return;
+    }
+    const roundedFee = Math.round(fee);
+
+    const pid = practitionerId && practitionerId > 0 ? practitionerId : 0;
+    const providerId = this.isClinic ? this.clinicId : pid;
+    const providerType = this.isClinic ? 'Clinic' : 'Practitioner';
+    const userId = Number((ptItem as any)?.userId ?? 0) || 0;
+
+    const payload: BookConsultancyByProviderRequest = {
+      id: 0,
+      slotId: slot.id,
+      userId,
+      status: 'Scheduled',
+      consultancydate: date,
+      providerId: providerId > 0 ? providerId : null,
+      providerType,
+      startTime: DateHelper.toApiTimeString(slot.startTime) || null,
+      endTime: DateHelper.toApiTimeString(slot.endTime) || null,
+      amount: roundedFee,
+      patientId: rawPatientId,
+      visitType: visitMode,
+      homeVisitAddress: visitMode === 'Home' ? trimmedAddress : null,
+      assignedPractitionerId: pid > 0 ? pid : null,
+      chiefComplaint: this.consultancyChiefComplaint().trim() || null,
+      clinicBranchId: this.clinicBranchId
+    };
+
+    this.isBookingConsultancy.set(true);
+    try {
+      const res = await this.apiService.Post<number>(
+        ApiEndPoints.BookConsultancyByProvider,
+        payload
+      );
+
+      if (res?.isSuccess) {
+        const bookingId = Number(res.data || 0);
+        const bookingCode = bookingId > 0
+          ? `CNS-${bookingId}`
+          : `CNS-${Math.floor(1000 + Math.random() * 9000)}`;
+        const slotLabel = `${this.formatSlotTime(slot.startTime)} - ${this.formatSlotTime(slot.endTime)}`;
+
+        const booking: ScheduledBooking = {
+          id: `cns-${bookingId || Date.now()}`,
+          bookingCode,
+          patientId: pt.id,
+          patientName: pt.fullName,
+          patientCode: pt.patientCode,
+          phone: pt.phone || pt.mobile || '',
+          date,
+          timeSlot: slotLabel,
+          treatmentName: `Consultation (${visitMode})`,
+          therapist: this.getSelectedConsultancyPractitionerName(),
+          visitType: visitMode,
+          fee: roundedFee,
+          advancePaid: 0,
+          balanceDue: roundedFee,
+          paymentStatus: 'Due',
+          paymentMode: 'Cash',
+          status: 'Scheduled'
+        };
+
+        this.scheduledBookings.update(list => [booking, ...list]);
+        this.consultancyChiefComplaint.set('');
+        this.alertService.toastSuccess(res.message || `Consultation scheduled (${booking.bookingCode})`);
+        await this.loadConsultancySlots();
+        this.activeTab.set('list');
+      } else if (res?.responseCode !== 500) {
+        this.alertService.toastError(res?.message || 'Failed to schedule consultation.');
+      }
+    } catch (e) {
+      console.error('BookConsultancyByProvider error', e);
+      this.alertService.toastError('Unable to book consultation. Please try again.');
+    } finally {
+      this.isBookingConsultancy.set(false);
     }
   }
 
