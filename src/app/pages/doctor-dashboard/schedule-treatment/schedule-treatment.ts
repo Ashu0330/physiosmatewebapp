@@ -782,7 +782,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     let adv = 0;
     let due = 0;
     let apiPaymentStatus: 'Paid' | 'PartiallyPaid' | 'Due' = 'Paid';
-    let uiPaymentStatus: 'Paid' | 'Advance' | 'Due' = 'Paid';
+    let uiPaymentStatus: 'Paid' | 'PartiallyPaid' | 'Due' = 'Paid';
     let payloadAmount = 0;
     let payloadPaymentMode: string | null = null;
     let userSubscriptionId = 0;
@@ -829,7 +829,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           uiPaymentStatus = 'Paid';
         } else {
           apiPaymentStatus = 'PartiallyPaid';
-          uiPaymentStatus = 'Advance';
+          uiPaymentStatus = 'PartiallyPaid';
         }
       }
     }
@@ -1035,7 +1035,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
             : (a.visitType ? `${a.visitType} Visit` : 'Clinic Visit');
 
           const fee = a.amount ?? (isPlanSession ? 0 : 600);
-          const isPaid = a.paymentStatus === 'Paid' || a.paymentStatus === 'Success' || (isPlanSession && fee === 0);
+          const isPaid = a.paymentStatus === 'Paid' || (isPlanSession && fee === 0);
+          const resolvedStatus: 'Paid' | 'PartiallyPaid' | 'Due' = isPaid
+            ? 'Paid'
+            : (a.paymentStatus === 'PartiallyPaid' ? 'PartiallyPaid' : 'Due');
           const adv = isPaid ? fee : 0;
           const due = isPaid ? 0 : fee;
 
@@ -1054,7 +1057,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
             fee: fee,
             advancePaid: adv,
             balanceDue: due,
-            paymentStatus: isPaid ? 'Paid' : 'Due',
+            paymentStatus: resolvedStatus,
             paymentMode: (a.paymentMethod as any) || 'Cash',
             status: (a.status as any) || 'Scheduled',
             planId: a.userSubscriptionId ? `PLN-${a.userSubscriptionId}` : undefined,

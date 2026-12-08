@@ -39,7 +39,7 @@
             <td><span class="txt-muted">{{ payment.date }}</span></td>
             <td><strong>₹ {{ payment.amount | number }}</strong></td>
             <td>
-              <span class="txt-status" [class.success]="payment.status === 'Successful'">{{ payment.status }}</span>
+              <span class="txt-status" [class.success]="payment.status === 'Paid'">{{ payment.status }}</span>
             </td>
             <td class="text-right">
               <button type="button" class="link-btn-sm" (click)="openInvoice(payment)">View Invoice</button>

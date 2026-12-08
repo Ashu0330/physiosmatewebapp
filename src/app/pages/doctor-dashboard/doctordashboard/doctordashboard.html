@@ -391,11 +391,9 @@
                     <!-- Payment Status -->
                     <td>
                       <span class="apt-status-pill"
-                        [class.completed]="item.paymentStatus === 'Paid' || item.paymentStatus === 'Success'"
-                        [class.in-progress]="item.paymentStatus === 'Due' || item.paymentStatus === 'Pending' || item.paymentStatus === 'PartiallyPaid' || item.paymentStatus === 'Unpaid'"
-                        [class.scheduled]="item.paymentStatus === 'Refunded'"
-                        [class.failed]="item.paymentStatus === 'Failed' || item.paymentStatus === 'Cancelled'">
-                        {{ item.paymentStatus || '—' }}
+                        [class.completed]="item.paymentStatus === 'Paid'"
+                        [class.in-progress]="item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'">
+                        {{ item.paymentStatus || 'Due' }}
                       </span>
                     </td>
 
@@ -536,7 +534,7 @@
                       <span class="apt-status-pill completed">&#10003; Paid</span>
                       } @else if (isAddOnDue(item)) {
                       <div class="payment-status-stack">
-                        @if (item.paymentStatus === 'Paid' || item.paymentStatus === 'Success') {
+                        @if (item.paymentStatus === 'Paid') {
                         <span class="apt-status-pill completed">&#10003; Fee Paid</span>
                         } @else {
                         <span class="apt-status-pill in-progress">Fee: {{ item.paymentStatus || 'Due' }}</span>
@@ -548,10 +546,8 @@
                       </div>
                       } @else {
                       <span class="apt-status-pill"
-                        [class.completed]="item.paymentStatus === 'Paid' || item.paymentStatus === 'Success'"
-                        [class.in-progress]="item.paymentStatus === 'Due' || item.paymentStatus === 'Pending' || item.paymentStatus === 'PartiallyPaid' || item.paymentStatus === 'Unpaid'"
-                        [class.scheduled]="item.paymentStatus === 'Refunded'"
-                        [class.failed]="item.paymentStatus === 'Failed' || item.paymentStatus === 'Cancelled'">
+                        [class.completed]="item.paymentStatus === 'Paid'"
+                        [class.in-progress]="item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'">
                         {{ item.paymentStatus || 'Due' }}
                       </span>
                       }
@@ -654,8 +650,7 @@
                         </span>
                       </div>
                       <span class="payment-patient-status"
-                        [class.is-due]="item.paymentStatus === 'Due' || item.paymentStatus === 'Pending' || item.paymentStatus === 'PartiallyPaid' || item.paymentStatus === 'Unpaid'"
-                        [class.is-failed]="item.paymentStatus === 'Failed' || item.paymentStatus === 'Cancelled'">
+                        [class.is-due]="item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'">
                         {{ item.paymentStatus || 'Due' }}
                       </span>
                     </div>

@@ -101,12 +101,12 @@ export class Appointmentlist implements OnInit {
   // Status & payment helpers
   isMainDue(item: TodayAppointmentScheduleItem): boolean {
     const s = item.paymentStatus?.trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid' || s === 'partiallypaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isIndividualAddOnDue(addon: AppointmentAddOnItem): boolean {
     const s = (addon.paymentStatus || '').trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isAddOnDue(item: TodayAppointmentScheduleItem): boolean {
@@ -115,22 +115,22 @@ export class Appointmentlist implements OnInit {
     }
     if (!item.hasAddOnTreatment) return false;
     const s = item.addOnPaymentStatus?.trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isBothPaid(item: TodayAppointmentScheduleItem): boolean {
-    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid' || item.paymentStatus?.trim().toLowerCase() === 'success';
+    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid';
     if (!mainPaid) return false;
     if (item.addOns && item.addOns.length > 0) {
       return item.addOns.every(a => {
         const s = (a.paymentStatus || '').trim().toLowerCase();
-        return s === 'paid' || s === 'success';
+        return s === 'paid';
       });
     }
     if (!item.hasAddOnTreatment) {
       return !!mainPaid;
     }
-    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid' || item.addOnPaymentStatus?.trim().toLowerCase() === 'success';
+    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid';
     return !!mainPaid && !!addOnPaid;
   }
 
@@ -157,10 +157,12 @@ export class Appointmentlist implements OnInit {
 
       // Payment match
       let paymentMatch = true;
-      if (payment === 'paid') {
+      if (payment === 'Paid') {
         paymentMatch = this.isBothPaid(item);
-      } else if (payment === 'unpaid') {
-        paymentMatch = !this.isBothPaid(item);
+      } else if (payment === 'Due') {
+        paymentMatch = (item.paymentStatus || 'Due').trim().toLowerCase() === 'due';
+      } else if (payment === 'PartiallyPaid') {
+        paymentMatch = (item.paymentStatus || '').trim().toLowerCase() === 'partiallypaid';
       } else if (payment === 'addon-due') {
         paymentMatch = this.isAddOnDue(item);
       }

@@ -136,13 +136,13 @@
             <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'month'"
               (click)="setDatePreset('month')">
               This Month
-            </button>            
+            </button>
           </div>
 
           <!-- Status Filter -->
           <div class="cl-select-wrap">
             <select class="cl-select" [ngModel]="statusFilter()"
-              (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
+              (ngModelChange)="onStatusFilterChange($event)">
               <option value="all">All Status</option>
               <option value="Scheduled">Scheduled</option>
               <option value="In-Progress">In-Progress</option>
@@ -153,10 +153,11 @@
           <!-- Payment Filter -->
           <div class="cl-select-wrap">
             <select class="cl-select" [ngModel]="paymentFilter()"
-              (ngModelChange)="paymentFilter.set($event); currentPage.set(1)">
+              (ngModelChange)="onPaymentFilterChange($event)">
               <option value="all">All Payments</option>
-              <option value="paid">Paid</option>
-              <option value="unpaid">Pending / Unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Due">Due</option>
+              <option value="PartiallyPaid">Partially Paid</option>
             </select>
           </div>
 
@@ -164,8 +165,7 @@
           <!-- Practitioner Filter -->
           <div class="cl-select-wrap">
             <select class="cl-select" [ngModel]="selectedPractitionerId()"
-              (ngModelChange)="onPractitionerFilterChange($event)"
-              aria-label="Filter consultations by practitioner">
+              (ngModelChange)="onPractitionerFilterChange($event)" aria-label="Filter consultations by practitioner">
               <option [ngValue]="null">All Practitioners</option>
               @for (doc of practitioners(); track doc.id) {
               <option [ngValue]="doc.id">{{ doc.name }}</option>
@@ -174,7 +174,7 @@
           </div>
           }
         </div>
-        
+
       </div>
 
       <!-- ── 4. Main Consultancy Table ───────────────────────────────────── -->
@@ -188,15 +188,14 @@
                 <th>Mobile</th>
                 <th>Consultation Fees</th>
                 <th>Payment Status</th>
-                <th>Encounter Status</th>
-                <th>Registration</th>
+                <th>Status</th>
                 <th class="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               @if (isLoading()) {
               <tr>
-                <td colspan="8" class="text-center py-5">
+                <td colspan="7" class="text-center py-5">
                   <div class="loading-wrap">
                     <span class="spinner-border text-teal spinner-border-sm me-2" role="status"></span>
                     <span>Loading consultation records...</span>
@@ -209,8 +208,12 @@
                 <!-- Time / Date -->
                 <td>
                   <div class="time-block">
-                    <span class="time-primary">{{ item.consultancyDate | date:'dd MMM yyyy' }}</span>
-                    <span class="time-sub">{{ item.consultancyDate | date:'hh:mm a' }}</span>
+                    <span class="time-primary">
+                      {{ item.consultancyDate | date:'dd MMM yyyy' }}
+                    </span>
+                    <span class="time-sub">
+                      {{ item.startTime }} - {{ item.endTime }}
+                    </span>
                   </div>
                 </td>
 
@@ -241,7 +244,7 @@
                 <td>
                   <span class="cell-payment-status" [class.paid]="(item.paymentStatus || '').toLowerCase() === 'paid'"
                     [class.unpaid]="(item.paymentStatus || '').toLowerCase() !== 'paid'">
-                    {{ item.paymentStatus || 'Pending' }}
+                    {{ item.paymentStatus || 'Due' }}
                   </span>
                 </td>
 
@@ -252,15 +255,6 @@
                     [class.scheduled]="(item.consultancyStatus || '').toLowerCase() !== 'completed'">
                     {{ item.consultancyStatus || 'Scheduled' }}
                   </span>
-                </td>
-
-                <!-- Registered -->
-                <td>
-                  @if (item.isRegistered) {
-                  <span class="apt-status-pill completed">&#10003; Registered</span>
-                  } @else {
-                  <span class="apt-status-pill scheduled">Guest</span>
-                  }
                 </td>
 
                 <!-- Action -->
@@ -277,7 +271,7 @@
               </tr>
               } @empty {
               <tr>
-                <td colspan="8" class="text-center py-5">
+                <td colspan="7" class="text-center py-5">
                   <div class="empty-state-wrap">
                     <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="1.5">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -308,7 +302,7 @@
           <div class="pagination-controls">
             <button type="button" class="btn-page" [disabled]="currentPage() === 1"
               (click)="onPageChange(currentPage() - 1)">
-               Prev
+              Prev
             </button>
 
             <span class="page-current">Page {{ currentPage() }} of {{ totalPages() }}</span>
@@ -372,8 +366,8 @@
                   <select class="form-select form-select-sm" [ngModel]="paymentStatusInput()"
                     (ngModelChange)="paymentStatusInput.set($event)">
                     <option value="Paid">Paid</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Unpaid">Unpaid</option>
+                    <option value="Due">Due</option>
+                    <option value="PartiallyPaid">Partially Paid</option>
                   </select>
                 </div>
 

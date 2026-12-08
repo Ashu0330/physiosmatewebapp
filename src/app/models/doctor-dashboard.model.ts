@@ -116,7 +116,7 @@ export interface NewPatientFormData {
   endTime?: string;
   amount?: number;
   paymentMode?: 'Upi' | 'Cash' | 'Card';
-  paymentStatus?: 'Paid' | 'Pending';
+  paymentStatus?: 'Paid' | 'Due' | 'PartiallyPaid';
   city?: string;
   state?: string;
   userId?: number;
@@ -155,7 +155,7 @@ export interface DoctorConsultationRecord {
   consultationType: 'Initial Assessment' | 'Follow-up Visit' | 'Second Opinion' | 'Pre-Rehab Review';
   visitMode: 'In-Clinic' | 'Video Call' | 'Home Visit';
   fee: number;
-  paymentStatus: 'Paid' | 'Pending' | 'Waived';
+  paymentStatus: 'Paid' | 'Due' | 'PartiallyPaid';
   paymentMethod: 'Cash' | 'UPI / QR' | 'Card' | 'Insurance';
   symptomsNotes: string;
   provisionalDiagnosis: string;
@@ -391,6 +391,8 @@ export class PatientConsultancyDetails {
   paymentMethod?: string;
   assignedPractitionerId?: number | null;
   clinicBranchId?: number | null;
+  startTime: string;
+  endTime: string;
 
 }
 
@@ -681,7 +683,7 @@ export interface ScheduledBooking {
   fee: number;
   advancePaid: number;
   balanceDue: number;
-  paymentStatus: 'Paid' | 'Advance' | 'Due';
+  paymentStatus: 'Paid' | 'Due' | 'PartiallyPaid';
   paymentMode: 'UPI' | 'Cash' | 'Card' | 'NetBanking';
   planId?: string;
   planName?: string;

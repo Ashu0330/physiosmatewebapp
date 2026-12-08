@@ -656,29 +656,29 @@ export class Patients implements OnInit {
     if (item.addOns && item.addOns.length > 0) {
       return item.addOns.some(a => {
         const s = (a.paymentStatus || '').trim().toLowerCase();
-        return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+        return !s || s === 'due' || s === 'partiallypaid';
       });
     }
     if (!item.hasAddOnTreatment) return false;
     const s = item.addOnPaymentStatus?.trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isBothPaid(item: PatientAppointmentHistoryItem): boolean {
-    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid' || item.paymentStatus?.trim().toLowerCase() === 'success';
+    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid';
     if (!mainPaid) return false;
 
     if (item.addOns && item.addOns.length > 0) {
       return item.addOns.every(a => {
         const s = (a.paymentStatus || '').trim().toLowerCase();
-        return s === 'paid' || s === 'success';
+        return s === 'paid';
       });
     }
 
     if (!item.hasAddOnTreatment) {
       return !!mainPaid;
     }
-    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid' || item.addOnPaymentStatus?.trim().toLowerCase() === 'success';
+    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid';
     return !!mainPaid && !!addOnPaid;
   }
 

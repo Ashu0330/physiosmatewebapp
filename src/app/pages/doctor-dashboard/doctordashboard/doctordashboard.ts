@@ -121,11 +121,7 @@ export class Doctordashboard implements OnInit {
   readonly paymentStatusOptions = [
     { value: 'Paid', label: 'Paid' },
     { value: 'Due', label: 'Due' },
-    { value: 'Pending', label: 'Pending' },
     { value: 'PartiallyPaid', label: 'Partially Paid' },
-    { value: 'Failed', label: 'Failed' },
-    { value: 'Cancelled', label: 'Cancelled' },
-    { value: 'Refunded', label: 'Refunded' },
   ];
 
   Consultancy = signal<PatientConsultancyDetails[]>([]);
@@ -692,12 +688,12 @@ export class Doctordashboard implements OnInit {
 
   isMainDue(item: TodayAppointmentScheduleItem): boolean {
     const s = item.paymentStatus?.trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid' || s === 'partiallypaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isIndividualAddOnDue(addon: AppointmentAddOnItem): boolean {
     const s = (addon.paymentStatus || '').trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   getDueAddOns(item: TodayAppointmentScheduleItem): AppointmentAddOnItem[] {
@@ -711,24 +707,24 @@ export class Doctordashboard implements OnInit {
     }
     if (!item.hasAddOnTreatment) return false;
     const s = item.addOnPaymentStatus?.trim().toLowerCase();
-    return !s || s === 'due' || s === 'pending' || s === 'unpaid';
+    return !s || s === 'due' || s === 'partiallypaid';
   }
 
   isBothPaid(item: TodayAppointmentScheduleItem): boolean {
-    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid' || item.paymentStatus?.trim().toLowerCase() === 'success';
+    const mainPaid = item.paymentStatus?.trim().toLowerCase() === 'paid';
     if (!mainPaid) return false;
 
     if (item.addOns && item.addOns.length > 0) {
       return item.addOns.every(a => {
         const s = (a.paymentStatus || '').trim().toLowerCase();
-        return s === 'paid' || s === 'success';
+        return s === 'paid';
       });
     }
 
     if (!item.hasAddOnTreatment) {
       return !!mainPaid;
     }
-    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid' || item.addOnPaymentStatus?.trim().toLowerCase() === 'success';
+    const addOnPaid = item.addOnPaymentStatus?.trim().toLowerCase() === 'paid';
     return !!mainPaid && !!addOnPaid;
   }
 
@@ -1268,22 +1264,11 @@ export class Doctordashboard implements OnInit {
     return map[key] ?? raw;
   }
 
-  private normalizePaymentStatus(raw?: string): string | undefined {
+  private normalizePaymentStatus(raw?: string): 'Paid' | 'Due' | 'PartiallyPaid' | undefined {
     if (!raw) return undefined;
     const key = raw.trim().toLowerCase();
-    const map: Record<string, string> = {
-      paid: 'Paid',
-      success: 'Paid',
-      due: 'Due',
-      unpaid: 'Due',
-      pending: 'Pending',
-      partial: 'PartiallyPaid',
-      partiallypaid: 'PartiallyPaid',
-      'partially paid': 'PartiallyPaid',
-      failed: 'Failed',
-      cancelled: 'Cancelled',
-      refunded: 'Refunded',
-    };
-    return map[key] ?? raw;
+    if (key === 'paid') return 'Paid';
+    if (key === 'partiallypaid' || key === 'partially paid') return 'PartiallyPaid';
+    return 'Due';
   }
 }

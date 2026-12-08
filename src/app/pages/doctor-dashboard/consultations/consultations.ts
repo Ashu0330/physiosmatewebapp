@@ -199,7 +199,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
     consultationType: 'Initial Assessment' | 'Follow-up Visit' | 'Second Opinion' | 'Pre-Rehab Review';
     visitMode: 'In-Clinic' | 'Video Call' | 'Home Visit';
     fee: number;
-    paymentStatus: 'Paid' | 'Pending' | 'Waived';
+    paymentStatus: 'Paid' | 'Due' | 'PartiallyPaid';
     paymentMethod: 'Cash' | 'UPI / QR' | 'Card' | 'Insurance';
 
     chiefComplaint: string;
@@ -218,7 +218,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
       consultationType: 'Initial Assessment',
       visitMode: 'In-Clinic',
       fee: 0,
-      paymentStatus: 'Pending',
+      paymentStatus: 'Due',
       paymentMethod: 'Cash',
 
       chiefComplaint: '',
@@ -452,7 +452,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
       consultationType: 'Initial Assessment',
       visitMode: 'In-Clinic',
       fee: 0,
-      paymentStatus: 'Pending',
+      paymentStatus: 'Due',
       paymentMethod: 'Cash',
 
       chiefComplaint: '',

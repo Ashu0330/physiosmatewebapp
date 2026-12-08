@@ -39,9 +39,8 @@ export const AppointmentStatus = {
 
 export const PaymentStatus = {
     Paid: 'Paid',
-    Pending: 'Pending',
-    Partial: 'Partial',
-    Waived: 'Waived',
+    Due: 'Due',
+    PartiallyPaid: 'PartiallyPaid',
 };
 
 // ─── Pain Severity ────────────────────────────────────────────────────────────

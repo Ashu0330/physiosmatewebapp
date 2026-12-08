@@ -940,8 +940,8 @@
                         <span class="addon-chip-price">&#8377;{{ addon.amount }}</span>
                       </div>
                       <span class="addon-chip-status"
-                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'"
-                        [class.due]="(addon.paymentStatus || '').toLowerCase() !== 'paid' && (addon.paymentStatus || '').toLowerCase() !== 'success'">
+                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid'"
+                        [class.due]="(addon.paymentStatus || '').toLowerCase() !== 'paid'">
                         {{ addon.paymentStatus || 'Due' }}
                       </span>
                     </div>
@@ -1001,7 +1001,7 @@
                       [title]="addon.addOnName + ' (₹' + addon.amount + ' - ' + addon.paymentStatus + ')'">
                       + {{ addon.addOnName }} <strong class="ms-1">&#8377;{{ addon.amount }}</strong>
                       <span class="addon-table-status"
-                        [class.is-paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
+                        [class.is-paid]="(addon.paymentStatus || '').toLowerCase() === 'paid'">
                         {{ addon.paymentStatus || 'Due' }}
                       </span>
                     </span>
@@ -1026,7 +1026,7 @@
                       <span class="addon-pay-name">+ {{ addon.addOnName }}:</span>
                       <strong class="addon-pay-amt">&#8377;{{ addon.amount }}</strong>
                       <span class="addon-pay-stat"
-                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid' || (addon.paymentStatus || '').toLowerCase() === 'success'">
+                        [class.paid]="(addon.paymentStatus || '').toLowerCase() === 'paid'">
                         ({{ addon.paymentStatus || 'Due' }})
                       </span>
                     </div>

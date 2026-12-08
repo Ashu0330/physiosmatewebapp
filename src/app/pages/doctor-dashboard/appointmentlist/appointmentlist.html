@@ -155,8 +155,9 @@
             <select class="cl-select" [ngModel]="paymentFilter()"
               (ngModelChange)="paymentFilter.set($event); currentPage.set(1)">
               <option value="all">All Payments</option>
-              <option value="paid">Paid</option>
-              <option value="unpaid">Pending / Unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Due">Due</option>
+              <option value="PartiallyPaid">Partially Paid</option>
               <option value="addon-due">Add-on Due</option>
             </select>
           </div>
@@ -259,7 +260,7 @@
                   <span class="apt-status-pill completed">&#10003; Paid</span>
                   } @else if (isAddOnDue(item)) {
                   <div class="payment-status-stack">
-                    @if (item.paymentStatus === 'Paid' || item.paymentStatus === 'Success') {
+                    @if (item.paymentStatus === 'Paid') {
                     <span class="apt-status-pill completed">&#10003; Fee Paid</span>
                     } @else {
                     <span class="apt-status-pill in-progress">Fee: {{ item.paymentStatus || 'Due' }}</span>
@@ -271,8 +272,8 @@
                   </div>
                   } @else {
                   <span class="cell-payment-status"
-                    [class.paid]="(item.paymentStatus || '').toLowerCase() === 'paid' || (item.paymentStatus || '').toLowerCase() === 'success'"
-                    [class.unpaid]="(item.paymentStatus || '').toLowerCase() !== 'paid' && (item.paymentStatus || '').toLowerCase() !== 'success'">
+                    [class.paid]="(item.paymentStatus || '').toLowerCase() === 'paid'"
+                    [class.unpaid]="(item.paymentStatus || '').toLowerCase() !== 'paid'">
                     {{ item.paymentStatus || 'Due' }}
                   </span>
                   }
@@ -485,8 +486,7 @@
                     (ngModelChange)="paymentStatusInput.set($event)">
                     <option value="Paid">Paid</option>
                     <option value="Due">Due</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Unpaid">Unpaid</option>
+                    <option value="PartiallyPaid">Partially Paid</option>
                   </select>
                 </div>
 

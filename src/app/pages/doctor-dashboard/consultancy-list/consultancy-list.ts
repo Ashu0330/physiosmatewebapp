@@ -98,9 +98,8 @@ export class ConsultancyList implements OnInit {
       // Payment match
       let paymentMatch = true;
       if (payment !== 'all') {
-        const itemPay = (item.paymentStatus || 'pending').toLowerCase();
-        if (payment === 'paid') paymentMatch = itemPay === 'paid';
-        else if (payment === 'unpaid' || payment === 'pending') paymentMatch = itemPay !== 'paid';
+        const itemPay = (item.paymentStatus || 'Due').toLowerCase();
+        paymentMatch = itemPay === payment.toLowerCase();
       }
 
       return nameMatch && statusMatch && paymentMatch;
@@ -171,13 +170,52 @@ export class ConsultancyList implements OnInit {
     this.loadConsultancies();
   }
 
+  onStatusFilterChange(status: string): void {
+    this.statusFilter.set(status);
+    this.currentPage.set(1);
+    void this.loadConsultancies();
+  }
+
+  onPaymentFilterChange(payment: string): void {
+    this.paymentFilter.set(payment);
+    this.currentPage.set(1);
+    void this.loadConsultancies();
+  }
+
   async loadConsultancies(): Promise<void> {
     this.isLoading.set(true);
 
-    let fromDate: string | undefined;
-    let toDate: string | undefined;
+    let fromDate: string | null = null;
+    let toDate: string | null = null;
 
+    const preset = this.dateRangePreset();
     const now = new Date();
+
+    if (preset === 'today') {
+      fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
+      toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString();
+    } else if (preset === 'week') {
+      const day = now.getDay();
+      const diffToMonday = (day === 0 ? -6 : 1) - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+      monday.setHours(0, 0, 0, 0);
+
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23, 59, 59, 999);
+
+      fromDate = monday.toISOString();
+      toDate = sunday.toISOString();
+    } else if (preset === 'month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      fromDate = firstDay.toISOString();
+      toDate = lastDay.toISOString();
+    }
+
+    const consultancyStatus = this.statusFilter() !== 'all' ? this.statusFilter() : null;
+    const paymentStatus = this.paymentFilter() !== 'all' ? this.paymentFilter() : null;
 
     const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
     if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
@@ -192,6 +230,8 @@ export class ConsultancyList implements OnInit {
         pageSize: 500, // retrieve list for filtering & sorting
         fromDate,
         toDate,
+        consultancyStatus,
+        paymentStatus,
       },
       {
         routeBranchId,
@@ -251,7 +291,11 @@ export class ConsultancyList implements OnInit {
     }
     this.selectedPaymentItem.set(item);
     this.paymentAmount.set(item.fees || 1000);
-    this.paymentStatusInput.set(item.paymentStatus || 'Paid');
+    const currentPay =
+      item.paymentStatus === 'Paid' || item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'
+        ? item.paymentStatus
+        : 'Paid';
+    this.paymentStatusInput.set(currentPay);
   }
 
   confirmPayment(): void {

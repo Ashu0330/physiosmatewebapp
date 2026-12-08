@@ -31,7 +31,7 @@ export class PaymentItems {
     date: string = '';
     amount: number = 0;
     paymentMethod: string = '';
-    status: 'Successful' | 'Pending' | 'Refunded' = 'Successful';
+    status: 'Paid' | 'Due' | 'PartiallyPaid' = 'Paid';
 }
 
 export class MedicalReportItem {
