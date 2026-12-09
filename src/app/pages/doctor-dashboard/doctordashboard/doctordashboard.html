@@ -569,7 +569,8 @@
                       } @else {
                       <span class="apt-status-pill"
                         [class.completed]="item.paymentStatus === 'Paid'"
-                        [class.in-progress]="item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'">
+                        [class.in-progress]="item.paymentStatus === 'Due' 
+                        || item.paymentStatus === 'PartiallyPaid'">
                         {{ item.paymentStatus || 'Due' }}
                       </span>
                       }

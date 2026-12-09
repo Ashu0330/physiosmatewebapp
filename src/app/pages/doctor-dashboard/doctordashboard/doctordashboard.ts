@@ -129,7 +129,7 @@ export class Doctordashboard implements OnInit {
   readonly paymentStatusOptions = [
     { value: 'Paid', label: 'Paid' },
     { value: 'Due', label: 'Due' },
-    { value: 'PartiallyPaid', label: 'Partially Paid' },
+    // { value: 'PartiallyPaid', label: 'Partially Paid' },
   ];
 
   Consultancy = signal<PatientConsultancyDetails[]>([]);
@@ -822,7 +822,7 @@ export class Doctordashboard implements OnInit {
     }
     this.selectedAppointmentItem.set(item);
     this.isPaymentDropdownOpen.set(false);
-
+    debugger;
     const items: PaymentSelectableItem[] = [];
 
     // Main treatment fee
@@ -918,6 +918,7 @@ export class Doctordashboard implements OnInit {
   }
 
   async submitPaymentUpdate(): Promise<void> {
+    debugger
     if (!this.canEditDashboardActions()) {
       this.alertService.toastError('You do not have permission to update payments.');
       return;
@@ -937,7 +938,7 @@ export class Doctordashboard implements OnInit {
       this.alertService.toastWarning('Payment amount must be between ₹0 and ₹10,000.');
       return;
     }
-
+    debugger
     const method = this.paymentMethod()?.trim() || 'Cash';
     let payload: PaymentModel;
 
@@ -1311,12 +1312,12 @@ export class Doctordashboard implements OnInit {
           list.map(c =>
             c.consultancyId === consultancyId
               ? {
-                  ...c,
-                  consultancyDate,
-                  startTime: startTime ?? c.startTime,
-                  endTime: endTime ?? c.endTime,
-                  assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
-                }
+                ...c,
+                consultancyDate,
+                startTime: startTime ?? c.startTime,
+                endTime: endTime ?? c.endTime,
+                assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
+              }
               : c
           )
         );
@@ -1486,11 +1487,11 @@ export class Doctordashboard implements OnInit {
     return map[key] ?? raw;
   }
 
-  private normalizePaymentStatus(raw?: string): 'Paid' | 'Due' | 'PartiallyPaid' | undefined {
+  private normalizePaymentStatus(raw?: string): 'Paid' | 'Due' | undefined {
     if (!raw) return undefined;
     const key = raw.trim().toLowerCase();
     if (key === 'paid') return 'Paid';
-    if (key === 'partiallypaid' || key === 'partially paid') return 'PartiallyPaid';
+    // if (key === 'partiallypaid' || key === 'partially paid') return 'PartiallyPaid';
     return 'Due';
   }
 }
