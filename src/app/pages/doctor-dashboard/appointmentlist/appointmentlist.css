@@ -599,9 +599,62 @@
   white-space: nowrap;
 }
 
-.btn-action-payment:hover {
+.btn-action-payment:hover:not(:disabled) {
   background-color: #087F76;
   border-color: #087F76;
+}
+
+.btn-action-payment:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-action-edit {
+  background-color: #F8FAFC;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-action-edit:hover:not(:disabled) {
+  background-color: #EFF6FF;
+  border-color: #93C5FD;
+  color: #1D4ED8;
+}
+
+.btn-action-edit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-action-cancel {
+  background-color: #FFF1F2;
+  color: #DC2626;
+  border: 1px solid #FECDD3;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-action-cancel:hover:not(:disabled) {
+  background-color: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #B91C1C;
+}
+
+.btn-action-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-action-addon {
