@@ -11,7 +11,25 @@
         metrics.</p>
     </div>
     <div class="top-bar-right-actions">
-      @if (canAddPatient()) {
+      <button type="button" class="btn-secondary-outline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span>Print Label</span>
+      </button>
+
+      <!-- <button type="button" class="btn-secondary-outline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="18" cy="18" r="3"></circle>
+          <circle cx="6" cy="6" r="3"></circle>
+          <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+          <line x1="6" y1="9" x2="6" y2="21"></line>
+        </svg>
+        <span>Merge Patients</span>
+      </button> -->
+
       <button type="button" class="btn-primary-add" (click)="onAddPatientClick()">
         <span>+ Add New Patient</span>
       </button>
