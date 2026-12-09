@@ -17,6 +17,7 @@ import {
   TodayAppointmentScheduleItem,
   ActivePaymentModalItem,
   AppointmentAddOnItem,
+  TreatmentSlot,
   PaymentSelectableItem,
   PaymentModel,
   PaymentAddOnModel
@@ -40,9 +41,11 @@ import { SweetAlertService } from '../../../services/sweet-alert.service';
 import {
   ConsultancySlotOption,
   DateHelper,
+  applyAppointmentRescheduleUpdate,
   closeBootstrapModal,
   findMatchingSlotId,
   parsePositiveId,
+  validateAppointmentRescheduleInput,
   validateConsultancyUpdateInput
 } from '../../../helper/utilities';
 
@@ -165,6 +168,18 @@ export class Doctordashboard implements OnInit {
   isLoadingEditSlots = signal<boolean>(false);
   isUpdatingConsultancy = signal<boolean>(false);
   cancellingConsultancyId = signal<number | null>(null);
+
+  // ─── Edit Appointment Modal ───────────────────────────────────────────────
+  @ViewChild('editAppointmentModalCloseBtn') editAppointmentModalCloseBtn?: ElementRef<HTMLButtonElement>;
+  selectedEditAppointment = signal<TodayAppointmentScheduleItem | null>(null);
+  editAppointmentDate = signal<string>('');
+  editAppointmentStartTime = signal<string>('');
+  editAppointmentEndTime = signal<string>('');
+  editAppointmentPractitionerId = signal<number | null>(null);
+  editAppointmentSlots = signal<TreatmentSlot[]>([]);
+  editAppointmentSlotId = signal<number | null>(null);
+  isLoadingEditAppointmentSlots = signal<boolean>(false);
+  isUpdatingAppointment = signal<boolean>(false);
 
   get canAssignPractitioner(): boolean {
     return this.auth.canAssignPractitioner();
@@ -1455,6 +1470,173 @@ export class Doctordashboard implements OnInit {
       this.selectedEditConsultancy.set(null);
       this.editConsultancySlots.set([]);
       this.editConsultancySlotId.set(null);
+    });
+  }
+
+  onEditAppointmentPractitionerChange(val: number | string | null): void {
+    const pid = parsePositiveId(val);
+    this.editAppointmentPractitionerId.set(pid);
+    const target = this.selectedEditAppointment();
+    void this.loadEditAppointmentSlots(this.editAppointmentDate(), pid, target?.clinicBranchId ?? null);
+  }
+
+  onEditAppointmentDateChange(val: string): void {
+    this.editAppointmentDate.set(val);
+    const target = this.selectedEditAppointment();
+    void this.loadEditAppointmentSlots(val, this.editAppointmentPractitionerId(), target?.clinicBranchId ?? null, true);
+  }
+
+  onEditAppointmentSlotSelected(val: number | string | null): void {
+    const slotId = parsePositiveId(val);
+    this.editAppointmentSlotId.set(slotId);
+    const matched = this.editAppointmentSlots().find(s => s.slotId === slotId);
+    if (matched) {
+      this.editAppointmentStartTime.set(matched.startTime);
+      this.editAppointmentEndTime.set(matched.endTime);
+    } else {
+      this.editAppointmentStartTime.set('');
+      this.editAppointmentEndTime.set('');
+    }
+  }
+
+  private async loadEditAppointmentSlots(
+    date?: string | null,
+    practitionerId?: number | null,
+    branchId?: number | null,
+    clearTimesIfUnmatched = false
+  ): Promise<void> {
+    this.isLoadingEditAppointmentSlots.set(true);
+    try {
+      const slots = await this.relationshipService.loadAvailableAppointmentSlots({
+        date,
+        practitionerId,
+        branchId,
+        routeBranchId: this.route.snapshot.queryParamMap.get('branchId'),
+      });
+      this.editAppointmentSlots.set(slots);
+      const matchedId = findMatchingSlotId(
+        slots,
+        this.editAppointmentStartTime(),
+        this.editAppointmentEndTime()
+      );
+      this.editAppointmentSlotId.set(matchedId);
+      if (matchedId) {
+        const matched = slots.find(s => s.slotId === matchedId);
+        if (matched) {
+          this.editAppointmentStartTime.set(matched.startTime);
+          this.editAppointmentEndTime.set(matched.endTime);
+        }
+      } else if (clearTimesIfUnmatched && slots.length > 0) {
+        this.editAppointmentStartTime.set('');
+        this.editAppointmentEndTime.set('');
+      }
+    } finally {
+      this.isLoadingEditAppointmentSlots.set(false);
+    }
+  }
+
+  openEditAppointmentModal(item: TodayAppointmentScheduleItem): void {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to edit appointments.');
+      return;
+    }
+    const appointmentId = Number(item?.appointmentId ?? 0);
+    if (appointmentId <= 0) {
+      this.alertService.toastError('No linked appointment record found.');
+      return;
+    }
+
+    const dateVal = DateHelper.toDateInputValue(item.appointmentDate);
+    const practitionerId = parsePositiveId(item.assignedPractitionerId ?? null);
+    this.selectedEditAppointment.set(item);
+    this.editAppointmentDate.set(dateVal);
+    this.editAppointmentStartTime.set(item.startTime || '');
+    this.editAppointmentEndTime.set(item.endTime || '');
+    this.editAppointmentPractitionerId.set(practitionerId);
+    this.editAppointmentSlots.set([]);
+    this.editAppointmentSlotId.set(null);
+
+    if (this.canAssignPractitioner) {
+      void this.loadClinicPractitionerOptions(item.clinicBranchId ?? null);
+    }
+    void this.loadEditAppointmentSlots(dateVal, practitionerId, item.clinicBranchId ?? null);
+  }
+
+  async submitAppointmentUpdate(): Promise<void> {
+    if (!this.canEditDashboardActions()) {
+      this.alertService.toastError('You do not have permission to reschedule appointments.');
+      return;
+    }
+    const target = this.selectedEditAppointment();
+    const appointmentId = Number(target?.appointmentId ?? 0);
+    if (!target || appointmentId <= 0) {
+      this.alertService.toastError('No linked appointment record found.');
+      return;
+    }
+
+    const validated = validateAppointmentRescheduleInput(
+      this.editAppointmentDate(),
+      this.editAppointmentSlotId()
+    );
+    if (validated.error) {
+      this.alertService.toastWarning(validated.error);
+      return;
+    }
+    const { newAppointmentDate, newAppointmentSlotId } = validated;
+
+    const fallbackPractitionerId = !this.canAssignPractitioner
+      ? (parsePositiveId(this.auth.getEffectivePractitionerId() ?? null) ?? 0)
+      : 0;
+    const assignedPractitionerId = Number(
+      this.editAppointmentPractitionerId() ?? target.assignedPractitionerId ?? fallbackPractitionerId
+    ) || 0;
+    const patientId = Number(target.patientId ?? 0);
+
+    const payload = {
+      appointmentId,
+      patientId,
+      userId: patientId,
+      newAppointmentSlotId,
+      assignedPractitionerId,
+      newAppointmentDate,
+    };
+
+    this.isUpdatingAppointment.set(true);
+    try {
+      const res = await this.relationshipService.rescheduleAppointment(payload);
+      if (res?.isSuccess) {
+        const matchedSlot = this.editAppointmentSlots().find(s => s.slotId === newAppointmentSlotId) ?? {
+          startTime: this.editAppointmentStartTime(),
+          endTime: this.editAppointmentEndTime(),
+        };
+        this.todayAppointmentsSchedule.update(list =>
+          applyAppointmentRescheduleUpdate(
+            list,
+            appointmentId,
+            newAppointmentDate,
+            matchedSlot,
+            assignedPractitionerId
+          )
+        );
+        this.isUpdatingAppointment.set(false);
+        this.closeEditAppointmentModal();
+        this.alertService.toastSuccess(res.message || 'Appointment rescheduled successfully!');
+        this.GetTodayAppointments();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to reschedule appointment.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to reschedule appointment. Please try again.');
+    } finally {
+      this.isUpdatingAppointment.set(false);
+    }
+  }
+
+  closeEditAppointmentModal(): void {
+    this.closeBootstrapModalById('editAppointmentModal', this.editAppointmentModalCloseBtn, () => {
+      this.selectedEditAppointment.set(null);
+      this.editAppointmentSlots.set([]);
+      this.editAppointmentSlotId.set(null);
     });
   }
 

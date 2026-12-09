@@ -293,8 +293,8 @@ export function extractAvailabilitySlotsForDate(
 }
 
 /** Finds the slot id whose start and end times match the given time values. */
-export function findMatchingSlotId(
-    slots: ConsultancySlotOption[],
+export function findMatchingSlotId<T extends { startTime: string; endTime: string; id?: number; slotId?: number }>(
+    slots: T[],
     startTime?: string | null,
     endTime?: string | null
 ): number | null {
@@ -306,7 +306,7 @@ export function findMatchingSlotId(
             DateHelper.toTimeInputValue(s.startTime) === startNorm &&
             (!endNorm || DateHelper.toTimeInputValue(s.endTime) === endNorm)
     );
-    return exact ? exact.id : null;
+    return exact ? (exact.slotId ?? exact.id ?? null) : null;
 }
 
 export function parsePositiveId(val: number | string | null | undefined): number | null {
@@ -333,6 +333,57 @@ export function validateConsultancyUpdateInput(
         return { error: 'End time must be after start time.', consultancyDate, startTime, endTime };
     }
     return { consultancyDate, startTime, endTime };
+}
+
+export function validateAppointmentRescheduleInput(
+    dateRaw?: string | null,
+    slotId?: number | null
+): { error?: string; newAppointmentDate: string; newAppointmentSlotId: number } {
+    const newAppointmentDate = DateHelper.toDateInputValue(dateRaw);
+    const newAppointmentSlotId = parsePositiveId(slotId) ?? 0;
+
+    if (!newAppointmentDate) {
+        return { error: 'Please select an appointment date.', newAppointmentDate, newAppointmentSlotId };
+    }
+    if (newAppointmentSlotId <= 0) {
+        return { error: 'Please select an appointment slot.', newAppointmentDate, newAppointmentSlotId };
+    }
+    return { newAppointmentDate, newAppointmentSlotId };
+}
+
+export function applyAppointmentRescheduleUpdate<
+    T extends {
+        appointmentId?: number;
+        appointmentDate?: string;
+        startTime?: string;
+        endTime?: string;
+        appointmentStatus?: string;
+        assignedPractitionerId?: number | null;
+    }
+>(
+    list: T[],
+    appointmentId: number,
+    newAppointmentDate: string,
+    slot?: { startTime?: string; endTime?: string } | null,
+    assignedPractitionerId?: number | null
+): T[] {
+    return list.map(a => {
+        if (a.appointmentId !== appointmentId) return a;
+        const startTime = slot?.startTime || a.startTime;
+        const endTime = slot?.endTime || a.endTime;
+        const timePart = DateHelper.toApiTimeString(startTime);
+        return {
+            ...a,
+            appointmentDate: timePart ? `${newAppointmentDate}T${timePart}` : newAppointmentDate,
+            startTime,
+            endTime,
+            appointmentStatus: 'Rescheduled',
+            assignedPractitionerId:
+                assignedPractitionerId && assignedPractitionerId > 0
+                    ? assignedPractitionerId
+                    : a.assignedPractitionerId,
+        };
+    });
 }
 
 export function closeBootstrapModal(
