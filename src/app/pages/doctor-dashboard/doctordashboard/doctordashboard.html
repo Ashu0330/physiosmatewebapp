@@ -579,10 +579,10 @@
                     <!-- Appointment Status -->
                     <td>
                       <span class="apt-status-pill"
-                        [class.scheduled]="item.appointmentStatus === 'Scheduled' || item.appointmentStatus === 'Booked'"
+                        [class.scheduled]="item.appointmentStatus === 'Scheduled' || item.appointmentStatus === 'Booked' || item.appointmentStatus === 'Rescheduled'"
                         [class.in-progress]="item.appointmentStatus === 'In-Progress'"
                         [class.completed]="item.appointmentStatus === 'Completed'"
-                        [class.failed]="item.appointmentStatus === 'Cancelled'">
+                        [class.failed]="item.appointmentStatus === 'Cancelled' || item.appointmentStatus === 'Rejected'">
                         {{ item.appointmentStatus || 'Scheduled' }}
                       </span>
                     </td>
@@ -608,6 +608,14 @@
                         }
                         } @else {
                         <span class="completed-text">&#10003; Paid</span>
+                        }
+                        @if (canEditDashboardActions() && (item.appointmentId ?? 0) > 0) {
+                        <button type="button" class="btn-status-action edit-consultancy-btn" data-bs-toggle="modal"
+                          data-bs-target="#editAppointmentModal"
+                          [disabled]="['cancelled', 'completed', 'rejected'].includes((item.appointmentStatus || '').trim().toLowerCase())"
+                          (click)="openEditAppointmentModal(item)">
+                          Edit
+                        </button>
                         }
                         @if (canEditDashboardActions() && canAssignPatient(item.appointmentStatus, item.appointmentId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
@@ -999,6 +1007,119 @@
             </div>
           </div>
           <!-- ── End Edit Consultancy Modal ────────────────────────────────── -->
+
+          <!-- ── Edit Appointment Modal ────────────────────────────────────── -->
+          <div class="modal fade" id="editAppointmentModal" tabindex="-1" aria-labelledby="editAppointmentModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered payment-modal-dialog" role="document">
+              <div class="modal-content payment-modal-content">
+                @if (selectedEditAppointment(); as target) {
+                <form (ngSubmit)="submitAppointmentUpdate()">
+                  <div class="modal-header payment-modal-header">
+                    <div class="payment-modal-heading">
+                      <span class="payment-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                          <line x1="16" y1="2" x2="16" y2="6"></line>
+                          <line x1="8" y1="2" x2="8" y2="6"></line>
+                          <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                      </span>
+                      <span>
+                        <h5 class="modal-title" id="editAppointmentModalLabel">Update Appointment</h5>
+                        <span class="payment-modal-subtitle">Change appointment date, slot, or assigned practitioner</span>
+                      </span>
+                    </div>
+                    <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
+                      aria-label="Close"></button>
+                  </div>
+
+                  <div class="modal-body payment-modal-body">
+                    <div class="payment-patient-card mb-3">
+                      <span class="payment-patient-avatar">{{ getInitials(target.fullName) }}</span>
+                      <div class="payment-patient-info">
+                        <span class="payment-patient-name">{{ target.fullName }}</span>
+                        <span class="payment-patient-meta">
+                          PT-{{ target.patientId }} &bull; {{ target.mobile || 'No mobile' }}
+                          @if (target.appointmentId) { &bull; Appointment #{{ target.appointmentId }} }
+                        </span>
+                      </div>
+                      <span class="payment-patient-status">{{ target.appointmentStatus || 'Scheduled' }}</span>
+                    </div>
+
+                    <div class="payment-details-form">
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editAppointmentDate">
+                          APPOINTMENT DATE <span class="text-danger">*</span>
+                        </label>
+                        <input id="editAppointmentDate" type="date" class="form-control form-control-sm"
+                          [ngModel]="editAppointmentDate()" (ngModelChange)="onEditAppointmentDateChange($event)"
+                          name="editAppointmentDate" [disabled]="isUpdatingAppointment()" required />
+                      </div>
+
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editAppointmentSlotSelect">
+                          APPOINTMENT SLOT <span class="text-danger">*</span>
+                          @if (isLoadingEditAppointmentSlots()) { <span class="ms-1 fw-normal">(Loading...)</span> }
+                        </label>
+                        <select id="editAppointmentSlotSelect" class="form-select form-select-sm"
+                          [ngModel]="editAppointmentSlotId()" (ngModelChange)="onEditAppointmentSlotSelected($event)"
+                          name="editAppointmentSlotId" [disabled]="isLoadingEditAppointmentSlots() || isUpdatingAppointment()" required>
+                          <option [ngValue]="null">
+                            {{ isLoadingEditAppointmentSlots() ? 'Loading slots...' : (editAppointmentSlots().length === 0 ? 'No appointment slots available' : 'Select appointment slot') }}
+                          </option>
+                          @for (s of editAppointmentSlots(); track s.slotId) {
+                          <option [ngValue]="s.slotId">
+                            {{ formatConsultancyTime(s.startTime) }} &ndash; {{ formatConsultancyTime(s.endTime) }} ({{ s.remainingSpots }} spot{{ s.remainingSpots !== 1 ? 's' : '' }} left)
+                          </option>
+                          }
+                        </select>
+                        @if (editAppointmentStartTime() || editAppointmentEndTime()) {
+                        <div class="small text-muted mt-1">
+                          Time: {{ formatConsultancyTime(editAppointmentStartTime()) }}@if (editAppointmentEndTime()) { &ndash; {{ formatConsultancyTime(editAppointmentEndTime()) }} }
+                        </div>
+                        }
+                      </div>
+
+                      @if (canAssignPractitioner) {
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted" for="editAppointmentPractitionerSelect">
+                          ASSIGNED PRACTITIONER
+                        </label>
+                        <select id="editAppointmentPractitionerSelect" class="form-select form-select-sm"
+                          [ngModel]="editAppointmentPractitionerId()"
+                          (ngModelChange)="onEditAppointmentPractitionerChange($event)"
+                          name="editAppointmentPractitionerId"
+                          [disabled]="isLoadingAssignPractitioners() || isUpdatingAppointment()">
+                          <option [ngValue]="null">
+                            {{ isLoadingAssignPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
+                          </option>
+                          @for (prac of assignPractitioners(); track prac.id) {
+                          <option [ngValue]="prac.id">{{ prac.name }}</option>
+                          }
+                        </select>
+                      </div>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="modal-footer payment-modal-footer">
+                    <button type="button" class="payment-close-button" data-bs-dismiss="modal"
+                      #editAppointmentModalCloseBtn [disabled]="isUpdatingAppointment()">
+                      Cancel
+                    </button>
+                    <button type="submit" class="payment-submit-button"
+                      [disabled]="isUpdatingAppointment() || !editAppointmentDate() || !editAppointmentSlotId()">
+                      {{ isUpdatingAppointment() ? 'Updating...' : 'Save Changes' }}
+                    </button>
+                  </div>
+                </form>
+                }
+              </div>
+            </div>
+          </div>
+          <!-- ── End Edit Appointment Modal ────────────────────────────────── -->
 
         </div>
         }

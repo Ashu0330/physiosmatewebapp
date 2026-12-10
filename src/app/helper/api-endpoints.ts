@@ -96,6 +96,7 @@ export const ApiEndPoints = {
     GetPractitionerAppointments: 'Appointment/GetPractitionerAppointments',
     PatientAppointmentDetails: 'Appointment/PatientAppointmentDetails',
     BookAppointment: 'Appointment/Book',
+    RescheduleAppointment: 'Appointment/Reschedule',
     CreateWeeklyAppointments: 'Appointment/CreateWeeklyAppointments',
     CompleteAppointment: 'Appointment/CompleteAppointment',
     GetSubscriptionCurrent: 'Subscription/Current',

@@ -6,9 +6,11 @@ import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import {
   DateHelper,
+  applyAppointmentRescheduleUpdate,
   closeBootstrapModal,
   findMatchingSlotId,
-  parsePositiveId
+  parsePositiveId,
+  validateAppointmentRescheduleInput
 } from '../../../helper/utilities';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { Authservice } from '../../../services/authservice';
@@ -17,10 +19,10 @@ import { ClinicPermissionService } from '../../../services/clinic-permission.ser
 import {
   TodayAppointmentScheduleItem,
   AppointmentAddOnItem,
+  TreatmentSlot,
   PaymentSelectableItem,
   PaymentModel,
-  PaymentAddOnModel,
-  TreatmentSlot
+  PaymentAddOnModel
 } from '../../../models/doctor-dashboard.model';
 import { SharedModule } from '../../../shared/shared-module';
 
@@ -102,7 +104,6 @@ export class Appointmentlist implements OnInit {
   editAppointmentSlotId = signal<number | null>(null);
   isLoadingEditSlots = signal<boolean>(false);
   isUpdatingAppointment = signal<boolean>(false);
-  cancellingAppointmentId = signal<number | null>(null);
 
   isAllSelected = computed(() => {
     const unpaid = this.paymentItems().filter(x => !x.isAlreadyPaid);
@@ -500,9 +501,193 @@ export class Appointmentlist implements OnInit {
     this.paymentMode.set(specificAddon?.paymentMethod || item.paymentMethod || 'Cash');
 
     this.recalculatePaymentAmount();
-    if (this.paymentAmount() === 0 && items.length <= 1) {
-      this.paymentAmount.set(item.fees ?? 0);
+  }
+
+  formatAppointmentTime(raw?: string | null): string {
+    return DateHelper.formatDisplayTime(raw);
+  }
+
+  onEditAppointmentPractitionerChange(val: number | string | null): void {
+    const pid = parsePositiveId(val);
+    this.editAppointmentPractitionerId.set(pid);
+    const target = this.selectedEditAppointment();
+    void this.loadEditAppointmentSlots(this.editAppointmentDate(), pid, target?.clinicBranchId ?? null);
+  }
+
+  onEditAppointmentDateChange(val: string): void {
+    this.editAppointmentDate.set(val);
+    const target = this.selectedEditAppointment();
+    void this.loadEditAppointmentSlots(val, this.editAppointmentPractitionerId(), target?.clinicBranchId ?? null, true);
+  }
+
+  onEditAppointmentSlotSelected(val: number | string | null): void {
+    const slotId = parsePositiveId(val);
+    this.editAppointmentSlotId.set(slotId);
+    const matched = this.editAppointmentSlots().find(s => s.slotId === slotId);
+    if (matched) {
+      this.editAppointmentStartTime.set(matched.startTime);
+      this.editAppointmentEndTime.set(matched.endTime);
+    } else {
+      this.editAppointmentStartTime.set('');
+      this.editAppointmentEndTime.set('');
     }
+  }
+
+  private async loadEditAppointmentSlots(
+    date?: string | null,
+    practitionerId?: number | null,
+    branchId?: number | null,
+    clearTimesIfUnmatched = false
+  ): Promise<void> {
+    this.isLoadingEditSlots.set(true);
+    try {
+      const slots = await this.relationshipService.loadAvailableAppointmentSlots({
+        date,
+        practitionerId,
+        branchId,
+        routeBranchId: this.route.snapshot.queryParamMap.get('branchId'),
+      });
+      this.editAppointmentSlots.set(slots);
+      const matchedId = findMatchingSlotId(
+        slots,
+        this.editAppointmentStartTime(),
+        this.editAppointmentEndTime()
+      );
+      this.editAppointmentSlotId.set(matchedId);
+      if (matchedId) {
+        const matched = slots.find(s => s.slotId === matchedId);
+        if (matched) {
+          this.editAppointmentStartTime.set(matched.startTime);
+          this.editAppointmentEndTime.set(matched.endTime);
+        }
+      } else if (clearTimesIfUnmatched && slots.length > 0) {
+        this.editAppointmentStartTime.set('');
+        this.editAppointmentEndTime.set('');
+      }
+    } finally {
+      this.isLoadingEditSlots.set(false);
+    }
+  }
+
+  async openEditAppointment(item: TodayAppointmentScheduleItem): Promise<void> {
+    if (!this.canEditAppointmentList()) {
+      this.alertService.toastError('You do not have permission to edit appointments.');
+      return;
+    }
+    const appointmentId = Number(item?.appointmentId ?? 0);
+    if (appointmentId <= 0) {
+      this.alertService.toastError('No linked appointment record found.');
+      return;
+    }
+
+    const dateVal = DateHelper.toDateInputValue(item.appointmentDate);
+    const practitionerId = parsePositiveId(item.assignedPractitionerId ?? null);
+    this.selectedEditAppointment.set(item);
+    this.editAppointmentDate.set(dateVal);
+    this.editAppointmentStartTime.set(item.startTime || '');
+    this.editAppointmentEndTime.set(item.endTime || '');
+    this.editAppointmentPractitionerId.set(practitionerId);
+    this.editAppointmentSlots.set([]);
+    this.editAppointmentSlotId.set(null);
+
+    if (this.canFilterByPractitioner()) {
+      this.isLoadingEditPractitioners.set(true);
+      try {
+        const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+        const branchId = parsePositiveId(item.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
+        const list = await this.relationshipService.loadActivePractitionerOptions(branchId);
+        this.editPractitioners.set(list);
+      } catch {
+        this.editPractitioners.set(this.practitioners());
+      } finally {
+        this.isLoadingEditPractitioners.set(false);
+      }
+    }
+
+    await this.loadEditAppointmentSlots(dateVal, practitionerId, item.clinicBranchId ?? null);
+  }
+
+  async submitAppointmentUpdate(): Promise<void> {
+    if (!this.canEditAppointmentList()) {
+      this.alertService.toastError('You do not have permission to reschedule appointments.');
+      return;
+    }
+    const target = this.selectedEditAppointment();
+    const appointmentId = Number(target?.appointmentId ?? 0);
+    if (!target || appointmentId <= 0) {
+      this.alertService.toastError('No linked appointment record found.');
+      return;
+    }
+
+    const validated = validateAppointmentRescheduleInput(
+      this.editAppointmentDate(),
+      this.editAppointmentSlotId()
+    );
+    if (validated.error) {
+      this.alertService.toastWarning(validated.error);
+      return;
+    }
+    const { newAppointmentDate, newAppointmentSlotId } = validated;
+
+    const fallbackPractitionerId = !this.canFilterByPractitioner()
+      ? (parsePositiveId(this.authService.getEffectivePractitionerId() ?? null) ?? 0)
+      : 0;
+    const assignedPractitionerId = Number(
+      this.editAppointmentPractitionerId() ?? target.assignedPractitionerId ?? fallbackPractitionerId
+    ) || 0;
+    const patientId = Number(target.patientId ?? 0);
+
+    const payload = {
+      appointmentId,
+      patientId,
+      userId: patientId,
+      newAppointmentSlotId,
+      assignedPractitionerId,
+      newAppointmentDate,
+    };
+
+    this.isUpdatingAppointment.set(true);
+    try {
+      const res = await this.relationshipService.rescheduleAppointment(payload);
+      if (res?.isSuccess) {
+        const matchedSlot = this.editAppointmentSlots().find(s => s.slotId === newAppointmentSlotId) ?? {
+          startTime: this.editAppointmentStartTime(),
+          endTime: this.editAppointmentEndTime(),
+        };
+        this.appointments.update(list =>
+          applyAppointmentRescheduleUpdate(
+            list,
+            appointmentId,
+            newAppointmentDate,
+            matchedSlot,
+            assignedPractitionerId
+          )
+        );
+        this.isUpdatingAppointment.set(false);
+        this.closeEditAppointmentModal();
+        this.alertService.toastSuccess(res.message || 'Appointment rescheduled successfully!');
+        void this.loadAppointments();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to reschedule appointment.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to reschedule appointment. Please try again.');
+    } finally {
+      this.isUpdatingAppointment.set(false);
+    }
+  }
+
+  closeEditAppointmentModal(): void {
+    closeBootstrapModal(
+      'appointmentEditModal',
+      isPlatformBrowser(this.platformId),
+      this.editAppointmentModalCloseBtn?.nativeElement,
+      () => {
+        this.selectedEditAppointment.set(null);
+        this.editAppointmentSlots.set([]);
+        this.editAppointmentSlotId.set(null);
+      }
+    );
   }
 
   async confirmPayment(): Promise<void> {
@@ -631,308 +816,5 @@ export class Appointmentlist implements OnInit {
     } finally {
       this.isUpdatingPayment.set(false);
     }
-  }
-
-  formatAppointmentTime(raw?: string | null): string {
-    return DateHelper.formatDisplayTime(raw);
-  }
-
-  onEditPractitionerChange(val: number | string | null): void {
-    const pid = parsePositiveId(val);
-    this.editAppointmentPractitionerId.set(pid);
-    const target = this.selectedEditAppointment();
-    void this.loadEditAppointmentSlots(this.editAppointmentDate(), pid, target?.clinicBranchId ?? null);
-  }
-
-  onEditAppointmentDateChange(val: string): void {
-    this.editAppointmentDate.set(val);
-    const target = this.selectedEditAppointment();
-    void this.loadEditAppointmentSlots(val, this.editAppointmentPractitionerId(), target?.clinicBranchId ?? null, true);
-  }
-
-  onEditAppointmentSlotSelected(val: number | string | null): void {
-    const slotId = parsePositiveId(val);
-    this.editAppointmentSlotId.set(slotId);
-    const matched = this.editAppointmentSlots().find(s => s.slotId === slotId);
-    if (matched) {
-      this.editAppointmentStartTime.set(matched.startTime);
-      this.editAppointmentEndTime.set(matched.endTime);
-    } else {
-      this.editAppointmentStartTime.set('');
-      this.editAppointmentEndTime.set('');
-    }
-  }
-
-  private async loadEditAppointmentSlots(
-    date?: string | null,
-    practitionerId?: number | null,
-    branchId?: number | null,
-    clearTimesIfUnmatched = false
-  ): Promise<void> {
-    const normalizedDate = DateHelper.toDateInputValue(date);
-    if (!normalizedDate) {
-      this.editAppointmentSlots.set([]);
-      this.editAppointmentSlotId.set(null);
-      return;
-    }
-
-    this.isLoadingEditSlots.set(true);
-    try {
-      const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
-      const resolvedBranch = parsePositiveId(branchId) ?? this.authService.getActiveClinicBranchId(routeBranchId);
-      let query = '';
-      const isClinicSlotScope = this.authService.isReceptionistWorkspace() || this.authService.canAssignPractitioner();
-
-      if (isClinicSlotScope) {
-        const clinicId = await this.relationshipService.resolveCurrentClinicId();
-        if (clinicId > 0) {
-          const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
-          query = `clinicId=${clinicId}${branchQuery}&date=${encodeURIComponent(normalizedDate)}`;
-        }
-      }
-
-      if (!query) {
-        const pid = parsePositiveId(practitionerId) ?? parsePositiveId(this.authService.getEffectivePractitionerId() ?? null);
-        if (pid && pid > 0) {
-          query = `practitionerId=${pid}&date=${encodeURIComponent(normalizedDate)}`;
-        } else {
-          const clinicId = await this.relationshipService.resolveCurrentClinicId();
-          if (clinicId > 0) {
-            const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
-            query = `clinicId=${clinicId}${branchQuery}&date=${encodeURIComponent(normalizedDate)}`;
-          }
-        }
-      }
-
-      let slots: TreatmentSlot[] = [];
-      if (query) {
-        const res = await this.apiService.Get<any>(`${ApiEndPoints.GetAvailableAppointmentSlots}?${query}`);
-        if (res?.isSuccess && res.data) {
-          const raw = Array.isArray(res.data) ? res.data : [res.data];
-          slots = raw
-            .map((s: any) => ({
-              slotId: Number(s.slotId ?? s.SlotId ?? s.id ?? 0),
-              slotDate: String(s.slotDate ?? s.SlotDate ?? normalizedDate),
-              startTime: String(s.startTime ?? s.StartTime ?? ''),
-              endTime: String(s.endTime ?? s.EndTime ?? ''),
-              maxCapacity: Number(s.maxCapacity ?? s.MaxCapacity ?? 0),
-              currentBookings: Number(s.currentBookings ?? s.CurrentBookings ?? 0),
-              remainingSpots: Number(s.remainingSpots ?? s.RemainingSpots ?? 0),
-              isOpen: Boolean(s.isOpen ?? s.IsOpen ?? true)
-            }))
-            .filter((s: TreatmentSlot) => s.slotId > 0 && s.isOpen);
-        }
-      }
-
-      this.editAppointmentSlots.set(slots);
-      const slotOptions = slots.map(s => ({
-        id: s.slotId,
-        startTime: s.startTime,
-        endTime: s.endTime,
-        isActive: s.isOpen
-      }));
-      const matchedId = findMatchingSlotId(
-        slotOptions,
-        this.editAppointmentStartTime(),
-        this.editAppointmentEndTime()
-      );
-      this.editAppointmentSlotId.set(matchedId);
-      if (matchedId) {
-        const matched = slots.find(s => s.slotId === matchedId);
-        if (matched) {
-          this.editAppointmentStartTime.set(matched.startTime);
-          this.editAppointmentEndTime.set(matched.endTime);
-        }
-      } else if (clearTimesIfUnmatched && slots.length > 0) {
-        this.editAppointmentStartTime.set('');
-        this.editAppointmentEndTime.set('');
-      }
-    } finally {
-      this.isLoadingEditSlots.set(false);
-    }
-  }
-
-  async openEditAppointment(item: TodayAppointmentScheduleItem): Promise<void> {
-    if (!this.canEditAppointmentList()) {
-      this.alertService.toastError('You do not have permission to edit treatments.');
-      return;
-    }
-    const appointmentId = Number(item?.appointmentId ?? 0);
-    if (appointmentId <= 0) {
-      this.alertService.toastError('No linked appointment record found.');
-      return;
-    }
-
-    const dateVal = DateHelper.toDateInputValue(item.appointmentDate);
-    const practitionerId = parsePositiveId(item.assignedPractitionerId ?? null);
-    this.selectedEditAppointment.set(item);
-    this.editAppointmentDate.set(dateVal);
-    this.editAppointmentStartTime.set(item.startTime || '');
-    this.editAppointmentEndTime.set(item.endTime || '');
-    this.editAppointmentPractitionerId.set(practitionerId);
-    this.editAppointmentSlots.set([]);
-    this.editAppointmentSlotId.set(null);
-
-    if (this.canFilterByPractitioner()) {
-      this.isLoadingEditPractitioners.set(true);
-      try {
-        const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
-        const branchId = parsePositiveId(item.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
-        const list = await this.relationshipService.loadActivePractitionerOptions(branchId);
-        this.editPractitioners.set(list);
-      } catch {
-        this.editPractitioners.set(this.practitioners());
-      } finally {
-        this.isLoadingEditPractitioners.set(false);
-      }
-    }
-
-    await this.loadEditAppointmentSlots(dateVal, practitionerId, item.clinicBranchId ?? null);
-  }
-
-  async submitAppointmentUpdate(): Promise<void> {
-    if (!this.canEditAppointmentList()) {
-      this.alertService.toastError('You do not have permission to update treatments.');
-      return;
-    }
-    const target = this.selectedEditAppointment();
-    const appointmentId = Number(target?.appointmentId ?? 0);
-    if (!target || appointmentId <= 0) {
-      this.alertService.toastError('No linked appointment record found.');
-      return;
-    }
-
-    const appointmentDate = (this.editAppointmentDate() || '').trim();
-    const startTime = DateHelper.toApiTimeString(this.editAppointmentStartTime()) || null;
-    const endTime = DateHelper.toApiTimeString(this.editAppointmentEndTime()) || null;
-
-    if (!appointmentDate) {
-      this.alertService.toastWarning('Please select an appointment date.');
-      return;
-    }
-    if ((startTime && !endTime) || (!startTime && endTime)) {
-      this.alertService.toastWarning('Please enter both start time and end time.');
-      return;
-    }
-    if (startTime && endTime && startTime >= endTime) {
-      this.alertService.toastWarning('End time must be after start time.');
-      return;
-    }
-
-    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
-    const explicitBranchId = parsePositiveId(target.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
-    const practitionerId = this.canFilterByPractitioner()
-      ? this.editAppointmentPractitionerId()
-      : (parsePositiveId(target.assignedPractitionerId ?? null) ?? parsePositiveId(this.authService.getEffectivePractitionerId() ?? null));
-
-    const payload = this.authService.buildWorkspaceFilterPayload(
-      {
-        id: appointmentId,
-        appointmentId,
-        patientId: target.patientId,
-        appointmentDate,
-        appointmentSlotId: this.editAppointmentSlotId() ?? 0,
-        startTime,
-        endTime,
-        bookingType: 'Treatment',
-        amount: target.fees ?? 0,
-        assignedPractitionerId: practitionerId,
-      },
-      {
-        explicitBranchId,
-        explicitPractitionerId: practitionerId,
-      }
-    );
-
-    this.isUpdatingAppointment.set(true);
-    try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.BookAppointment, payload);
-      if (res?.isSuccess) {
-        this.appointments.update(list =>
-          list.map(a =>
-            a.appointmentId === appointmentId
-              ? {
-                  ...a,
-                  appointmentDate,
-                  startTime: startTime ?? a.startTime,
-                  endTime: endTime ?? a.endTime,
-                  assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
-                }
-              : a
-          )
-        );
-        this.isUpdatingAppointment.set(false);
-        this.closeEditAppointmentModal();
-        this.alertService.toastSuccess(res.message || 'Treatment appointment updated successfully!');
-        void this.loadAppointments();
-      } else {
-        this.alertService.toastError(res?.message || 'Failed to update treatment appointment.');
-      }
-    } catch (err: any) {
-      this.alertService.toastError(err?.error?.message || 'Unable to update treatment appointment. Please try again.');
-    } finally {
-      this.isUpdatingAppointment.set(false);
-    }
-  }
-
-  async cancelAppointment(item: TodayAppointmentScheduleItem): Promise<void> {
-    if (!this.canEditAppointmentList()) {
-      this.alertService.toastError('You do not have permission to cancel treatments.');
-      return;
-    }
-    const appointmentId = Number(item?.appointmentId ?? 0);
-    if (appointmentId <= 0 || (item?.appointmentStatus || '').trim().toLowerCase() === 'cancelled') {
-      return;
-    }
-
-    const confirmResult = await this.alertService.confirm(
-      'Cancel Treatment?',
-      `Are you sure you want to cancel treatment appointment for ${item.fullName || 'this patient'}?`,
-      'Yes, Cancel',
-      'Keep Booking'
-    );
-    if (!confirmResult?.isConfirmed) return;
-
-    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
-    const explicitBranchId = parsePositiveId(item.clinicBranchId ?? null) ?? this.authService.getActiveClinicBranchId(routeBranchId);
-    const payload = this.authService.buildWorkspaceFilterPayload(
-      {
-        id: appointmentId,
-        appointmentId,
-        status: 'Cancelled',
-      },
-      {
-        explicitBranchId,
-        explicitPractitionerId: parsePositiveId(item.assignedPractitionerId ?? null),
-      }
-    );
-
-    this.cancellingAppointmentId.set(appointmentId);
-    try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.DoctorUpdateAppointmentStatus, payload);
-      if (res?.isSuccess) {
-        this.appointments.update(list =>
-          list.map(a =>
-            a.appointmentId === appointmentId ? { ...a, appointmentStatus: 'Cancelled' } : a
-          )
-        );
-        this.alertService.toastSuccess(res.message || 'Treatment appointment cancelled successfully!');
-        void this.loadAppointments();
-      } else {
-        this.alertService.toastError(res?.message || 'Failed to cancel treatment appointment.');
-      }
-    } catch (err: any) {
-      this.alertService.toastError(err?.error?.message || 'Unable to cancel treatment appointment. Please try again.');
-    } finally {
-      this.cancellingAppointmentId.set(null);
-    }
-  }
-
-  closeEditAppointmentModal(): void {
-    closeBootstrapModal('appointmentEditModal', isPlatformBrowser(this.platformId), this.editAppointmentModalCloseBtn?.nativeElement, () => {
-      this.selectedEditAppointment.set(null);
-      this.editAppointmentSlots.set([]);
-      this.editAppointmentSlotId.set(null);
-    });
   }
 }

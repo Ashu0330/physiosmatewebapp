@@ -5,9 +5,11 @@ import { ApiEndPoints } from '../helper/api-endpoints';
 import { ApiResponse } from '../models/apiresponse';
 import {
   ConsultancySlotOption,
+  DateHelper,
   extractAvailabilitySlotsForDate,
   parsePositiveId
 } from '../helper/utilities';
+import { RescheduleAppointmentViewModel, TreatmentSlot } from '../models/doctor-dashboard.model';
 import {
   AddClinicUserViewModel,
   CheckClinicMenuAccessViewModel,
@@ -385,6 +387,49 @@ export class ClinicRelationshipService {
     );
   }
 
+  private async resolveProviderSlotScopeQuery(
+    options: {
+      practitionerId?: number | null;
+      branchId?: number | null;
+      routeBranchId?: unknown;
+    } = {},
+    clinicParamName: string = 'clinicId'
+  ): Promise<string> {
+    const resolvedBranch =
+      parsePositiveId(options.branchId) ?? this.authService.getActiveClinicBranchId(options.routeBranchId);
+
+    if (
+      this.authService.isReceptionistWorkspace() &&
+      !this.authService.hasClinicWideReceptionistAccess() &&
+      !resolvedBranch
+    ) {
+      return '';
+    }
+
+    const buildClinicQuery = (clinicId: number): string => {
+      const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
+      return `${clinicParamName}=${clinicId}${branchQuery}`;
+    };
+
+    const isClinicSlotScope = this.authService.isReceptionistWorkspace() || this.authService.canAssignPractitioner();
+    if (isClinicSlotScope) {
+      const clinicId = await this.resolveCurrentClinicId();
+      if (clinicId > 0) {
+        return buildClinicQuery(clinicId);
+      }
+    }
+
+    const pid =
+      parsePositiveId(options.practitionerId) ??
+      parsePositiveId(this.authService.getEffectivePractitionerId() ?? null);
+    if (pid && pid > 0) {
+      return `practitionerId=${pid}`;
+    }
+
+    const clinicId = await this.resolveCurrentClinicId();
+    return clinicId > 0 ? buildClinicQuery(clinicId) : '';
+  }
+
   /**
    * Loads active consultancy availability slots using the same GetAvailability contract
    * as AddPatient (ClinicId + branchId in clinic admin/receptionist context, else practitionerId).
@@ -395,48 +440,53 @@ export class ClinicRelationshipService {
     branchId?: number | null;
     routeBranchId?: unknown;
   } = {}): Promise<ConsultancySlotOption[]> {
-    const resolvedBranch =
-      parsePositiveId(options.branchId) ?? this.authService.getActiveClinicBranchId(options.routeBranchId);
-
-    if (
-      this.authService.isReceptionistWorkspace() &&
-      !this.authService.hasClinicWideReceptionistAccess() &&
-      !resolvedBranch
-    ) {
-      return [];
-    }
-
-    let query = '';
-    const isClinicSlotScope = this.authService.isReceptionistWorkspace() || this.authService.canAssignPractitioner();
-    if (isClinicSlotScope) {
-      const clinicId = await this.resolveCurrentClinicId();
-      if (clinicId > 0) {
-        const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
-        query = `ClinicId=${clinicId}${branchQuery}`;
-      }
-    }
-
-    if (!query) {
-      const pid =
-        parsePositiveId(options.practitionerId) ??
-        parsePositiveId(this.authService.getEffectivePractitionerId() ?? null);
-      if (pid && pid > 0) {
-        query = `practitionerId=${pid}`;
-      } else {
-        const clinicId = await this.resolveCurrentClinicId();
-        if (clinicId > 0) {
-          const branchQuery = resolvedBranch && resolvedBranch > 0 ? `&branchId=${resolvedBranch}` : '';
-          query = `ClinicId=${clinicId}${branchQuery}`;
-        }
-      }
-    }
-
+    const query = await this.resolveProviderSlotScopeQuery(options, 'ClinicId');
     if (!query) return [];
 
     try {
       const res = await this.apiService.Get<any>(`${ApiEndPoints.GetAvailability}?${query}`);
       if (res?.isSuccess && res.data) {
         return extractAvailabilitySlotsForDate(res.data, options.date);
+      }
+    } catch {
+      return [];
+    }
+    return [];
+  }
+
+  /**
+   * Loads available treatment/appointment slots for a target date via Appointment/GetAvailableSlots.
+   */
+  async loadAvailableAppointmentSlots(options: {
+    date?: string | null;
+    practitionerId?: number | null;
+    branchId?: number | null;
+    routeBranchId?: unknown;
+  } = {}): Promise<TreatmentSlot[]> {
+    const dateVal = DateHelper.toDateInputValue(options.date);
+    if (!dateVal) return [];
+
+    const scopeQuery = await this.resolveProviderSlotScopeQuery(options, 'clinicId');
+    if (!scopeQuery) return [];
+
+    try {
+      const res = await this.apiService.Get<any>(
+        `${ApiEndPoints.GetAvailableAppointmentSlots}?${scopeQuery}&date=${encodeURIComponent(dateVal)}`
+      );
+      if (res?.isSuccess && res.data) {
+        const raw = Array.isArray(res.data) ? res.data : [res.data];
+        return raw
+          .map((s: any): TreatmentSlot => ({
+            slotId: Number(s?.slotId ?? s?.SlotId ?? 0),
+            slotDate: String(s?.slotDate ?? s?.SlotDate ?? ''),
+            startTime: String(s?.startTime ?? s?.StartTime ?? ''),
+            endTime: String(s?.endTime ?? s?.EndTime ?? ''),
+            maxCapacity: Number(s?.maxCapacity ?? s?.MaxCapacity ?? 0),
+            currentBookings: Number(s?.currentBookings ?? s?.CurrentBookings ?? 0),
+            remainingSpots: Number(s?.remainingSpots ?? s?.RemainingSpots ?? 0),
+            isOpen: (s?.isOpen ?? s?.IsOpen ?? true) !== false,
+          }))
+          .filter((s: TreatmentSlot) => s.slotId > 0 && s.isOpen);
       }
     } catch {
       return [];
@@ -484,5 +534,15 @@ export class ClinicRelationshipService {
     }
 
     return await this.apiService.Post<boolean>(ApiEndPoints.CancelConsultancy, payload);
+  }
+
+  /** Reschedules an existing appointment via Appointment/RescheduleAppointment. */
+  async rescheduleAppointment(
+    model: RescheduleAppointmentViewModel
+  ): Promise<ApiResponse<boolean>> {
+    return await this.apiService.Post<boolean>(
+      ApiEndPoints.RescheduleAppointment,
+      model
+    );
   }
 }

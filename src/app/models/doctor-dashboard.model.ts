@@ -461,6 +461,15 @@ export interface CompleteAppointmentRequest {
   addOn?: { addOnId: number; addOnService: string }[] | null;
 }
 
+export interface RescheduleAppointmentViewModel {
+  appointmentId: number;
+  patientId: number;
+  userId: number;
+  newAppointmentSlotId: number;
+  assignedPractitionerId: number;
+  newAppointmentDate: string;
+}
+
 export interface TodayAppointmentScheduleItem {
   patientId: number;
   consultancyId?: number;

@@ -14,8 +14,7 @@
             <span>Back to Dashboard</span>
           </button>
           <h2 class="cl-heading">Treatment Sessions &amp; Schedule</h2>
-          <p class="cl-subheading">Complete directory of all treatment sessions, therapy schedules, and payment records.
-          </p>
+          <p class="cl-subheading">Complete directory of all treatment sessions, therapy schedules, and payment records.</p>
         </div>
 
         <div class="cl-header-actions">
@@ -145,6 +144,7 @@
               (ngModelChange)="statusFilter.set($event); currentPage.set(1)">
               <option value="all">All Status</option>
               <option value="Scheduled">Scheduled</option>
+              <option value="Rescheduled">Rescheduled</option>
               <option value="In-Progress">In-Progress</option>
               <option value="Completed">Completed</option>
               <option value="Cancelled">Cancelled</option>
@@ -167,7 +167,8 @@
           <!-- Practitioner Filter -->
           <div class="cl-select-wrap">
             <select class="cl-select" [ngModel]="selectedPractitionerId()"
-              (ngModelChange)="onPractitionerFilterChange($event)" aria-label="Filter appointments by practitioner">
+              (ngModelChange)="onPractitionerFilterChange($event)"
+              aria-label="Filter appointments by practitioner">
               <option [ngValue]="null">All Practitioners</option>
               @for (doc of practitioners(); track doc.id) {
               <option [ngValue]="doc.id">{{ doc.name }}</option>
@@ -243,14 +244,13 @@
                   <div class="fee-display-stack">
                     <span class="cell-fees">&#8377;{{ item.fees }}</span>
                     @if (item.addOns && item.addOns.length > 0) {
-                    @for (addon of item.addOns; track addon.addOnId) {
-                    <span class="fee-addon-sub"
-                      [title]="addon.addOnName + ' (₹' + addon.amount + ' - ' + addon.paymentStatus + ')'">
-                      + {{ addon.addOnName }}: &#8377;{{ addon.amount }}
-                    </span>
-                    }
+                      @for (addon of item.addOns; track addon.addOnId) {
+                        <span class="fee-addon-sub" [title]="addon.addOnName + ' (₹' + addon.amount + ' - ' + addon.paymentStatus + ')'">
+                          + {{ addon.addOnName }}: &#8377;{{ addon.amount }}
+                        </span>
+                      }
                     } @else if (item.hasAddOnTreatment && (item.addOnFees ?? 0) > 0) {
-                    <span class="fee-addon-sub">+ Add-on: &#8377;{{ item.addOnFees }}</span>
+                      <span class="fee-addon-sub">+ Add-on: &#8377;{{ item.addOnFees }}</span>
                     }
                   </div>
                 </td>
@@ -272,7 +272,8 @@
                     </span>
                   </div>
                   } @else {
-                  <span class="cell-payment-status" [class.paid]="(item.paymentStatus || '').toLowerCase() === 'paid'"
+                  <span class="cell-payment-status"
+                    [class.paid]="(item.paymentStatus || '').toLowerCase() === 'paid'"
                     [class.unpaid]="(item.paymentStatus || '').toLowerCase() !== 'paid'">
                     {{ item.paymentStatus || 'Due' }}
                   </span>
@@ -284,8 +285,8 @@
                   <span class="apt-status-pill"
                     [class.completed]="(item.appointmentStatus || '').toLowerCase() === 'completed'"
                     [class.in-progress]="(item.appointmentStatus || '').toLowerCase() === 'in-progress'"
-                    [class.scheduled]="(item.appointmentStatus || '').toLowerCase() === 'scheduled' || (item.appointmentStatus || '').toLowerCase() === 'booked'"
-                    [class.failed]="(item.appointmentStatus || '').toLowerCase() === 'cancelled'">
+                    [class.scheduled]="(item.appointmentStatus || '').toLowerCase() === 'scheduled' || (item.appointmentStatus || '').toLowerCase() === 'booked' || (item.appointmentStatus || '').toLowerCase() === 'rescheduled'"
+                    [class.failed]="(item.appointmentStatus || '').toLowerCase() === 'cancelled' || (item.appointmentStatus || '').toLowerCase() === 'rejected'">
                     {{ item.appointmentStatus || 'Scheduled' }}
                   </span>
                 </td>
@@ -301,29 +302,26 @@
 
                 <!-- Action -->
                 <td class="text-right">
-                  @if (canEditAppointmentList()) {
                   <div class="cl-action-group">
+                    @if (!isBothPaid(item)) {
+                    @if (canEditAppointmentList()) {
                     <button class="btn-action-payment" type="button" data-bs-toggle="modal"
-                      data-bs-target="#appointmentPaymentModal"
-                      [disabled]="(item.appointmentStatus || '').toLowerCase() === 'cancelled'"
-                      (click)="openPayment(item, 'all')">
-                      Payment
+                      data-bs-target="#appointmentPaymentModal" (click)="openPayment(item, 'all')">
+                      Pay
                     </button>
-                    @if ((item.appointmentId ?? 0) > 0) {
+                    }
+                    } @else {
+                    <span class="completed-text">&#10003; Paid</span>
+                    }
+                    @if (canEditAppointmentList() && (item.appointmentId ?? 0) > 0) {
                     <button class="btn-action-edit" type="button" data-bs-toggle="modal"
                       data-bs-target="#appointmentEditModal"
-                      [disabled]="(item.appointmentStatus || '').toLowerCase() === 'cancelled'"
+                      [disabled]="['cancelled', 'completed', 'rejected'].includes((item.appointmentStatus || '').trim().toLowerCase())"
                       (click)="openEditAppointment(item)">
                       Edit
                     </button>
-                    <button class="btn-action-cancel" type="button"
-                      [disabled]="(item.appointmentStatus || '').toLowerCase() === 'cancelled' || cancellingAppointmentId() === item.appointmentId"
-                      (click)="cancelAppointment(item)">
-                      {{ cancellingAppointmentId() === item.appointmentId ? 'Cancelling...' : 'Cancel' }}
-                    </button>
                     }
                   </div>
-                  }
                 </td>
               </tr>
               } @empty {
@@ -388,8 +386,7 @@
                 </span>
                 <div>
                   <h5 class="modal-title" id="appointmentPaymentModalLabel">Treatment Payment</h5>
-                  <span class="payment-modal-subtitle">Process payment and update {{ activeServiceLabel() }}
-                    status</span>
+                  <span class="payment-modal-subtitle">Process payment and update {{ activeServiceLabel() }} status</span>
                 </div>
               </div>
               <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
@@ -410,231 +407,232 @@
                 </div>
               </div>
 
-              @if (!activePaymentId() && paymentItems().length <= 1) { <div class="alert alert-warning py-2 small mb-3">
+              @if (!activePaymentId() && paymentItems().length <= 1) {
+              <div class="alert alert-warning py-2 small mb-3">
                 No linked payment transaction record found for this {{ activeServiceLabel() }}.
-            </div>
-            }
-
-            <div class="payment-details-form">
-              <!-- Multi-select for Payment Items (Treatment + Add-ons) matching Screenshot 3 -->
-              @if (paymentItems().length > 1) {
-              <div class="mb-3 position-relative payment-select-container">
-                <label class="form-label small fw-bold text-muted text-uppercase mb-1">
-                  SELECT PAYMENT <span class="text-danger">*</span>
-                </label>
-                <div class="custom-payment-select" [class.is-open]="isPaymentDropdownOpen()"
-                  (click)="isPaymentDropdownOpen.set(!isPaymentDropdownOpen())">
-                  <span class="custom-select-text text-truncate">
-                    {{ getDropdownTriggerText() }}
-                  </span>
-                  <span class="custom-select-arrow">
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
-                      <path fill-rule="evenodd"
-                        d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z" />
-                    </svg>
-                  </span>
-                </div>
-
-                @if (isPaymentDropdownOpen()) {
-                <div class="custom-payment-dropdown shadow">
-                  <!-- All Pending Payments option -->
-                  <div class="custom-dropdown-row" [class.is-active]="isAllSelected()"
-                    (click)="toggleSelectAll(!isAllSelected()); $event.stopPropagation()">
-                    <span class="row-icon">
-                      <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                        <path
-                          d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z" />
-                      </svg>
-                    </span>
-                    <span class="row-label">All Pending Payments (&#8377;{{ totalUnpaidAmount() | number }})</span>
-                    <input type="checkbox" class="form-check-input ms-auto" [checked]="isAllSelected()"
-                      (click)="$event.stopPropagation()" (change)="toggleSelectAll($any($event.target).checked)">
-                  </div>
-
-                  <!-- Individual items -->
-                  @for (pItem of paymentItems(); track pItem.id + '_' + pItem.isTreatment) {
-                  <div class="custom-dropdown-row" [class.is-active]="pItem.selected"
-                    [class.is-disabled]="pItem.isAlreadyPaid"
-                    (click)="!pItem.isAlreadyPaid && toggleItem(pItem); $event.stopPropagation()">
-                    <span class="row-icon">
-                      <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                        <path
-                          d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L4.088 8.42 1.265 9.92a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L13.912 8.42l2.823-1.5a.5.5 0 0 0 0-.882zM2.062 6 8 2.833 13.938 6 8 9.167zM2.062 10.5 8 7.333 13.938 10.5 8 13.667z" />
-                      </svg>
-                    </span>
-                    <span class="row-label">
-                      {{ pItem.name }} &ndash; &#8377;{{ pItem.amount | number }}
-                      <span class="status-tag" [class.is-paid]="pItem.isAlreadyPaid"
-                        [class.is-due]="!pItem.isAlreadyPaid">
-                        ({{ pItem.isAlreadyPaid ? 'Paid' : 'Due' }})
-                      </span>
-                    </span>
-                    <input type="checkbox" class="form-check-input ms-auto" [checked]="pItem.selected"
-                      [disabled]="pItem.isAlreadyPaid" (click)="$event.stopPropagation()" (change)="toggleItem(pItem)">
-                  </div>
-                  }
-                </div>
-                }
               </div>
               }
 
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">PAYMENT METHOD</label>
-                <select class="form-select form-select-sm" [ngModel]="paymentMode()"
-                  (ngModelChange)="paymentMode.set($event)">
-                  <option value="Cash">Cash</option>
-                  <option value="Card">Credit / Debit Card</option>
-                  <option value="UPI">UPI / QR Code</option>
-                  <option value="NetBanking">Net Banking</option>
-                </select>
-              </div>
+              <div class="payment-details-form">
+                <!-- Multi-select for Payment Items (Treatment + Add-ons) matching Screenshot 3 -->
+                @if (paymentItems().length > 1) {
+                <div class="mb-3 position-relative payment-select-container">
+                  <label class="form-label small fw-bold text-muted text-uppercase mb-1">
+                    SELECT PAYMENT <span class="text-danger">*</span>
+                  </label>
+                  <div class="custom-payment-select" [class.is-open]="isPaymentDropdownOpen()"
+                    (click)="isPaymentDropdownOpen.set(!isPaymentDropdownOpen())">
+                    <span class="custom-select-text text-truncate">
+                      {{ getDropdownTriggerText() }}
+                    </span>
+                    <span class="custom-select-arrow">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+                        <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                      </svg>
+                    </span>
+                  </div>
 
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">PAYMENT STATUS</label>
-                <select class="form-select form-select-sm" [ngModel]="paymentStatusInput()"
-                  (ngModelChange)="paymentStatusInput.set($event)">
-                  <option value="Paid">Paid</option>
-                  <option value="Due">Due</option>
-                  <option value="PartiallyPaid">Partially Paid</option>
-                </select>
-              </div>
+                  @if (isPaymentDropdownOpen()) {
+                  <div class="custom-payment-dropdown shadow">
+                    <!-- All Pending Payments option -->
+                    <div class="custom-dropdown-row" [class.is-active]="isAllSelected()"
+                      (click)="toggleSelectAll(!isAllSelected()); $event.stopPropagation()">
+                      <span class="row-icon">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                          <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5z"/>
+                        </svg>
+                      </span>
+                      <span class="row-label">All Pending Payments (&#8377;{{ totalUnpaidAmount() | number }})</span>
+                      <input type="checkbox" class="form-check-input ms-auto"
+                        [checked]="isAllSelected()"
+                        (click)="$event.stopPropagation()"
+                        (change)="toggleSelectAll($any($event.target).checked)">
+                    </div>
 
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-muted">AMOUNT (&#8377;)</label>
-                <input type="number" class="form-control form-control-sm" [ngModel]="paymentAmount()"
-                  (ngModelChange)="paymentAmount.set(+$event || 0)" min="0" max="10000" step="0.01"
-                  [class.is-invalid]="paymentAmount() < 0 || paymentAmount() > 10000" />
-                @if (paymentAmount() < 0) { <span class="text-danger small d-block mt-1">Payment amount cannot be
-                  negative.</span>
+                    <!-- Individual items -->
+                    @for (pItem of paymentItems(); track pItem.id + '_' + pItem.isTreatment) {
+                    <div class="custom-dropdown-row"
+                      [class.is-active]="pItem.selected"
+                      [class.is-disabled]="pItem.isAlreadyPaid"
+                      (click)="!pItem.isAlreadyPaid && toggleItem(pItem); $event.stopPropagation()">
+                      <span class="row-icon">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                          <path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L4.088 8.42 1.265 9.92a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L13.912 8.42l2.823-1.5a.5.5 0 0 0 0-.882zM2.062 6 8 2.833 13.938 6 8 9.167zM2.062 10.5 8 7.333 13.938 10.5 8 13.667z"/>
+                        </svg>
+                      </span>
+                      <span class="row-label">
+                        {{ pItem.name }} &ndash; &#8377;{{ pItem.amount | number }}
+                        <span class="status-tag" [class.is-paid]="pItem.isAlreadyPaid" [class.is-due]="!pItem.isAlreadyPaid">
+                          ({{ pItem.isAlreadyPaid ? 'Paid' : 'Due' }})
+                        </span>
+                      </span>
+                      <input type="checkbox" class="form-check-input ms-auto"
+                        [checked]="pItem.selected"
+                        [disabled]="pItem.isAlreadyPaid"
+                        (click)="$event.stopPropagation()"
+                        (change)="toggleItem(pItem)">
+                    </div>
+                    }
+                  </div>
+                  }
+                </div>
+                }
+
+                <div class="mb-3">
+                  <label class="form-label small fw-bold text-muted">PAYMENT METHOD</label>
+                  <select class="form-select form-select-sm" [ngModel]="paymentMode()"
+                    (ngModelChange)="paymentMode.set($event)">
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Credit / Debit Card</option>
+                    <option value="UPI">UPI / QR Code</option>
+                    <option value="NetBanking">Net Banking</option>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-bold text-muted">PAYMENT STATUS</label>
+                  <select class="form-select form-select-sm" [ngModel]="paymentStatusInput()"
+                    (ngModelChange)="paymentStatusInput.set($event)">
+                    <option value="Paid">Paid</option>
+                    <option value="Due">Due</option>
+                    <option value="PartiallyPaid">Partially Paid</option>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-bold text-muted">AMOUNT (&#8377;)</label>
+                  <input type="number" class="form-control form-control-sm" [ngModel]="paymentAmount()"
+                    (ngModelChange)="paymentAmount.set(+$event || 0)" min="0" max="10000" step="0.01"
+                    [class.is-invalid]="paymentAmount() < 0 || paymentAmount() > 10000" />
+                  @if (paymentAmount() < 0) {
+                  <span class="text-danger small d-block mt-1">Payment amount cannot be negative.</span>
                   } @else if (paymentAmount() > 10000) {
                   <span class="text-danger small d-block mt-1">Payment amount cannot exceed ₹10,000.</span>
                   }
-              </div>
-            </div>
-            }
-          </div>
-
-          <div class="modal-footer payment-modal-footer">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-sm btn-primary-action" data-bs-dismiss="modal"
-              [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !activePaymentId())"
-              (click)="confirmPayment()">
-              {{ isUpdatingPayment() ? 'Saving...' : 'Save Payment Status' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── 6. Integrated Bootstrap 5 Edit Treatment Modal ───────────────── -->
-    <div class="modal fade" id="appointmentEditModal" tabindex="-1" aria-labelledby="appointmentEditModalLabel"
-      aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered payment-modal-dialog">
-        <div class="modal-content payment-modal-content">
-          @if (selectedEditAppointment(); as target) {
-          <form (ngSubmit)="submitAppointmentUpdate()">
-            <div class="modal-header payment-modal-header">
-              <div class="payment-modal-heading">
-                <span class="payment-modal-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
-                </span>
-                <div>
-                  <h5 class="modal-title" id="appointmentEditModalLabel">Update Treatment Appointment</h5>
-                  <span class="payment-modal-subtitle">Reschedule date, time slot, or assigned practitioner</span>
                 </div>
               </div>
-              <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
-                aria-label="Close"></button>
-            </div>
-
-            <div class="modal-body payment-modal-body">
-              <div class="payment-patient-card mb-3">
-                <span class="payment-patient-avatar">{{ getInitials(target.fullName) }}</span>
-                <div class="payment-patient-info">
-                  <span class="payment-patient-name">{{ target.fullName }}</span>
-                  <span class="payment-patient-meta">
-                    ID: PT-{{ target.patientId }} &bull; {{ target.mobile || 'No Mobile' }}
-                    @if (target.appointmentId) { &bull; Booking #{{ target.appointmentId }} }
-                  </span>
-                </div>
-              </div>
-
-              <div class="payment-details-form">
-                <div class="mb-3">
-                  <label class="form-label small fw-bold text-muted" for="aptEditAppointmentDate">
-                    APPOINTMENT DATE <span class="text-danger">*</span>
-                  </label>
-                  <input id="aptEditAppointmentDate" type="date" class="form-control form-control-sm"
-                    [ngModel]="editAppointmentDate()" (ngModelChange)="onEditAppointmentDateChange($event)"
-                    name="editAppointmentDate" [disabled]="isUpdatingAppointment()" required />
-                </div>
-
-                <div class="mb-3">
-                  <label class="form-label small fw-bold text-muted" for="aptEditAppointmentSlotSelect">
-                    APPOINTMENT SLOT
-                    @if (isLoadingEditSlots()) { <span class="ms-1 fw-normal">(Loading...)</span> }
-                  </label>
-                  <select id="aptEditAppointmentSlotSelect" class="form-select form-select-sm"
-                    [ngModel]="editAppointmentSlotId()" (ngModelChange)="onEditAppointmentSlotSelected($event)"
-                    name="editAppointmentSlotId" [disabled]="isLoadingEditSlots() || isUpdatingAppointment()">
-                    <option [ngValue]="null">
-                      {{ isLoadingEditSlots() ? 'Loading slots...' : (editAppointmentSlots().length === 0 ? 'No
-                      availability slots configured' : 'Select appointment slot') }}
-                    </option>
-                    @for (s of editAppointmentSlots(); track s.slotId) {
-                    <option [ngValue]="s.slotId">
-                      {{ formatAppointmentTime(s.startTime) }} &ndash; {{ formatAppointmentTime(s.endTime) }}
-                    </option>
-                    }
-                  </select>
-                  @if (editAppointmentStartTime() || editAppointmentEndTime()) {
-                  <div class="small text-muted mt-1">
-                    Time: {{ formatAppointmentTime(editAppointmentStartTime()) }}@if (editAppointmentEndTime()) {
-                    &ndash; {{ formatAppointmentTime(editAppointmentEndTime()) }} }
-                  </div>
-                  }
-                </div>                
-
-                @if (canFilterByPractitioner()) {
-                <div class="mb-3">
-                  <label class="form-label small fw-bold text-muted" for="aptEditAppointmentPractitioner">
-                    ASSIGNED PRACTITIONER
-                  </label>
-                  <select id="aptEditAppointmentPractitioner" class="form-select form-select-sm"
-                    [ngModel]="editAppointmentPractitionerId()" (ngModelChange)="onEditPractitionerChange($event)"
-                    name="editAppointmentPractitionerId"
-                    [disabled]="isLoadingEditPractitioners() || isUpdatingAppointment()">
-                    <option [ngValue]="null">
-                      {{ isLoadingEditPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
-                    </option>
-                    @for (doc of editPractitioners(); track doc.id) {
-                    <option [ngValue]="doc.id">{{ doc.name }}</option>
-                    }
-                  </select>
-                </div>
-                }
-              </div>
+              }
             </div>
 
             <div class="modal-footer payment-modal-footer">
-              <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"
-                #editAppointmentModalCloseBtn [disabled]="isUpdatingAppointment()">Cancel</button>
-              <button type="submit" class="btn btn-sm btn-primary-action"
-                [disabled]="isUpdatingAppointment() || !editAppointmentDate()">
-                {{ isUpdatingAppointment() ? 'Updating...' : 'Save Changes' }}
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn btn-sm btn-primary-action" data-bs-dismiss="modal"
+                [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !activePaymentId())"
+                (click)="confirmPayment()">
+                {{ isUpdatingPayment() ? 'Saving...' : 'Save Payment Status' }}
               </button>
             </div>
-          </form>
-          }
+          </div>
         </div>
       </div>
-    </div>
 
+      <!-- ── 6. Integrated Bootstrap 5 Edit Appointment Modal ────────────── -->
+      <div class="modal fade" id="appointmentEditModal" tabindex="-1" aria-labelledby="appointmentEditModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered payment-modal-dialog">
+          <div class="modal-content payment-modal-content">
+            @if (selectedEditAppointment(); as target) {
+            <form (ngSubmit)="submitAppointmentUpdate()">
+              <div class="modal-header payment-modal-header">
+                <div class="payment-modal-heading">
+                  <span class="payment-modal-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </span>
+                  <div>
+                    <h5 class="modal-title" id="appointmentEditModalLabel">Update Appointment</h5>
+                    <span class="payment-modal-subtitle">Change appointment date, slot, or assigned practitioner</span>
+                  </div>
+                </div>
+                <button type="button" class="btn-close payment-modal-close" data-bs-dismiss="modal"
+                  aria-label="Close"></button>
+              </div>
+
+              <div class="modal-body payment-modal-body">
+                <div class="payment-patient-card mb-3">
+                  <span class="payment-patient-avatar">{{ getInitials(target.fullName) }}</span>
+                  <div class="payment-patient-info">
+                    <span class="payment-patient-name">{{ target.fullName }}</span>
+                    <span class="payment-patient-meta">
+                      ID: PT-{{ target.patientId }} &bull; {{ target.mobile || 'No Mobile' }}
+                      @if (target.appointmentId) { &bull; Appointment #{{ target.appointmentId }} }
+                    </span>
+                  </div>
+                </div>
+
+                <div class="payment-details-form">
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted" for="apEditAppointmentDate">
+                      APPOINTMENT DATE <span class="text-danger">*</span>
+                    </label>
+                    <input id="apEditAppointmentDate" type="date" class="form-control form-control-sm"
+                      [ngModel]="editAppointmentDate()" (ngModelChange)="onEditAppointmentDateChange($event)"
+                      name="editAppointmentDate" [disabled]="isUpdatingAppointment()" required />
+                  </div>
+
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted" for="apEditAppointmentSlotSelect">
+                      APPOINTMENT SLOT <span class="text-danger">*</span>
+                      @if (isLoadingEditSlots()) { <span class="ms-1 fw-normal">(Loading...)</span> }
+                    </label>
+                    <select id="apEditAppointmentSlotSelect" class="form-select form-select-sm"
+                      [ngModel]="editAppointmentSlotId()" (ngModelChange)="onEditAppointmentSlotSelected($event)"
+                      name="editAppointmentSlotId" [disabled]="isLoadingEditSlots() || isUpdatingAppointment()" required>
+                      <option [ngValue]="null">
+                        {{ isLoadingEditSlots() ? 'Loading slots...' : (editAppointmentSlots().length === 0 ? 'No appointment slots available' : 'Select appointment slot') }}
+                      </option>
+                      @for (s of editAppointmentSlots(); track s.slotId) {
+                      <option [ngValue]="s.slotId">
+                        {{ formatAppointmentTime(s.startTime) }} &ndash; {{ formatAppointmentTime(s.endTime) }} ({{ s.remainingSpots }} spot{{ s.remainingSpots !== 1 ? 's' : '' }} left)
+                      </option>
+                      }
+                    </select>
+                    @if (editAppointmentStartTime() || editAppointmentEndTime()) {
+                    <div class="small text-muted mt-1">
+                      Time: {{ formatAppointmentTime(editAppointmentStartTime()) }}@if (editAppointmentEndTime()) { &ndash; {{ formatAppointmentTime(editAppointmentEndTime()) }} }
+                    </div>
+                    }
+                  </div>
+
+                  @if (canFilterByPractitioner()) {
+                  <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted" for="apEditAppointmentPractitioner">
+                      ASSIGNED PRACTITIONER
+                    </label>
+                    <select id="apEditAppointmentPractitioner" class="form-select form-select-sm"
+                      [ngModel]="editAppointmentPractitionerId()" (ngModelChange)="onEditAppointmentPractitionerChange($event)"
+                      name="editAppointmentPractitionerId"
+                      [disabled]="isLoadingEditPractitioners() || isUpdatingAppointment()">
+                      <option [ngValue]="null">
+                        {{ isLoadingEditPractitioners() ? 'Loading practitioners...' : 'Select practitioner' }}
+                      </option>
+                      @for (doc of editPractitioners(); track doc.id) {
+                      <option [ngValue]="doc.id">{{ doc.name }}</option>
+                      }
+                    </select>
+                  </div>
+                  }
+                </div>
+              </div>
+
+              <div class="modal-footer payment-modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"
+                  #editAppointmentModalCloseBtn [disabled]="isUpdatingAppointment()">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-primary-action"
+                  [disabled]="isUpdatingAppointment() || !editAppointmentDate() || !editAppointmentSlotId()">
+                  {{ isUpdatingAppointment() ? 'Updating...' : 'Save Changes' }}
+                </button>
+              </div>
+            </form>
+            }
+          </div>
+        </div>
+      </div>
+
+    </div>
   </div>
-</div>
 </div>
