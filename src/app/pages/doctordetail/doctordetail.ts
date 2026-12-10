@@ -103,25 +103,110 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   readonly selectedAssociatedDoctor = signal<any | null>(null);
 
   readonly activeSection = signal<string>('info');
-  readonly selectedCity = signal<string>('Jaipur');
-  readonly searchQuery = signal<string>('Physiotherapist');
-  readonly isCityOpen = signal<boolean>(false);
+  readonly selectedCity = signal<string>('');
 
+  readonly breadcrumbListingRoute = computed(() =>
+    this.isClinic() ? '/clinics' : '/doctors'
+  );
+
+  readonly breadcrumbCity = computed(() => {
+    const detail = this.doctorDetail();
+    const clinic = this.clinicRawDetail();
+    return (
+      this.selectedCity() ||
+      detail?.city ||
+      clinic?.city ||
+      detail?.stateName ||
+      clinic?.stateName ||
+      detail?.state ||
+      clinic?.state ||
+      ''
+    ).trim();
+  });
+
+  readonly breadcrumbSpecialization = computed(() =>
+    (this.doctorDetail()?.specialization || '').trim()
+  );
+
+  readonly breadcrumbSpecializationRoute = computed<string[]>(() => {
+    const base = this.breadcrumbListingRoute();
+    const spec = this.breadcrumbSpecialization();
+    if (!spec) {
+      return [base];
+    }
+    const primarySpec = spec.split(',')[0].trim();
+    const slug = primarySpec
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return slug ? [base, slug] : [base];
+  });
+
+  readonly breadcrumbLocation = computed(() => {
+    const detail = this.doctorDetail();
+    const clinic = this.clinicRawDetail();
+    const branches = this.preservedClinicBranches();
+    const selectedBranchId = this.selectedBranchId();
+    const activeBranch = selectedBranchId
+      ? branches.find(b => this.getBranchId(b) === selectedBranchId)
+      : null;
+
+    const explicitLocality = (
+      activeBranch?.branchName ||
+      detail?.locality ||
+      detail?.area ||
+      clinic?.locality ||
+      clinic?.area ||
+      ''
+    ).trim();
+    if (explicitLocality && explicitLocality.toLowerCase() !== (detail?.fullName || '').trim().toLowerCase()) {
+      return explicitLocality;
+    }
+
+    if (!this.isClinic()) {
+      const clinicName = (detail?.clinicName || '').trim();
+      if (clinicName) {
+        return clinicName;
+      }
+    }
+
+    return '';
+  });
+
+  readonly breadcrumbLocationClinicId = computed(() => {
+    if (this.isClinic()) {
+      return null;
+    }
+    const detail = this.doctorDetail();
+    const hasClinicSegment =
+      !detail?.locality &&
+      !detail?.area &&
+      Boolean((detail?.clinicName || '').trim()) &&
+      Number(detail?.clinicId || 0) > 0;
+    return hasClinicSegment ? Number(detail?.clinicId) : null;
+  });
+  readonly providerPhone = computed<string>(() => {
+    const clinicPhone = this.clinicRawDetail()?.phone;
+    const doc: any = this.doctorDetail();
+    return String(clinicPhone || doc?.phone || doc?.mobileNumber || '').trim();
+  });
 
   readonly navTabs = computed(() => {
     const list = [
       { id: 'info', label: 'Info' },
       { id: 'stories', label: 'Stories' },
     ];
-    if (this.isClinic()) {
-      list.push({ id: 'doctors', label: `Associated Doctors` });
+    if (this.isClinic() && this.associatedDoctors().length > 0) {
+      list.push({ id: 'doctors', label: 'Associated Doctors' });
     }
-    list.push(
-      { id: 'treatments', label: 'Services' },
-      { id: 'photos', label: 'Photos & Videos' }
-    );
+    if ((this.doctorDetail()?.services?.length ?? 0) > 0) {
+      list.push({ id: 'treatments', label: 'Services' });
+    }
+    if (this.clinicPhotos().length > 0) {
+      list.push({ id: 'photos', label: 'Photos & Videos' });
+    }
     if (this.isClinic() && this.clinicBranches().length > 0) {
-      list.push({ id: 'branches', label: `Branches` });
+      list.push({ id: 'branches', label: 'Branches' });
     }
     return list;
   });
@@ -290,90 +375,11 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
 
 
-  readonly practitioner = {
-    id: 1,
-    name: 'Dr. Sneha Sharma',
-    specialtyTitle: '(Physiotherapist)',
-    degree: 'BPTh/BPT, MPT/MPTh - Sports Medicine',
-    roleBadge: 'Therapist',
-    specializations: 'Physiotherapist, Sports and Musculoskeletal Physiotherapist',
-    experienceOverall: 12,
-    experienceSpecialist: 6,
-    ratingScorePercent: 91,
-    patientStoriesCount: 46,
-    consultationFee: 500,
-    photoUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80',
-    clinicName: 'Fit N Fly Physiotherapy & Fitness Centre',
-    clinicRating: 4.5,
-    clinicExcellenceScore: '4.865/5',
-    clinicAddress: '4/164, Shipra Path, Landmark: Near B2Bypass Chauraha, Mansarovar, Jaipur',
-    landmark: 'Near B2Bypass Chauraha, Jaipur',
-    headline: 'Dr. Sneha Sharma – Expert in Sports & Orthopedic Physiotherapy and Post Operative Rehabilitation at Fit N Fly.',
-    bioParagraphs: [
-      'Dr. Sneha Sharma is a renowned Sports Physiotherapist with a Master\'s degree in Sports, Musculoskeletal, and Orthopedic Physiotherapy.',
-      'At Fit n Fly, Dr. Sharma delivers personalized physiotherapy care, focusing on restoring movement and relieving pain.',
-      'Combining evidence-based practice with modern therapeutic techniques, Dr. Sharma ensures each patient receives a customized treatment plan.'
-    ]
-  };
-
   // Associated Doctors list when in Clinic mode
-  readonly associatedDoctors = signal([
-    {
-      id: 'doc-s1',
-      name: 'Dr. Sneha Sharma',
-      degree: 'BPTh/BPT, MPT - Sports Physiotherapy',
-      specialist: 'Sports & Musculoskeletal Physiotherapist',
-      experienceYears: 12,
-      ratingPercent: 98,
-      patientStoriesCount: 142,
-      availableText: 'Available Today',
-      consultationFee: 500,
-      photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80',
-      gender: 'female',
-      prime: true,
-      isVerified: true,
-      specialties: ['Sports Rehab', 'Joint Mobilization', 'Dry Needling', 'Post-Op Knee'],
-    },
-    {
-      id: 'doc-s2',
-      name: 'Dr. Rajesh Sharma',
-      degree: 'BPT, MPT - Sports Rehabilitation',
-      specialist: 'Senior Physiotherapist',
-      experienceYears: 15,
-      ratingPercent: 99,
-      patientStoriesCount: 220,
-      availableText: 'Available Tomorrow',
-      consultationFee: 500,
-      photo: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=400&q=80',
-      gender: 'male',
-      prime: true,
-      isVerified: true,
-      specialties: ['Spine Rehabilitation', 'Sciatica Care', 'Ergonomics', 'Neuro Rehab'],
-    },
-    {
-      id: 'doc-s3',
-      name: 'Dr. Ananya Verma',
-      degree: 'BPT, Certification in Manual Therapy',
-      specialist: 'Consultant Physiotherapist',
-      experienceYears: 8,
-      ratingPercent: 95,
-      patientStoriesCount: 88,
-      availableText: 'Available Today',
-      consultationFee: 450,
-      photo: 'https://images.unsplash.com/photo-1594824813753-48b4d88e0031?auto=format&fit=crop&w=400&q=80',
-      gender: 'female',
-      prime: false,
-      isVerified: true,
-      specialties: ['Post-Fracture Rehab', 'Pediatric Therapy', 'Geriatric Balance Care'],
-    },
-  ]);
+  readonly associatedDoctors = signal<any[]>([]);
 
   // Clinic gallery images
-  clinicPhotos = [
-    { url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=400&q=80', caption: 'Clinic Reception' },
-    { url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=400&q=80', caption: 'Physiotherapy Room' },
-    { url: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=400&q=80', caption: 'Rehab Equipment' }
-  ];
+  readonly clinicPhotos = signal<{ url: string; caption: string }[]>([]);
 
   // Predefined Visit Reasons for Review
   readonly predefinedVisitReasons = [
@@ -398,9 +404,6 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     'Wait Time',
     'Clinic Hygiene & Ambience'
   ];
-
-  // Popular Cities list
-  readonly popularCities = ['Jaipur', 'Kota', 'Mumbai', 'Delhi NCR', 'Bangalore', 'Pune'];
 
 
   getBranchId(branch: any): number {
@@ -476,7 +479,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       }
 
       if (c) {
-        this.selectedCity.set(c.city || c.stateName || c.state || this.selectedCity());
+        this.selectedCity.set((c.city || c.stateName || c.state || '').trim());
 
         const specNames: string[] = [];
         const rawSpecs = Array.isArray(c.specializations) && c.specializations.length > 0
@@ -526,15 +529,15 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
             caption: `${c.clinicName || 'Clinic'} Banner`
           });
         }
-        this.clinicPhotos = gallery;
+        this.clinicPhotos.set(gallery);
 
         const practitioners = Array.isArray(c.practitioners) ? c.practitioners : [];
         this.associatedDoctors.set(
           practitioners.map((p: any) => ({
             id: String(p.practitionerId ?? p.id ?? ''),
-            name: p.fullName || 'Doctor',
+            name: p.fullName || '',
             degree: p.qualification || p.degree || '',
-            specialist: p.specialization || 'Physiotherapist',
+            specialist: p.specialization || '',
             experienceYears: Number(p.experienceYears ?? 0),
             ratingPercent: Number(p.avgRating ?? 0),
             patientStoriesCount: Number(p.totalReviews ?? 0),
@@ -553,7 +556,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           id: c.id,
           practitionerId: c.id,
           clinicId: c.id,
-          fullName: c.clinicName || 'Physiotherapy Clinic',
+          fullName: c.clinicName || '',
           profileImage: c.logoUrl || c.logo || c.bannerImageUrl || c.bannerImage || null,
           specializationId: c.specializationId ?? 0,
           specialization: specializationLabel,
@@ -576,29 +579,55 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         this.isSaved.set(Boolean(c.savedClinic));
         if (this.bookingForm) {
           this.bookingForm.patchValue({
-            practitionerId: this.practitionerId || c.id || 1,
+            practitionerId: this.practitionerId || c.id || 0,
             doctorName: mappedClinic.fullName,
             consultationFee: mappedClinic.consultationFee
           });
         }
       } else {
         this.doctorDetail.set(null);
+        this.selectedCity.set('');
+        this.associatedDoctors.set([]);
+        this.clinicPhotos.set([]);
       }
       return;
     }
 
     const endpoint = `${ApiEndPoints.GetPractitionerById}?PractitionerId=${this.practitionerId}&UserId=${userId}`;
     const res = await this.apiService.Get<PractitionerDetailedData>(endpoint);
+    this.associatedDoctors.set([]);
     this.doctorDetail.set(res?.data ?? null);
     if (res?.data) {
+      const d: any = res.data;
+      const gallerySource = Array.isArray(d.clinicGallery)
+        ? d.clinicGallery
+        : (Array.isArray(d.gallery) ? d.gallery : []);
+      this.clinicPhotos.set(
+        gallerySource
+          .filter((g: any) => Boolean(g?.imageUrl || g?.url))
+          .map((g: any, idx: number) => ({
+            url: g.imageUrl || g.url,
+            caption: g.caption || `${d.fullName || 'Practitioner'} Photo ${idx + 1}`
+          }))
+      );
+      const practitionerCity = (
+        res.data.city ||
+        res.data.stateName ||
+        res.data.state ||
+        ''
+      ).trim();
+      this.selectedCity.set(practitionerCity);
       const isSaved = Boolean(res.data.savedPractitioner || (res.data as any).savedDoctor);
       this.isSaved.set(isSaved);
+    } else {
+      this.clinicPhotos.set([]);
+      this.selectedCity.set('');
     }
     if (this.bookingForm && res?.data) {
       this.bookingForm.patchValue({
-        practitionerId: this.practitionerId || res.data.practitionerId || 1,
-        doctorName: res.data.fullName || this.practitioner.name,
-        consultationFee: res.data.consultationFee ?? this.practitioner.consultationFee ?? 500
+        practitionerId: this.practitionerId || res.data.practitionerId || 0,
+        doctorName: res.data.fullName || '',
+        consultationFee: res.data.consultationFee ?? 0
       });
     }
   }
@@ -1041,8 +1070,8 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   initForms(): void {
     const doc = this.doctorDetail();
     this.bookingForm = this.fb.group({
-      practitionerId: [this.practitionerId || doc?.practitionerId || 1, [Validators.required]],
-      doctorName: [doc?.fullName || this.practitioner.name || ''],
+      practitionerId: [this.practitionerId || doc?.practitionerId || 0, [Validators.required]],
+      doctorName: [doc?.fullName || ''],
       visitType: [this.isClinic() ? 'Clinic' : 'Home'],
       bookingRefId: [''],
       consultancydate: ['', [Validators.required]],
@@ -1054,7 +1083,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       starttime: [''],
       endtime: [''],
       slotId: [null],
-      consultationFee: [doc?.consultationFee ?? this.practitioner.consultationFee ?? 500],
+      consultationFee: [doc?.consultationFee ?? 0],
       mode: [this.isClinic() ? 'In-Clinic' : 'Home'],
       patientName: [''],
       homeVisitAddress: [''],
@@ -1195,7 +1224,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const doc = this.doctorDetail();
     const ref = existingRef || `PHY - ${Math.floor(100000 + Math.random() * 900000)} `;
     const dateDisplay = day.fullDateStr || (day.dateStr ? `${day.label} (${day.dateStr})` : day.label);
-    const doctorName = doc?.fullName || this.practitioner.name;
+    const doctorName = doc?.fullName || '';
 
     // Resolve date to Date instance and YYYY-MM-DD date format
     const resolvedDate: Date = (day.date instanceof Date && !isNaN(day.date.getTime()))
@@ -1235,7 +1264,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           endTime: endTimeVal,
           starttime: startTimeVal,
           endtime: endTimeVal,
-          amount: doc?.consultationFee ?? this.practitioner.consultationFee,
+          amount: doc?.consultationFee ?? 0,
           mode: target.isClinic ? 'Clinic' : 'Home',
           patientName: user?.fullName || this.authService.getUserName() || 'Patient',
           homeVisitAddress: formValues.homeVisitAddress || formValues.address || null,
@@ -1255,15 +1284,15 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     }
 
     this.bookingConfirmationDetails.set({
-      doctorName,
-      doctorSpecialty: doc?.specialization || this.practitioner.specializations || 'Physiotherapist',
-      doctorPhoto: doc?.profileImage || this.practitioner.photoUrl,
-      clinicName: doc?.clinicName || this.practitioner.clinicName,
-      clinicAddress: (doc as any)?.clinicAddress || this.practitioner.clinicAddress,
+      doctorName: doc?.fullName || '',
+      doctorSpecialty: doc?.specialization || '',
+      doctorPhoto: doc?.profileImage || '',
+      clinicName: doc?.clinicName || '',
+      clinicAddress: doc?.clinicAddress || doc?.address || '',
       day: dateDisplay,
       date: formattedDate,
       time: slotTime,
-      amount: doc?.consultationFee ?? this.practitioner.consultationFee,
+      amount: doc?.consultationFee ?? 0,
       bookingRefId: ref,
       patientName: user?.fullName || this.authService.getUserName() || 'Patient'
     });
@@ -1293,24 +1322,24 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const formVal = this.bookingForm.value;
     const day = this.selectedDay() || { date: new Date(), label: 'Today', dateStr: 'Today', fullDateStr: '' };
     const doc = this.doctorDetail();
-    const paramId = this.route.snapshot.paramMap.get('id') || '1';
-    const providerId = ExploreService.extractIdFromSlug(paramId) || paramId || this.practitionerId || 1;
+    const paramId = this.route.snapshot.paramMap.get('id') || '';
+    const providerId = ExploreService.extractIdFromSlug(paramId) || paramId || this.practitionerId || 0;
     if (this.authService.isLoggedIn()) {
       this.confirmAppointmentDirectly(day, formVal);
     } else {
       const target = this.buildBookingTarget(formVal);
       this.bookingService.savePendingSlot({
-        providerId: Number(providerId) || 1,
+        providerId: Number(providerId) || 0,
         isClinic: target.isClinic,
         practitionerId: target.practitionerId ?? null,
         clinicId: target.clinicId ?? null,
         clinicBranchId: target.clinicBranchId ?? null,
-        providerName: doc?.fullName || this.practitioner.name,
-        providerSpecialty: doc?.specialization || this.practitioner.specializations || 'Physiotherapist',
-        providerImage: doc?.profileImage || this.practitioner.photoUrl,
-        clinicName: doc?.clinicName || this.practitioner.clinicName,
-        clinicAddress: (doc as any)?.clinicAddress || this.practitioner.clinicAddress,
-        consultationFee: doc?.consultationFee ?? this.practitioner.consultationFee,
+        providerName: doc?.fullName || '',
+        providerSpecialty: doc?.specialization || '',
+        providerImage: doc?.profileImage || null,
+        clinicName: doc?.clinicName || null,
+        clinicAddress: doc?.clinicAddress || doc?.address || null,
+        consultationFee: doc?.consultationFee ?? 0,
         homeVisitAddress: formVal.homeVisitAddress || formVal.address || null,
         selectedTime: formVal.slotTime || this.selectedSlotTime(),
         selectedDay: (day as any).label,
@@ -1366,9 +1395,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
   private updateActiveSectionFromScroll(): void {
     if (typeof window === 'undefined') return;
-    const sectionIds = this.isClinic()
-      ? ['info', 'availability', 'stories', 'doctors', 'treatments', 'photos', 'branches', 'qa']
-      : ['info', 'availability', 'stories', 'treatments', 'photos', 'qa'];
+    const sectionIds = this.navTabs().map(tab => tab.id);
     const scrollPosition = window.pageYOffset + 200;
 
     for (let i = sectionIds.length - 1; i >= 0; i--) {
@@ -1378,14 +1405,5 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         break;
       }
     }
-  }
-
-  toggleCity(): void {
-    this.isCityOpen.update(v => !v);
-  }
-
-  selectCity(city: string): void {
-    this.selectedCity.set(city);
-    this.isCityOpen.set(false);
   }
 }

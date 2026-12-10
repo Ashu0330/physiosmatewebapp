@@ -287,6 +287,10 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   }
 
   private applySpecialtyFromRoute(): string {
+    const qpCity = this.route.snapshot.queryParamMap.get('city')?.trim();
+    if (qpCity) {
+      this.selectedCity.set(qpCity);
+    }
     const qpSpec = this.route.snapshot.queryParamMap.get('specialty');
     const pathSpec = this.route.snapshot.paramMap.get('specialty');
     const resolved = this.normalizeSpecialtyFromSlug(qpSpec ?? pathSpec);

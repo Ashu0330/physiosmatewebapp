@@ -4,14 +4,28 @@
     <nav class="physios-breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/" class="breadcrumb-link">Home</a>
       <span class="breadcrumb-separator">&gt;</span>
-      <a routerLink="/doctors" class="breadcrumb-link">{{ selectedCity() }}</a>
+      <a [routerLink]="breadcrumbListingRoute()"
+        [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null"
+        class="breadcrumb-link">{{ breadcrumbCity() || (isClinic() ? 'Clinics' : 'Doctors') }}</a>
+      @if (breadcrumbSpecialization()) {
       <span class="breadcrumb-separator">&gt;</span>
-      <a routerLink="/doctors/physiotherapist" class="breadcrumb-link">{{ doctorDetail()?.specialization
-        }}</a>
+      <a [routerLink]="breadcrumbSpecializationRoute()"
+        [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null"
+        class="breadcrumb-link">{{ breadcrumbSpecialization() }}</a>
+      }
+      @if (breadcrumbLocation()) {
       <span class="breadcrumb-separator">&gt;</span>
-      <span class="breadcrumb-link">Mansarovar</span>
+      @if (breadcrumbLocationClinicId()) {
+      <a [routerLink]="['/clinic-detail', breadcrumbLocationClinicId()]"
+        class="breadcrumb-link">{{ breadcrumbLocation() }}</a>
+      } @else {
+      <span class="breadcrumb-link">{{ breadcrumbLocation() }}</span>
+      }
+      }
+      @if (doctorDetail()?.fullName) {
       <span class="breadcrumb-separator">&gt;</span>
       <span class="breadcrumb-current">{{ doctorDetail()?.fullName }}</span>
+      }
     </nav>
   </div>
 </div>
@@ -33,7 +47,9 @@
         <div class="hero-card-inner">
           <!-- Doctor Photo -->
           <div class="doctor-photo-wrap">
+            @if (doctorDetail()?.profileImage) {
             <img [src]="doctorDetail()?.profileImage" [alt]="doctorDetail()?.fullName" class="doctor-photo" />
+            }
           </div>
 
           <!-- Doctor Meta Info -->
@@ -148,8 +164,8 @@
                     {{ (isLoggedIn && currentUser?.fullName) ? currentUser.fullName : 'Share Your Experience' }}
                   </h4>
                   <p>
-                    {{ isLoggedIn ? 'Verified Patient Review' : 'Consulted Dr. ' + (doctorDetail()?.fullName ||
-                    practitioner.name) + '? Leave a review below.' }}
+                    {{ isLoggedIn ? 'Verified Patient Review' : (doctorDetail()?.fullName ? 'Consulted ' +
+                    doctorDetail()?.fullName + '? Leave a review below.' : 'Share your consultation feedback below.') }}
                   </p>
                 </div>
               </div>
@@ -401,7 +417,7 @@
               <div class="clinic-reply-bubble">
                 <span class="reply-arrow">↳</span>
                 <div class="reply-content">
-                  <strong class="reply-author">{{ practitioner.clinicName || doctorDetail()?.fullName }}
+                  <strong class="reply-author">{{ doctorDetail()?.clinicName || doctorDetail()?.fullName }}
                     replied:</strong>
                   <p class="reply-text">{{ rev.clinicReply || rev.providerReply }}</p>
                 </div>
@@ -413,7 +429,7 @@
         </div>
       </section>
 
-      @if (isClinic()) {
+      @if (isClinic() && associatedDoctors().length > 0) {
       <section id="doctors" class="physios-detail-section my-4">
         <div class="section-card associated-doctors-card">
           <div class="associated-header-block">
@@ -422,7 +438,7 @@
                 Associated Doctors &amp; Therapists ({{ associatedDoctors().length }})
               </h3>
               <p class="associated-subtitle">
-                Certified physiotherapists practicing at {{ practitioner.clinicName }}. Choose a doctor for in-clinic
+                Certified physiotherapists practicing at {{ doctorDetail()?.clinicName || doctorDetail()?.fullName }}. Choose a doctor for in-clinic
                 consultation.
               </p>
             </div>
@@ -432,10 +448,11 @@
             @for (doc of associatedDoctors(); track doc.id) {
             <article class="associated-doctor-item" id="doc-card-{{ doc.id }}">
               <!-- Col 1: Doctor Photo -->
+              @if (doc.photo) {
               <div class="associated-doc-avatar-wrap">
                 <img [src]="doc.photo" [alt]="doc.name" class="associated-doc-photo" />
-
               </div>
+              }
 
               <!-- Col 2: Doctor Meta Info -->
               <div class="associated-doc-info">
@@ -482,6 +499,7 @@
       }
 
       <!-- 6. Section: Surgeries & Treatments (#treatments) -->
+      @if ((doctorDetail()?.services?.length ?? 0) > 0) {
       <section id="treatments" class="physios-detail-section">
         <div class="section-card treatments-card">
           <div class="treatments-header-row">
@@ -509,13 +527,15 @@
           </div>
         </div>
       </section>
+      }
 
       <!-- 7. Section: Photos & Videos (#photos) -->
+      @if (clinicPhotos().length > 0) {
       <section id="photos" class="physios-detail-section my-4">
         <div class="section-card photos-card">
           <h3 class="section-header-title">Clinic Photos &amp; Facility Videos</h3>
           <div class="full-gallery-grid">
-            @for (photo of clinicPhotos; track photo.url) {
+            @for (photo of clinicPhotos(); track photo.url) {
             <div class="gallery-photo-card">
               <a [href]="photo.url" data-fancybox="clinic-gallery" [attr.data-caption]="photo.caption"
                 class="gallery-photo-link">
@@ -527,6 +547,7 @@
           </div>
         </div>
       </section>
+      }
 
       <!-- 7b. Section: Clinic Branches (#branches) -->
       @if (isClinic() && clinicBranches().length > 0) {
@@ -565,47 +586,6 @@
       </section>
       }
 
-      <!-- 8. Section: Consult Q&A (#qa) -->
-      <section class="physios-detail-section">
-        <div class="section-card qa-card">
-          <h3 class="section-header-title mb-4">Frequently Asked Questions &amp; Consult Q&amp;A</h3>
-          <div class="accordion" id="faqAccordion">
-            <!-- FAQ 1 -->
-            <div class="accordion-item">
-              <h2 class="accordion-header" id="headingFaqOne">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#collapseFaqOne" aria-expanded="true" aria-controls="collapseFaqOne">
-                  What conditions does Dr. Sneha Sharma treat?
-                </button>
-              </h2>
-              <div id="collapseFaqOne" class="accordion-collapse collapse show" aria-labelledby="headingFaqOne"
-                data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  Dr. Sneha Sharma specializes in sports injuries, knee pain, chronic back pain, cervical spondylosis,
-                  post-operative joint rehabilitation, and musculoskeletal disorders.
-                </div>
-              </div>
-            </div>
-
-            <!-- FAQ 2 -->
-            <div class="accordion-item">
-              <h2 class="accordion-header" id="headingFaqTwo">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#collapseFaqTwo" aria-expanded="false" aria-controls="collapseFaqTwo">
-                  How can I book a 10-Session Rehab Plan?
-                </button>
-              </h2>
-              <div id="collapseFaqTwo" class="accordion-collapse collapse" aria-labelledby="headingFaqTwo"
-                data-bs-parent="#faqAccordion">
-                <div class="accordion-body">
-                  You can select the 10-Session Rehab Plan above to save on multi-session care. Your session chart and
-                  weekly progress assessments will be managed directly with Dr. Sharma.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
     </div>
 
@@ -698,7 +678,8 @@
             }
 
             <!-- Call Now Action Button -->
-            <a href="tel:+911412345678" class="btn-call-now">
+            @if (providerPhone()) {
+            <a [href]="'tel:' + providerPhone()" class="btn-call-now">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path
@@ -707,6 +688,7 @@
               </svg>
               Call Now
             </a>
+            }
           </div>
         </div>
       </div>

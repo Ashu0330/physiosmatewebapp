@@ -2,13 +2,13 @@
   <!-- Minimalist Top Navigation -->
   <header class="booking-top-bar">
     <div class="top-bar-left">
-      <a [routerLink]="[isClinicBooking ? '/clinic-detail' : '/doctor-detail', providerId]"
-        [queryParams]="isClinicBooking && branchId ? { branchId: branchId } : null" class="back-link">
+      <a [routerLink]="[isClinicBooking() ? '/clinic-detail' : '/doctor-detail', providerId()]"
+        [queryParams]="isClinicBooking() && branchId() ? { branchId: branchId() } : null" class="back-link">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="19" y1="12" x2="5" y2="12"></line>
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
-        <span>Back to {{ isClinicBooking ? 'Clinic' : 'Doctor' }} Profile</span>
+        <span>Back to {{ isClinicBooking() ? 'Clinic' : 'Doctor' }} Profile</span>
       </a>
 
       <div class="brand-divider"></div>
@@ -27,24 +27,24 @@
   </header>
 
   <!-- Main Two-Column Layout -->
-  <main class="booking-main-body" [class.booking-main-body--register]="isOtpVerified">
-    <div class="booking-grid" [class.booking-grid--register]="isOtpVerified">
+  <main class="booking-main-body" [class.booking-main-body--register]="isOtpVerified()">
+    <div class="booking-grid" [class.booking-grid--register]="isOtpVerified()">
       <!-- Left Column: Doctor / Clinic Summary -->
       <aside class="booking-left-col">
         <app-provider-summary 
-          [provider]="provider" 
-          [loading]="loadingProvider">
+          [provider]="provider()" 
+          [loading]="loadingProvider()">
         </app-provider-summary>
       </aside>
 
       <!-- Right Column: Auth Form or Profile Completion -->
       <section class="booking-right-col">
-        @if (!isOtpVerified) {
+        @if (!isOtpVerified()) {
         <div class="auth-panel-card">
           <app-auth-form 
-            [mode]="authMode" 
+            [mode]="authMode()" 
             [bookingContext]="true"
-            [providerName]="provider?.fullName || provider?.name"
+            [providerName]="provider()?.fullName || provider()?.name"
             (authSuccess)="onAuthSuccess()"
             (modeChange)="onModeChange($event)"
             (otpVerified)="onOtpVerified($event)">
@@ -52,7 +52,7 @@
         </div>
         } @else {
         <app-register-component
-          [verifiedEmail]="verifiedEmail"
+          [verifiedEmail]="verifiedEmail()"
           [bookingContext]="true"
           (backToAuth)="onBackToAuth()"
           (registrationSuccess)="onAuthSuccess()">

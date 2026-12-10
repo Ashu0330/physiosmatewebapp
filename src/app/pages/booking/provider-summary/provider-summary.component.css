@@ -5,8 +5,8 @@
 }
 
 .provider-summary-card {
-  background: var(--card-gradient);
-  color: var(--text-inverse);
+  background: #E6F6F4;
+  /* color: var(--text-inverse); */
   border-radius: var(--radius-xl);
   padding: 32px 28px;
   box-shadow: 0 16px 36px -8px rgba(15, 118, 110, 0.35);
@@ -30,7 +30,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-mint);
+  /* color: var(--text-mint); */
   align-self: flex-start;
 }
 
@@ -102,6 +102,7 @@
 
 .doctor-name {
   font-family: var(--font-heading);
+  /* color: white; */
   font-size: 20px;
   font-weight: 700;
   margin: 0;
@@ -110,7 +111,7 @@
 
 .doctor-spec {
   font-size: 13.5px;
-  color: var(--text-light-teal);
+  /* color: var(--text-light-teal); */
   margin: 0;
   line-height: 1.4;
 }
@@ -129,7 +130,7 @@
 }
 
 .rating-num {
-  color: var(--text-yellow);
+  /* color: var(--text-yellow); */
   font-weight: 700;
 }
 
@@ -140,7 +141,7 @@
 
 /* Clinic & Meta */
 .clinic-meta-box {
-  background: rgba(255, 255, 255, 0.1);
+  background: white;
   border-radius: var(--radius-md);
   padding: 14px 16px;
   display: flex;
@@ -150,8 +151,9 @@
 
 .meta-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+
 }
 
 .meta-icon {
@@ -173,12 +175,12 @@
 .meta-text small,
 .meta-text span {
   font-size: 12px;
-  color: var(--text-light-teal);
+  /* color: var(--text-light-teal); */
 }
 
 /* Fee Banner */
 .fee-banner {
-  background: rgba(255, 255, 255, 0.18);
+  background: white;
   border-radius: 14px;
   padding: 14px 18px;
   display: flex;
@@ -197,7 +199,8 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-light-teal);
+  color: #64748B;
+  /* color: var(--text-light-teal); */
   font-weight: 600;
 }
 
@@ -205,16 +208,16 @@
   font-family: var(--font-heading);
   font-size: 24px;
   font-weight: 800;
-  color: var(--text-inverse);
+  color: #0D9488;
 }
 
 .fee-badge {
-  background: rgba(255, 255, 255, 0.2);
+  background: #E6F6F4;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
-  color: var(--warning-light);
+  /* color: var(--warning-light); */
 }
 
 /* Checklist */
@@ -230,15 +233,15 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--primary-subtle);
+  /* color: var(--primary-subtle); */
 }
 
 .check-icon {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: rgba(52, 211, 153, 0.25);
-  color: var(--success);
+  background: var(--success);
+  color: white;
   font-size: 11px;
   font-weight: 800;
   display: flex;
@@ -253,7 +256,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--text-mint);
+  /* color: var(--text-mint); */
   border-top: 1px solid rgba(255, 255, 255, 0.15);
   padding-top: 14px;
 }
@@ -298,8 +301,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 0.3; }
+
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
 }
 
 @media (max-width: 900px) {

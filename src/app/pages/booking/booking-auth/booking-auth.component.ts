@@ -1,6 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, PendingTasks, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { combineLatest, firstValueFrom } from 'rxjs';
 import { ExploreService } from '../../../services/explore.service';
 import { Authservice } from '../../../services/authservice';
 import { BookingService } from '../booking.service';
@@ -16,38 +18,27 @@ import { RegisterComponent } from '../../../auth/register-component/register-com
   styleUrl: './booking-auth.component.css'
 })
 export class BookingAuthComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private exploreService = inject(ExploreService);
-  private authService = inject(Authservice);
-  private bookingService = inject(BookingService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pendingTasks = inject(PendingTasks);
+  private readonly exploreService = inject(ExploreService);
+  private readonly authService = inject(Authservice);
+  private readonly bookingService = inject(BookingService);
 
-  providerId: string | number = '';
-  isClinicBooking = false;
-  branchId: number | null = null;
-  provider: any = null;
-  loadingProvider = true;
-  authMode: 'login' | 'signup' = 'login';
-  isOtpVerified = false;
-  verifiedEmail = '';
+  readonly providerId = signal<string | number>('');
+  readonly isClinicBooking = signal<boolean>(false);
+  readonly branchId = signal<number | null>(null);
+  readonly provider = signal<any>(null);
+  readonly loadingProvider = signal<boolean>(true);
+  readonly authMode = signal<'login' | 'signup'>('login');
+  readonly isOtpVerified = signal<boolean>(false);
+  readonly verifiedEmail = signal<string>('');
+
+  private providerLoadSeq = 0;
+  private lastLoadedProviderKey = '';
 
   ngOnInit(): void {
-    // Check if user is already authenticated with a completed profile
-    const pId = this.route.snapshot.paramMap.get('providerId') || '1';
-    this.providerId = pId;
-
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '';
-    const pendingSlot = this.bookingService.getPendingSlot();
-    const branchParam = this.route.snapshot.queryParamMap.get('branchId');
-    const parsedBranch = branchParam && !isNaN(Number(branchParam)) ? Number(branchParam) : null;
-    this.branchId = parsedBranch && parsedBranch > 0
-      ? parsedBranch
-      : (pendingSlot?.clinicBranchId && pendingSlot.clinicBranchId > 0 ? pendingSlot.clinicBranchId : null);
-    this.isClinicBooking =
-      this.route.snapshot.queryParamMap.get('isClinic') === 'true' ||
-      returnUrl.includes('/clinic') ||
-      Boolean(pendingSlot?.isClinic);
-
     const pending = this.authService.getPendingVerification();
     const currentUser = this.authService.getCurrentUser();
     const hasIncompleteRegistration =
@@ -55,118 +46,182 @@ export class BookingAuthComponent implements OnInit {
       (currentUser !== null && currentUser.isProfileCompleted === false);
 
     if (this.authService.isLoggedIn() && !hasIncompleteRegistration) {
+      this.syncRouteSignals(
+        this.route.snapshot.paramMap.get('providerId') || '1',
+        this.route.snapshot.queryParamMap
+      );
       this.onAuthSuccess(true);
       return;
     }
 
     if (pending?.isOtpVerified && !pending?.isProfileCompleted && (pending?.email || currentUser?.email)) {
-      this.isOtpVerified = true;
-      this.verifiedEmail = pending.email || currentUser?.email || '';
+      this.isOtpVerified.set(true);
+      this.verifiedEmail.set(pending.email || currentUser?.email || '');
     }
 
-    // Read query params for auth mode if provided (e.g. ?mode=signup)
-    const modeParam = this.route.snapshot.queryParamMap.get('mode');
-    if (modeParam === 'signup' || modeParam === 'login') {
-      this.authMode = modeParam;
-    }
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([params, queryParams]) => {
+        const idParam = params.get('providerId') || '1';
+        this.syncRouteSignals(idParam, queryParams);
 
-    // Subscribe to route paramMap to get providerId
-    this.route.paramMap.subscribe(params => {
-      const idParam = params.get('providerId');
-      if (idParam) {
-        this.providerId = idParam;
-        this.loadProviderData(idParam);
-      }
-    });
+        const providerKey = `${idParam}|${this.isClinicBooking()}|${this.branchId() ?? ''}`;
+        if (providerKey !== this.lastLoadedProviderKey) {
+          this.lastLoadedProviderKey = providerKey;
+          void this.loadProviderData(idParam);
+        }
+      });
   }
 
-  loadProviderData(rawId: string): void {
-    this.loadingProvider = true;
+  private syncRouteSignals(idParam: string, queryParams: ParamMap): void {
+    this.providerId.set(idParam);
+
+    const returnUrl = queryParams.get('returnUrl') || '';
+    const numericId = ExploreService.extractIdFromSlug(idParam) || parseInt(idParam, 10) || 1;
+    const rawPending = this.bookingService.getPendingSlot();
+    const pendingSlot = rawPending && Number(rawPending.providerId) === numericId ? rawPending : null;
+    const branchParam = queryParams.get('branchId');
+    const parsedBranch = branchParam && !isNaN(Number(branchParam)) ? Number(branchParam) : null;
+    const resolvedBranchId = parsedBranch && parsedBranch > 0
+      ? parsedBranch
+      : (pendingSlot?.clinicBranchId && pendingSlot.clinicBranchId > 0 ? pendingSlot.clinicBranchId : null);
+
+    this.branchId.set(resolvedBranchId);
+    this.isClinicBooking.set(
+      queryParams.get('isClinic') === 'true' ||
+      returnUrl.includes('/clinic') ||
+      Boolean(pendingSlot?.isClinic)
+    );
+
+    const modeParam = queryParams.get('mode');
+    if (modeParam === 'signup' || modeParam === 'login') {
+      this.authMode.set(modeParam);
+    }
+  }
+
+  async loadProviderData(rawId: string): Promise<void> {
+    const reqSeq = ++this.providerLoadSeq;
+    this.loadingProvider.set(true);
+
     const numericId = ExploreService.extractIdFromSlug(rawId) || parseInt(rawId, 10) || 1;
     const currentUserId = this.authService.getuserid() || 0;
+    const isClinic = this.isClinicBooking();
+    const resolvedBranchId = this.branchId();
 
-    if (this.isClinicBooking) {
-      this.exploreService.getClinicById(numericId, currentUserId, this.branchId).subscribe({
-        next: (res) => {
-          this.loadingProvider = false;
+    const rawPending = this.bookingService.getPendingSlot();
+    const matchingSlot = rawPending && Number(rawPending.providerId) === numericId ? rawPending : null;
+
+    await this.pendingTasks.run(async () => {
+      try {
+        if (isClinic) {
+          const res = await firstValueFrom(
+            this.exploreService.getClinicById(numericId, currentUserId, resolvedBranchId)
+          );
+          if (reqSeq !== this.providerLoadSeq) return;
+
           const c: any = res?.data;
           if (c) {
             const fullAddress = [c.address, c.city, c.stateName || c.state, c.pincode]
               .filter((part: any) => Boolean(part && String(part).trim()))
               .join(', ');
-            this.provider = {
+            const mapped = {
               ...c,
               id: c.id || numericId,
               clinicId: c.id || numericId,
-              fullName: c.clinicName || 'Physiotherapy Clinic',
-              name: c.clinicName || 'Physiotherapy Clinic',
-              specialization: c.specialization || 'Physiotherapy Clinic',
+              isClinic: true,
+              isVerified: Boolean(c.isApproved ?? c.isVerified),
+              avgRating: Number(c.avgRating ?? 0),
+              totalReviews: Number(c.totalReviews ?? 0),
+              fullName: c.clinicName || '',
+              name: c.clinicName || '',
+              specialization: c.specialization || '',
               clinicName: c.clinicName || '',
-              clinicAddress: fullAddress,
+              clinicAddress: fullAddress || matchingSlot?.clinicAddress || '',
               consultationFee: Number(c.consultancyFees ?? c.consultationFee ?? 0),
               photoUrl: c.logoUrl || c.logo || c.bannerImageUrl || c.bannerImage || '',
               profileImage: c.logoUrl || c.logo || c.bannerImageUrl || c.bannerImage || '',
+              selectedDay: matchingSlot?.selectedDay || null,
+              selectedTime: matchingSlot?.selectedTime || null,
             };
-            this.bookingService.setProvider(this.provider);
+            this.provider.set(mapped);
+            this.bookingService.setProvider(mapped);
           } else {
             this.useFallbackProvider(numericId);
           }
-        },
-        error: () => {
-          this.loadingProvider = false;
-          this.useFallbackProvider(numericId);
-        }
-      });
-      return;
-    }
-
-    this.exploreService.getPractitionerById(numericId, currentUserId).subscribe({
-      next: (res) => {
-        this.loadingProvider = false;
-        if (res && res.data) {
-          this.provider = res.data;
-          this.bookingService.setProvider(this.provider);
         } else {
-          this.useFallbackProvider(numericId);
+          const res = await firstValueFrom(
+            this.exploreService.getPractitionerById(numericId, currentUserId)
+          );
+          if (reqSeq !== this.providerLoadSeq) return;
+
+          const d: any = res?.data;
+          if (d) {
+            const mapped = {
+              ...d,
+              isClinic: false,
+              clinicName: d.clinicName || matchingSlot?.clinicName || null,
+              clinicAddress: d.clinicAddress || d.address || matchingSlot?.clinicAddress || null,
+              city: d.city || null,
+              state: d.stateName || d.state || null,
+              homeVisitAddress: matchingSlot?.homeVisitAddress || null,
+              selectedDay: matchingSlot?.selectedDay || null,
+              selectedTime: matchingSlot?.selectedTime || null,
+            };
+            this.provider.set(mapped);
+            this.bookingService.setProvider(mapped);
+          } else {
+            this.useFallbackProvider(numericId);
+          }
         }
-      },
-      error: () => {
-        this.loadingProvider = false;
+      } catch {
+        if (reqSeq !== this.providerLoadSeq) return;
         this.useFallbackProvider(numericId);
+      } finally {
+        if (reqSeq === this.providerLoadSeq) {
+          this.loadingProvider.set(false);
+        }
       }
     });
   }
 
   private useFallbackProvider(id: number): void {
-    const existing = this.bookingService.getPendingSlot();
-    this.provider = {
+    const rawPending = this.bookingService.getPendingSlot();
+    const existing = rawPending && Number(rawPending.providerId) === id ? rawPending : null;
+    const isClinic = this.isClinicBooking();
+    const fallback = {
       id: id,
-      practitionerId: id,
-      fullName: existing?.providerName || 'Healthcare Provider',
-      name: existing?.providerName || 'Healthcare Provider',
-      specialization: existing?.providerSpecialty || 'Physiotherapist',
-      specialtyTitle: '(Physiotherapist)',
+      practitionerId: isClinic ? null : id,
+      clinicId: isClinic ? id : null,
+      isClinic,
+      fullName: existing?.providerName || '',
+      name: existing?.providerName || '',
+      specialization: existing?.providerSpecialty || '',
       avgRating: 0,
       totalReviews: 0,
+      isVerified: false,
       clinicName: existing?.clinicName || '',
       clinicAddress: existing?.clinicAddress || '',
       city: '',
-      consultationFee: existing?.consultationFee || 0,
+      homeVisitAddress: existing?.homeVisitAddress || '',
+      selectedDay: existing?.selectedDay || '',
+      selectedTime: existing?.selectedTime || '',
+      consultationFee: existing?.consultationFee ?? 0,
       photoUrl: existing?.providerImage || '',
       profileImage: existing?.providerImage || ''
     };
-    this.bookingService.setProvider(this.provider);
+    this.provider.set(fallback);
+    this.bookingService.setProvider(fallback);
   }
 
   onModeChange(mode: 'login' | 'signup'): void {
-    this.authMode = mode;
-    this.isOtpVerified = false;
+    this.authMode.set(mode);
+    this.isOtpVerified.set(false);
     this.authService.clearPendingVerification();
   }
 
   onOtpVerified(data: { email: string }): void {
-    this.verifiedEmail = data.email;
-    this.isOtpVerified = true;
+    this.verifiedEmail.set(data.email);
+    this.isOtpVerified.set(true);
     const pending = this.authService.getPendingVerification();
     this.authService.setPendingVerification({
       ...pending,
@@ -178,8 +233,8 @@ export class BookingAuthComponent implements OnInit {
   }
 
   onBackToAuth(): void {
-    this.isOtpVerified = false;
-    this.verifiedEmail = '';
+    this.isOtpVerified.set(false);
+    this.verifiedEmail.set('');
     this.authService.clearPendingVerification();
     if (this.authService.getCurrentUser()?.isProfileCompleted === false) {
       this.authService.logout();
@@ -197,10 +252,11 @@ export class BookingAuthComponent implements OnInit {
         : `${returnUrl}${glue}bookingConfirmed=true`;
       this.router.navigateByUrl(targetUrl, { replaceUrl });
     } else {
-      this.router.navigate([this.isClinicBooking ? '/clinic-detail' : '/doctor-detail', this.providerId], {
+      const branch = this.branchId();
+      this.router.navigate([this.isClinicBooking() ? '/clinic-detail' : '/doctor-detail', this.providerId()], {
         queryParams: {
           bookingConfirmed: 'true',
-          ...(this.isClinicBooking && this.branchId ? { branchId: this.branchId } : {}),
+          ...(this.isClinicBooking() && branch ? { branchId: branch } : {}),
         },
         replaceUrl
       });

@@ -146,6 +146,13 @@ export interface PractitionerDetailedData {
   isVerified: boolean;
   isActive: boolean;
   clinicName: string | null;
+  clinicAddress?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  stateName?: string | null;
+  locality?: string | null;
+  area?: string | null;
   isProfileCompleted: boolean;
   services: PractitionerServiceItem[];
   languages: PractitionerLanguage[];

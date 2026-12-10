@@ -14,25 +14,30 @@ export class BookingService {
   }
 
   setProvider(provider: Partial<PractitionerDetailedData> | any): void {
-    const current = this.state() || {
-      providerId: provider.id || provider.practitionerId || 0,
-      providerName: provider.fullName || provider.name || 'Physiotherapist',
-      providerSpecialty: provider.specialization || provider.specializations || 'Physiotherapist',
-      providerImage: provider.profileImage || provider.photoUrl || null,
-      clinicName: provider.clinicName || null,
-      clinicAddress: provider.clinicAddress || null,
-      consultationFee: provider.consultationFee || 500,
-    };
+    const incomingId = Number(provider.id || provider.practitionerId || provider.clinicId || 0);
+    const existing = this.state();
+    const sameProvider = existing && incomingId > 0 && Number(existing.providerId) === incomingId;
+    const base: BookingState = sameProvider
+      ? existing
+      : {
+          providerId: incomingId,
+          providerName: '',
+          providerSpecialty: '',
+          providerImage: null,
+          clinicName: null,
+          clinicAddress: null,
+          consultationFee: 0,
+        };
 
     this.state.set({
-      ...current,
-      providerId: provider.id || provider.practitionerId || current.providerId,
-      providerName: provider.fullName || provider.name || current.providerName,
-      providerSpecialty: provider.specialization || provider.specializations || current.providerSpecialty,
-      providerImage: provider.profileImage || provider.photoUrl || current.providerImage,
-      clinicName: provider.clinicName || current.clinicName,
-      clinicAddress: provider.clinicAddress || current.clinicAddress,
-      consultationFee: provider.consultationFee || current.consultationFee,
+      ...base,
+      providerId: incomingId || base.providerId,
+      providerName: provider.fullName || provider.name || base.providerName,
+      providerSpecialty: provider.specialization || provider.specializations || base.providerSpecialty,
+      providerImage: provider.profileImage ?? provider.photoUrl ?? base.providerImage,
+      clinicName: provider.clinicName ?? base.clinicName ?? null,
+      clinicAddress: provider.clinicAddress ?? provider.address ?? base.clinicAddress ?? null,
+      consultationFee: Number(provider.consultationFee ?? base.consultationFee ?? 0),
     });
   }
 

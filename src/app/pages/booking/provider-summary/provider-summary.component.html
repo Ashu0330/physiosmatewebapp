@@ -5,7 +5,7 @@
     <span>BOOK CONSULTANCY</span>
   </div>
 
-  @if (loading) {
+  @if (loading()) {
     <div class="loading-skeleton">
       <div class="sk-avatar"></div>
       <div class="sk-line sk-title"></div>
@@ -16,55 +16,86 @@
     <!-- Doctor Profile Box -->
     <div class="doctor-profile-header">
       <div class="avatar-wrap">
-        @if (provider?.profileImage || provider?.photoUrl) {
+        @if (displayImage()) {
           <img 
-            [src]="provider?.profileImage || provider?.photoUrl" 
-            [alt]="provider?.fullName || provider?.name"
+            [src]="displayImage()" 
+            [alt]="displayName()"
             class="doctor-avatar-img"
           />
         } @else {
           <div class="doctor-avatar-fallback">
-            {{ (provider?.fullName || provider?.name || 'Dr').charAt(0) }}
+            {{ (displayName() || 'P').charAt(0).toUpperCase() }}
           </div>
         }
-        <span class="verified-badge" title="Verified Practitioner">✔</span>
+        @if (isVerified()) {
+          <span class="verified-badge" title="Verified Practitioner">✔</span>
+        }
       </div>
 
       <div class="doctor-info">
-        <h3 class="doctor-name">{{ provider?.fullName || provider?.name || 'Dr. Rahul Sharma' }}</h3>
-        <p class="doctor-spec">{{ provider?.specialization || provider?.specialtyTitle || 'Senior Physiotherapist' }}</p>
-        
-        <div class="doctor-rating-pill">
-          <span class="star">⭐</span>
-          <span class="rating-num">{{ provider?.avgRating || 4.8 }}</span>
-          <span class="reviews-count">({{ provider?.totalReviews || 46 }} reviews)</span>
-        </div>
+        @if (displayName()) {
+          <h3 class="doctor-name">{{ displayName() }}</h3>
+        }
+        @if (displaySpecialization()) {
+          <p class="doctor-spec">{{ displaySpecialization() }}</p>
+        }
+
+        @if (hasRating()) {
+          <div class="doctor-rating-pill">
+            <span class="star">⭐</span>
+            <span class="rating-num">{{ avgRating() }}</span>
+            <span class="reviews-count">({{ totalReviews() }} {{ totalReviews() === 1 ? 'review' : 'reviews' }})</span>
+          </div>
+        } @else if (experienceYears() > 0) {
+          <div class="doctor-rating-pill">
+            <span class="rating-num">{{ experienceYears() }}+ yrs experience</span>
+          </div>
+        }
       </div>
     </div>
 
     <!-- Clinic & Location Card -->
-    <div class="clinic-meta-box">
-      <div class="meta-row">
-        <span class="meta-icon">🏥</span>
-        <div class="meta-text">
-          <strong>{{ provider?.clinicName || 'PhysiosMate Clinical Care' }}</strong>
-          <small>{{ provider?.clinicAddress || provider?.city || 'Jaipur' }}</small>
-        </div>
-      </div>
+    @if (clinicTitle() || locationText() || consultationModeLabel() || selectedSlotText()) {
+      <div class="clinic-meta-box">
+        @if (clinicTitle() || locationText()) {
+          <div class="meta-row">
+            <span class="meta-icon">🏥</span>
+            <div class="meta-text">
+              @if (clinicTitle()) {
+                <strong>{{ clinicTitle() }}</strong>
+              }
+              @if (locationText()) {
+                <small>{{ locationText() }}</small>
+              }
+            </div>
+          </div>
+        }
 
-      <div class="meta-row">
-        <span class="meta-icon">📍</span>
-        <div class="meta-text">
-          <span>In-Clinic &amp; Guided Therapy</span>
-        </div>
+        @if (consultationModeLabel()) {
+          <div class="meta-row">
+            <span class="meta-icon">📍</span>
+            <div class="meta-text">
+              <span>{{ consultationModeLabel() }}</span>
+            </div>
+          </div>
+        }
+
+        @if (selectedSlotText()) {
+          <div class="meta-row">
+            <span class="meta-icon">🕒</span>
+            <div class="meta-text">
+              <span>{{ selectedSlotText() }}</span>
+            </div>
+          </div>
+        }
       </div>
-    </div>
+    }
 
     <!-- Consultation Fee Banner -->
     <div class="fee-banner">
       <div class="fee-left">
         <span class="fee-label">Consultation Fee</span>
-        <span class="fee-amount">₹{{ provider?.consultationFee || 500 }}</span>
+        <span class="fee-amount">₹{{ consultationFee() }}</span>
       </div>
       <div class="fee-badge">
         <span>📅 Consultancy</span>
@@ -83,7 +114,7 @@
       </div>
       <div class="benefit-item">
         <span class="check-icon">✔</span>
-        <span>Zero waiting time at clinic with pre-booking</span>
+        <span>{{ isClinic() ? 'Zero waiting time at clinic with pre-booking' : 'Confirmed slot with doorstep physiotherapy care' }}</span>
       </div>
       <div class="benefit-item">
         <span class="check-icon">✔</span>
