@@ -114,7 +114,7 @@ export class ClinicRoles implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicRoles(clinicId, null, true);
+      const res = await this.relationshipService.getClinicRoles(clinicId, null, true, { skipLoader: true });
       if (res.isSuccess) {
         this.roles.set(res.data ?? []);
       } else {

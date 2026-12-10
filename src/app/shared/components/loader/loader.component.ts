@@ -23,6 +23,12 @@ export class LoaderComponent {
       return false;
     }
     const explicit = this.show();
-    return explicit !== null ? explicit : this.loaderService.isLoading();
+    if (explicit !== null) {
+      return explicit;
+    }
+    if (this.mode() === 'overlay') {
+      return this.loaderService.shouldShowOverlay();
+    }
+    return this.loaderService.isLoading();
   });
 }

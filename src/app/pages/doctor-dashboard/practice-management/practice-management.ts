@@ -364,7 +364,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         : `practitionerId=${this.practitionerId}`;
 
       const res = await this.apiService.Get<any>(
-        `${ApiEndPoints.GetAvailability}?${queryParam}`
+        `${ApiEndPoints.GetAvailability}?${queryParam}`,
+        { skipLoader: true }
       );
       if (res && res.isSuccess) {
         const raw = res.data;
@@ -513,7 +514,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         ? `clinicId=${this.clinicId}&providerId=${pid}&providerType=${pType}${branchQuery}`
         : `practitionerId=${this.practitionerId}&providerId=${pid}&providerType=${pType}`;
       const res = await this.apiService.Get<any>(
-        `${ApiEndPoints.GetAppointmentSlots}?${queryParam}`
+        `${ApiEndPoints.GetAppointmentSlots}?${queryParam}`,
+        { skipLoader: true }
       );
       if (res && res.isSuccess && Array.isArray(res.data)) {
         this.appointmentSlots.set(res.data);
@@ -613,7 +615,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.isLoadingPlans.set(true);
     try {
       const res = await this.apiService.Get<any>(
-        `${ApiEndPoints.GetProviderPlans}`
+        `${ApiEndPoints.GetProviderPlans}`,
+        { skipLoader: true }
       );
       if (res && res.isSuccess) {
         this.providerPlans.set(Array.isArray(res.data) ? res.data : []);
@@ -711,7 +714,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   async loadAddons(): Promise<void> {
     this.isLoadingAddons.set(true);
     try {
-      const res = await this.apiService.Get<any>(ApiEndPoints.GetAllAddOns);
+      const res = await this.apiService.Get<any>(ApiEndPoints.GetAllAddOns, { skipLoader: true });
       if (res && res.isSuccess && res.data) {
         this.addons.set(Array.isArray(res.data) ? res.data : []);
       } else {

@@ -7,6 +7,10 @@ import { SweetAlertService } from './sweet-alert.service';
 import { AppMessage } from '../helper/app-message';
 import { ApiResponse } from '../models/apiresponse';
 
+export interface ApiRequestOptions {
+    skipLoader?: boolean;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -37,8 +41,9 @@ export class ApiService {
 
     // ─── GET ────────────────────────────────────────────────────────────────────
 
-    async Get<T>(apiUrl: string): Promise<ApiResponse<T>> {
-        this.loader.startLoader();
+    async Get<T>(apiUrl: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
+        const useLoader = !options?.skipLoader;
+        if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
                 this.http.get<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`)
@@ -46,14 +51,15 @@ export class ApiService {
         } catch (err: any) {
             return this.handleHttpError<T>(err);
         } finally {
-            this.loader.stopLoader();
+            if (useLoader) this.loader.stopLoader();
         }
     }
 
     // ─── POST ───────────────────────────────────────────────────────────────────
 
-    async Post<T>(apiUrl: string, data?: any): Promise<ApiResponse<T>> {
-        this.loader.startLoader();
+    async Post<T>(apiUrl: string, data?: any, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
+        const useLoader = !options?.skipLoader;
+        if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
                 this.http.post<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, data ?? {})
@@ -61,14 +67,15 @@ export class ApiService {
         } catch (err: any) {
             return this.handleHttpError<T>(err);
         } finally {
-            this.loader.stopLoader();
+            if (useLoader) this.loader.stopLoader();
         }
     }
 
     // ─── PUT ────────────────────────────────────────────────────────────────────
 
-    async Put<T>(apiUrl: string, data?: any): Promise<ApiResponse<T>> {
-        this.loader.startLoader();
+    async Put<T>(apiUrl: string, data?: any, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
+        const useLoader = !options?.skipLoader;
+        if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
                 this.http.put<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, data ?? {})
@@ -76,19 +83,20 @@ export class ApiService {
         } catch (err: any) {
             return this.handleHttpError<T>(err);
         } finally {
-            this.loader.stopLoader();
+            if (useLoader) this.loader.stopLoader();
         }
     }
 
     // ─── DELETE ─────────────────────────────────────────────────────────────────
 
-    async Delete<T>(apiUrl: string, confirmMessage: string = AppMessage.Delete): Promise<ApiResponse<T>> {
+    async Delete<T>(apiUrl: string, confirmMessage: string = AppMessage.Delete, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
         const confirm = await this.alert.confirmDelete('Are you sure?', confirmMessage);
         if (!confirm?.isConfirmed) {
             return { isSuccess: false, message: 'Operation cancelled', data: undefined as any, responseCode: 0 };
         }
 
-        this.loader.startLoader();
+        const useLoader = !options?.skipLoader;
+        if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
                 this.http.delete<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`)
@@ -96,14 +104,15 @@ export class ApiService {
         } catch (err: any) {
             return this.handleHttpError<T>(err);
         } finally {
-            this.loader.stopLoader();
+            if (useLoader) this.loader.stopLoader();
         }
     }
 
     // ─── POST with FormData (file uploads) ──────────────────────────────────────
 
-    async PostForm<T>(apiUrl: string, formData: FormData): Promise<ApiResponse<T>> {
-        this.loader.startLoader();
+    async PostForm<T>(apiUrl: string, formData: FormData, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
+        const useLoader = !options?.skipLoader;
+        if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
                 this.http.post<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`, formData)
@@ -111,7 +120,7 @@ export class ApiService {
         } catch (err: any) {
             return this.handleHttpError<T>(err);
         } finally {
-            this.loader.stopLoader();
+            if (useLoader) this.loader.stopLoader();
         }
     }
 }

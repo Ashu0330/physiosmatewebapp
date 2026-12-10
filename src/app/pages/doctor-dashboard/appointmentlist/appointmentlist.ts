@@ -325,7 +325,8 @@ export class Appointmentlist implements OnInit {
     try {
       const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(
         ApiEndPoints.GetPractitionerAppointments,
-        payload
+        payload,
+        { skipLoader: true }
       );
 
       if (res && res.isSuccess && Array.isArray(res.data)) {

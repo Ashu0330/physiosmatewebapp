@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { ApiService } from './api.service';
+import { ApiRequestOptions, ApiService } from './api.service';
 import { Authservice } from './authservice';
 import { ApiEndPoints } from '../helper/api-endpoints';
 import { ApiResponse } from '../models/apiresponse';
@@ -93,9 +93,10 @@ export class ClinicRelationshipService {
   /**
    * Retrieves all branches for a given clinic with active practitioners & staff counts.
    */
-  async getClinicBranches(clinicId: number): Promise<ApiResponse<ClinicBranchDto[]>> {
+  async getClinicBranches(clinicId: number, options?: ApiRequestOptions): Promise<ApiResponse<ClinicBranchDto[]>> {
     return await this.apiService.Get<ClinicBranchDto[]>(
-      `${ApiEndPoints.ClinicBranches}?clinicId=${clinicId}`
+      `${ApiEndPoints.ClinicBranches}?clinicId=${clinicId}`,
+      options
     );
   }
 
@@ -150,12 +151,14 @@ export class ClinicRelationshipService {
   async getClinicUsers(
     clinicId: number,
     branchId?: number | null,
-    status?: string | null
+    status?: string | null,
+    options?: ApiRequestOptions
   ): Promise<ApiResponse<ClinicUserDto[]>> {
     const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
     const statusQuery = status ? `&status=${encodeURIComponent(status)}` : '';
     return await this.apiService.Get<ClinicUserDto[]>(
-      `${ApiEndPoints.ClinicUsers}?clinicId=${clinicId}${branchQuery}${statusQuery}`
+      `${ApiEndPoints.ClinicUsers}?clinicId=${clinicId}${branchQuery}${statusQuery}`,
+      options
     );
   }
 
@@ -347,7 +350,8 @@ export class ClinicRelationshipService {
   async getClinicRoles(
     clinicId: number,
     clinicRoleId?: number | null,
-    includeInactive = false
+    includeInactive = false,
+    options?: ApiRequestOptions
   ): Promise<ApiResponse<ClinicRoleDto[]>> {
     const params = new URLSearchParams({
       clinicId: String(clinicId),
@@ -357,7 +361,8 @@ export class ClinicRelationshipService {
       params.set('clinicRoleId', String(clinicRoleId));
     }
     return await this.apiService.Get<ClinicRoleDto[]>(
-      `${ApiEndPoints.ClinicRoles}?${params.toString()}`
+      `${ApiEndPoints.ClinicRoles}?${params.toString()}`,
+      options
     );
   }
 

@@ -130,7 +130,7 @@ export class ClinicBranches implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicBranches(id);
+      const res = await this.relationshipService.getClinicBranches(id, { skipLoader: true });
       if (res.isSuccess) {
         let branchList = res.data || [];
         if (this.isReceptionist()) {

@@ -267,7 +267,8 @@ export class ConsultancyList implements OnInit {
     try {
       const res = await this.apiService.Post<PatientConsultancyDetails[]>(
         ApiEndPoints.ConsultancyPatient,
-        payload
+        payload,
+        { skipLoader: true }
       );
 
       if (res && res.isSuccess && Array.isArray(res.data)) {

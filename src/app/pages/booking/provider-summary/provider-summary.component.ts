@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, PLATFORM_ID, computed, effect, inject, input } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Loader } from '../../../services/loader';
 
 @Component({
   selector: 'app-provider-summary',
@@ -8,9 +9,34 @@ import { CommonModule } from '@angular/common';
   templateUrl: './provider-summary.component.html',
   styleUrl: './provider-summary.component.css'
 })
-export class ProviderSummaryComponent {
+export class ProviderSummaryComponent implements OnDestroy {
+  private readonly loader = inject(Loader);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private skeletonRegistered = false;
+
   readonly provider = input<any>(null);
   readonly loading = input<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      this.syncSkeletonState(this.loading());
+    });
+  }
+
+  private syncSkeletonState(active: boolean): void {
+    if (!this.isBrowser) return;
+    if (active && !this.skeletonRegistered) {
+      this.loader.registerSkeleton();
+      this.skeletonRegistered = true;
+    } else if (!active && this.skeletonRegistered) {
+      this.loader.unregisterSkeleton();
+      this.skeletonRegistered = false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.syncSkeletonState(false);
+  }
 
   readonly displayName = computed(() =>
     String(this.provider()?.fullName || this.provider()?.name || '').trim()

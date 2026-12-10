@@ -181,9 +181,7 @@
 
       <!-- ── 4. Main Appointments Table ─────────────────────────────────── -->
       <div class="cl-table-card">
-        @if (isLoading()) {
-        <app-skeleton-loader variant="table" [rows]="6" message="Loading treatment records..."></app-skeleton-loader>
-        } @else {
+
         <div class="table-responsive">
           <table class="cl-table">
             <thead>
@@ -336,7 +334,7 @@
             </tbody>
           </table>
         </div>
-        }
+        
 
         <!-- Pagination Footer -->
         @if (!isLoading() && filteredAppointments().length > 0) {

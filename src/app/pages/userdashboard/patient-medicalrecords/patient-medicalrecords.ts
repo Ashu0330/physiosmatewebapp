@@ -57,7 +57,7 @@ export class PatientMedicalrecords implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${userId}`);
+      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${userId}`, undefined, { skipLoader: true });
       if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
         this.medicalReports.set(res.data.map(r => {
           const dateStr = r.uploadedAt

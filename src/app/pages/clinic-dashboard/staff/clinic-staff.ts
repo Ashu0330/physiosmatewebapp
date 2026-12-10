@@ -186,7 +186,7 @@ export class ClinicStaff implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicUsers(id);
+      const res = await this.relationshipService.getClinicUsers(id, undefined, undefined, { skipLoader: true });
       if (res.isSuccess) {
         const users = res.data || [];
         this.staffList.set(users);
@@ -245,7 +245,7 @@ export class ClinicStaff implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicUsers(id, null, 'Removed');
+      const res = await this.relationshipService.getClinicUsers(id, null, 'Removed', { skipLoader: true });
       if (this.activeRoleFilter() !== LEFT_PRACTITIONERS_FILTER) {
         return;
       }

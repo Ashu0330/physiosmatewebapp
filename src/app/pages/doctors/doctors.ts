@@ -1,5 +1,5 @@
-import { Component, signal, computed, OnInit, OnDestroy, inject, HostListener, PendingTasks } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, PLATFORM_ID, signal, computed, effect, OnInit, OnDestroy, inject, HostListener, PendingTasks } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormGroup, FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -46,10 +46,31 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private readonly seoService = inject(SeoService);
   private readonly pendingTasks = inject(PendingTasks);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
   private navSub?: Subscription;
   private searchDebounceTimer: any = null;
+  private skeletonRegistered = false;
   readonly PractitionerList = signal<PractitionerModel[]>([]);
   readonly isLoading = signal<boolean>(true);
+
+  constructor() {
+    super();
+    effect(() => {
+      this.syncSkeletonState(this.isLoading());
+    });
+  }
+
+  private syncSkeletonState(loading: boolean): void {
+    if (!this.isBrowser) return;
+    if (loading && !this.skeletonRegistered) {
+      this.loader.registerSkeleton();
+      this.skeletonRegistered = true;
+    } else if (!loading && this.skeletonRegistered) {
+      this.loader.unregisterSkeleton();
+      this.skeletonRegistered = false;
+    }
+  }
 
   // Distinguishes Doctor Mode vs Clinic Mode
   readonly isClinic = signal<boolean>(false);
@@ -322,6 +343,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   });
 
   ngOnDestroy(): void {
+    this.syncSkeletonState(false);
     this.navSub?.unsubscribe();
     if (this.searchDebounceTimer) {
       clearTimeout(this.searchDebounceTimer);
@@ -520,7 +542,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         pageSize: 50,
       };
 
-      const res = await this.apiService.Post<any>(ApiEndPoints.GetClinics, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.GetClinics, payload, { skipLoader: true });
       const rawList = res?.isSuccess && Array.isArray(res?.data) ? res.data : [];
 
       if (allowAllCitiesFallback && rawCity === 'Gumanpura, Kota' && !search && rawList.length === 0) {
@@ -619,7 +641,8 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
 
       const res = await this.apiService.Post<any>(
         ApiEndPoints.GetPractitioners,
-        payload
+        payload,
+        { skipLoader: true }
       );
 
       console.log('GetAllDoctors response:', res);
