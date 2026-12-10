@@ -17,11 +17,12 @@ import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { PatientConsultancyDetails } from '../../../models/doctor-dashboard.model';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 
 @Component({
   selector: 'app-consultancy-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent],
   templateUrl: './consultancy-list.html',
   styleUrl: './consultancy-list.css',
 })

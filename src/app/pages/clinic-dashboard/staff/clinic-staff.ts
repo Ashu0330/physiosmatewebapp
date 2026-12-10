@@ -14,13 +14,14 @@ import {
   ClinicUserRoles,
   RemoveClinicUserViewModel
 } from '../../../models/clinic.model';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 
 const LEFT_PRACTITIONERS_FILTER = 'left-practitioners';
 
 @Component({
   selector: 'app-clinic-staff',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent],
   templateUrl: './clinic-staff.html',
   styleUrl: './clinic-staff.css'
 })

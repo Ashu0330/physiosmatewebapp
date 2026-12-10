@@ -72,12 +72,7 @@
 
     <!-- Loading State -->
     @if (isLoading()) {
-      <div class="loading-state">
-        <div class="spinner-border text-teal" role="status">
-          <span class="visually-hidden">Loading branches...</span>
-        </div>
-        <p class="mt-2 text-muted">Loading branches...</p>
-      </div>
+      <app-skeleton-loader variant="cards" [cards]="4" message="Loading branches..."></app-skeleton-loader>
     }
 
     <!-- Empty State -->

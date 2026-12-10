@@ -1,0 +1,267 @@
+.pm-skeleton-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.pm-skeleton-brand-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 6px 14px 6px 8px;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 999px;
+}
+
+.pm-skeleton-logo-ring {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pm-skeleton-ring-spin {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid rgba(16, 168, 150, 0.16);
+  border-top-color: #10a896;
+  animation: pmSkSpin 0.9s linear infinite;
+}
+
+.pm-skeleton-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  animation: pmSkPulse 1.6s ease-in-out infinite;
+}
+
+.pm-skeleton-brand-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #087f76;
+}
+
+/* Shimmer Base */
+.pm-shimmer {
+  display: inline-block;
+  background: linear-gradient(90deg, #e2e8f0 0%, #f0fdfa 45%, #e2e8f0 90%);
+  background-size: 220% 100%;
+  animation: pmShimmerSweep 1.35s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.pm-sk-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pm-sk-line {
+  height: 12px;
+  border-radius: 4px;
+}
+
+.pm-sk-line.pm-sk-sm {
+  height: 9px;
+}
+
+.pm-sk-pill {
+  width: 68px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.pm-sk-btn {
+  width: 58px;
+  height: 26px;
+  border-radius: 5px;
+}
+
+.pm-sk-btn.pm-sk-btn-sm {
+  width: 44px;
+}
+
+.pm-sk-input {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+}
+
+.pm-sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pm-sk-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.pm-sk-w-50 { width: 50px; }
+.pm-sk-w-60 { width: 60px; }
+.pm-sk-w-70 { width: 70px; }
+.pm-sk-w-90 { width: 90px; }
+.pm-sk-w-120 { width: 120px; }
+.pm-sk-w-45p { width: 45%; }
+.pm-sk-w-50p { width: 50%; }
+.pm-sk-w-65p { width: 65%; }
+.pm-sk-w-75p { width: 75%; }
+.pm-sk-w-90p { width: 90%; }
+
+/* Table Skeleton */
+.pm-skeleton-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-skeleton-table-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pm-skeleton-table-row:last-child {
+  border-bottom: none;
+}
+
+.pm-sk-col-date {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 82px;
+}
+
+.pm-sk-col-patient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1.4;
+  min-width: 160px;
+}
+
+.pm-sk-col-pill {
+  display: flex;
+  align-items: center;
+}
+
+.pm-sk-col-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Cards Skeleton */
+.pm-skeleton-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.pm-skeleton-card-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pm-sk-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-sk-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Form Skeleton */
+.pm-skeleton-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.pm-skeleton-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* List Skeleton */
+.pm-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pm-skeleton-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .pm-sk-col-hide-sm,
+  .pm-sk-col-hide-md {
+    display: none;
+  }
+
+  .pm-skeleton-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes pmShimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pmSkSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pmSkPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}

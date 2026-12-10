@@ -178,6 +178,9 @@
 
       <!-- ── 4. Main Consultancy Table ───────────────────────────────────── -->
       <div class="cl-table-card">
+        @if (isLoading()) {
+        <app-skeleton-loader variant="table" [rows]="6" message="Loading consultation records..."></app-skeleton-loader>
+        } @else {
         <div class="table-responsive">
           <table class="cl-table">
             <thead>
@@ -192,16 +195,6 @@
               </tr>
             </thead>
             <tbody>
-              @if (isLoading()) {
-              <tr>
-                <td colspan="7" class="text-center py-5">
-                  <div class="loading-wrap">
-                    <span class="spinner-border text-teal spinner-border-sm me-2" role="status"></span>
-                    <span>Loading consultation records...</span>
-                  </div>
-                </td>
-              </tr>
-              } @else {
               @for (item of pagedConsultancies(); track item.consultancyId ?? item.patientId ?? $index) {
               <tr>
                 <!-- Time / Date -->
@@ -306,10 +299,10 @@
                 </td>
               </tr>
               }
-              }
             </tbody>
           </table>
         </div>
+        }
 
         <!-- Pagination Footer -->
         @if (!isLoading() && filteredConsultancies().length > 0) {

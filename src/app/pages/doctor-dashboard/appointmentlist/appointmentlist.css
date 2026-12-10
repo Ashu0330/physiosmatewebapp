@@ -599,7 +599,7 @@
   white-space: nowrap;
 }
 
-.btn-action-payment:hover {
+.btn-action-payment:hover:not(:disabled) {
   background-color: #087F76;
   border-color: #087F76;
 }

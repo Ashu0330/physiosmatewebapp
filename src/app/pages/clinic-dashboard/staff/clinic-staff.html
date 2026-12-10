@@ -76,12 +76,7 @@
 
     <!-- Loading State -->
     @if (isLoading()) {
-      <div class="loading-state">
-        <div class="spinner-border text-teal" role="status">
-          <span class="visually-hidden">Loading team members...</span>
-        </div>
-        <p class="mt-2 text-muted">Loading team &amp; staff...</p>
-      </div>
+      <app-skeleton-loader variant="table" [rows]="5" message="Loading team &amp; staff..."></app-skeleton-loader>
     }
 
     <!-- Empty State -->

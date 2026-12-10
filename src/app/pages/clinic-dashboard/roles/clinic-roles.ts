@@ -11,11 +11,12 @@ import {
   ClinicSidebarMenuDto,
   SaveClinicRoleViewModel,
 } from '../../../models/clinic.model';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 
 @Component({
   selector: 'app-clinic-roles',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent],
   templateUrl: './clinic-roles.html',
   styleUrl: './clinic-roles.css',
 })
