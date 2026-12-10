@@ -1,0 +1,91 @@
+<div class="pm-skeleton-shell" role="status" aria-busy="true" [attr.aria-label]="message()">
+  @if (showLogo()) {
+  <div class="pm-skeleton-brand-bar">
+    <div class="pm-skeleton-logo-ring">
+      <span class="pm-skeleton-ring-spin"></span>
+      <img src="assets/logo-p.png" alt="PhysiosMate" class="pm-skeleton-logo" />
+    </div>
+    <span class="pm-skeleton-brand-text">{{ message() }}</span>
+  </div>
+  }
+
+  @if (variant() === 'table') {
+  <div class="pm-skeleton-table">
+    @for (row of rowItems(); track row) {
+    <div class="pm-skeleton-table-row">
+      <div class="pm-sk-col-date">
+        <span class="pm-shimmer pm-sk-line pm-sk-w-70"></span>
+        <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-50"></span>
+      </div>
+      <div class="pm-sk-col-patient">
+        <span class="pm-shimmer pm-sk-avatar"></span>
+        <div class="pm-sk-stack">
+          <span class="pm-shimmer pm-sk-line pm-sk-w-120"></span>
+          <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-60"></span>
+        </div>
+      </div>
+      <div class="pm-sk-col-hide-sm">
+        <span class="pm-shimmer pm-sk-line pm-sk-w-90"></span>
+      </div>
+      <div class="pm-sk-col-hide-sm">
+        <span class="pm-shimmer pm-sk-line pm-sk-w-50"></span>
+      </div>
+      <div class="pm-sk-col-pill">
+        <span class="pm-shimmer pm-sk-pill"></span>
+      </div>
+      <div class="pm-sk-col-pill pm-sk-col-hide-md">
+        <span class="pm-shimmer pm-sk-pill"></span>
+      </div>
+      <div class="pm-sk-col-actions">
+        <span class="pm-shimmer pm-sk-btn"></span>
+        <span class="pm-shimmer pm-sk-btn pm-sk-btn-sm"></span>
+        <span class="pm-shimmer pm-sk-btn pm-sk-btn-sm"></span>
+      </div>
+    </div>
+    }
+  </div>
+  } @else if (variant() === 'cards') {
+  <div class="pm-skeleton-cards-grid">
+    @for (card of cardItems(); track card) {
+    <div class="pm-skeleton-card-item">
+      <div class="pm-sk-card-top">
+        <span class="pm-shimmer pm-sk-avatar"></span>
+        <div class="pm-sk-stack pm-sk-flex-1">
+          <span class="pm-shimmer pm-sk-line pm-sk-w-75p"></span>
+          <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-50p"></span>
+        </div>
+        <span class="pm-shimmer pm-sk-pill"></span>
+      </div>
+      <span class="pm-shimmer pm-sk-line pm-sk-w-90p"></span>
+      <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-65p"></span>
+      <div class="pm-sk-card-foot">
+        <span class="pm-shimmer pm-sk-btn"></span>
+        <span class="pm-shimmer pm-sk-btn"></span>
+      </div>
+    </div>
+    }
+  </div>
+  } @else if (variant() === 'form') {
+  <div class="pm-skeleton-form-grid">
+    @for (row of rowItems(); track row) {
+    <div class="pm-skeleton-form-field">
+      <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-90"></span>
+      <span class="pm-shimmer pm-sk-input"></span>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="pm-skeleton-list">
+    @for (row of rowItems(); track row) {
+    <div class="pm-skeleton-list-item">
+      <span class="pm-shimmer pm-sk-avatar"></span>
+      <div class="pm-sk-stack pm-sk-flex-1">
+        <span class="pm-shimmer pm-sk-line pm-sk-w-65p"></span>
+        <span class="pm-shimmer pm-sk-line pm-sk-sm pm-sk-w-45p"></span>
+      </div>
+      <span class="pm-shimmer pm-sk-pill"></span>
+    </div>
+    }
+  </div>
+  }
+</div>

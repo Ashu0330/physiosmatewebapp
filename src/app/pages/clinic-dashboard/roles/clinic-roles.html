@@ -263,12 +263,7 @@
 
     <!-- Loading State -->
     @if (isLoading()) {
-      <div class="loading-state">
-        <div class="spinner-border text-teal" role="status">
-          <span class="visually-hidden">Loading clinic roles...</span>
-        </div>
-        <p class="mt-2 text-muted">Loading clinic roles...</p>
-      </div>
+      <app-skeleton-loader variant="cards" [cards]="4" message="Loading clinic roles..."></app-skeleton-loader>
     }
 
     <!-- Empty State -->

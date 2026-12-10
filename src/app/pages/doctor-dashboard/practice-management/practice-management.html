@@ -308,10 +308,7 @@
       </div>
 
       <!-- Loading State -->
-      <div *ngIf="isLoading()" class="pm-loading-state">
-        <div class="pm-loading-spinner"></div>
-        <p>Loading availability schedule...</p>
-      </div>
+      <app-skeleton-loader *ngIf="isLoading()" variant="list" [rows]="4" message="Loading availability schedule..."></app-skeleton-loader>
 
       <!-- Empty State -->
       <div *ngIf="!isLoading() && availabilitySlots().length === 0" class="pm-empty-state">
@@ -600,10 +597,7 @@
       </div>
 
       <!-- Loading State -->
-      <div *ngIf="isLoadingAppointmentSlots()" class="pm-loading-state">
-        <div class="pm-loading-spinner"></div>
-        <p>Loading treatment slots...</p>
-      </div>
+      <app-skeleton-loader *ngIf="isLoadingAppointmentSlots()" variant="list" [rows]="4" message="Loading treatment slots..."></app-skeleton-loader>
 
       <!-- Empty State -->
       <div *ngIf="!isLoadingAppointmentSlots() && appointmentSlots().length === 0" class="pm-empty-state">
@@ -818,10 +812,7 @@
       </div>
 
       <!-- Loading State -->
-      <div *ngIf="isLoadingPlans()" class="pm-loading-state">
-        <div class="pm-loading-spinner"></div>
-        <p>Loading subscription plans...</p>
-      </div>
+      <app-skeleton-loader *ngIf="isLoadingPlans()" variant="cards" [cards]="3" message="Loading subscription plans..."></app-skeleton-loader>
 
       <!-- Empty State -->
       <div *ngIf="!isLoadingPlans() && providerPlans().length === 0" class="pm-empty-state">
@@ -1024,10 +1015,7 @@
       </div>
 
       <!-- Loading State -->
-      <div *ngIf="isLoadingAddons()" class="pm-loading-state">
-        <div class="pm-loading-spinner"></div>
-        <p>Loading add-on services...</p>
-      </div>
+      <app-skeleton-loader *ngIf="isLoadingAddons()" variant="table" [rows]="4" message="Loading add-on services..."></app-skeleton-loader>
 
       <!-- Empty State -->
       <div *ngIf="!isLoadingAddons() && addons().length === 0" class="pm-empty-state">

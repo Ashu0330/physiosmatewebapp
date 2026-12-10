@@ -1,0 +1,34 @@
+@if (isVisible()) {
+  @if (mode() === 'overlay') {
+  <div class="pm-loader-overlay" role="status" aria-live="polite" aria-busy="true" [attr.aria-label]="message()">
+    <div class="pm-loader-card">
+      <div class="pm-loader-emblem">
+        <span class="pm-loader-ring-outer"></span>
+        <span class="pm-loader-ring-inner"></span>
+        <div class="pm-loader-logo-wrap">
+          <img src="assets/loader.svg" alt="PhysiosMate" class="img-fluid" width="60" height="60" preload/>
+        </div>
+      </div>
+      <div class="pm-loader-text-wrap">
+        <span class="pm-loader-text">{{ message() }}</span>
+        <span class="pm-loader-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+      </div>
+    </div>
+  </div>
+  } @else {
+  <div class="pm-loader-inline" role="status" aria-live="polite" aria-busy="true" [attr.aria-label]="message()">
+    <div class="pm-loader-emblem pm-loader-emblem-sm">
+      <span class="pm-loader-ring-outer"></span>
+      <span class="pm-loader-ring-inner"></span>
+      <div class="pm-loader-logo-wrap">
+        <img src="assets/loader.svg" alt="PhysiosMate" class="img-fluid" width="60" height="60" preload/>
+      </div>
+    </div>
+    @if (message()) {
+    <span class="pm-loader-inline-text">{{ message() }}</span>
+    }
+  </div>
+  }
+}

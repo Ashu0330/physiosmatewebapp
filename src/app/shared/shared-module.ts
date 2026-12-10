@@ -4,12 +4,15 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, RouterOutlet } from '@angular/router';
 
 import { SearchBarComponent } from './components/search-bar/search-bar.component';
+import { LoaderComponent } from './components/loader/loader.component';
+import { SkeletonLoaderComponent } from './components/skeleton-loader/skeleton-loader.component';
 
 const modules = [CommonModule, FormsModule, ReactiveFormsModule, RouterOutlet, RouterModule];
+const sharedComponents = [SearchBarComponent, LoaderComponent, SkeletonLoaderComponent];
 
 @NgModule({
   declarations: [],
-  imports: [...modules, SearchBarComponent],
-  exports: [...modules, SearchBarComponent]
+  imports: [...modules, ...sharedComponents],
+  exports: [...modules, ...sharedComponents]
 })
 export class SharedModule { }
