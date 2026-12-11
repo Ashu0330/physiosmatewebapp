@@ -16,7 +16,7 @@ import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
-import { PatientConsultancyDetails } from '../../../models/doctor-dashboard.model';
+import { PatientConsultancyDetails, PaymentModel } from '../../../models/doctor-dashboard.model';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 
 @Component({
@@ -76,10 +76,26 @@ export class ConsultancyList implements OnInit {
   customToDate = signal<string>('');
 
   // Selected item for payment modal
+  @ViewChild('paymentModalCloseBtn') paymentModalCloseBtn?: ElementRef<HTMLButtonElement>;
   selectedPaymentItem = signal<PatientConsultancyDetails | null>(null);
-  paymentAmount = signal<number>(1000);
+  paymentAmount = signal<number>(0);
   paymentMode = signal<string>('Cash');
   paymentStatusInput = signal<string>('Paid');
+  isUpdatingPayment = signal<boolean>(false);
+  private savedPaymentMethods = new Map<number, string>();
+
+  readonly paymentMethodOptions = [
+    { value: 'Cash', label: 'Cash' },
+    { value: 'Card', label: 'Credit / Debit Card' },
+    { value: 'UPI', label: 'UPI / QR Code' },
+    { value: 'NetBanking', label: 'Net Banking' },
+    { value: 'Online', label: 'Online' },
+  ];
+
+  readonly paymentStatusOptions = [
+    { value: 'Paid', label: 'Paid' },
+    { value: 'Due', label: 'Due' },
+  ];
 
   // Selected item for edit consultancy modal
   @ViewChild('editConsultancyModalCloseBtn') editConsultancyModalCloseBtn?: ElementRef<HTMLButtonElement>;
@@ -316,15 +332,18 @@ export class ConsultancyList implements OnInit {
       return;
     }
     this.selectedPaymentItem.set(item);
-    this.paymentAmount.set(item.fees || 1000);
-    const currentPay =
-      item.paymentStatus === 'Paid' || item.paymentStatus === 'Due' || item.paymentStatus === 'PartiallyPaid'
-        ? item.paymentStatus
-        : 'Paid';
-    this.paymentStatusInput.set(currentPay);
+    const savedMethod = item.paymentId ? this.savedPaymentMethods.get(item.paymentId) : undefined;
+    this.paymentMode.set(savedMethod ?? this.normalizePaymentMethod(item.paymentMethod) ?? 'Cash');
+    this.paymentStatusInput.set(this.normalizePaymentStatus(item.paymentStatus) ?? 'Paid');
+    this.paymentAmount.set(item.fees ?? 0);
   }
 
-  confirmPayment(): void {
+  onPaymentAmountChange(val: string | number): void {
+    const n = typeof val === 'string' ? parseFloat(val) : val;
+    this.paymentAmount.set(Number.isFinite(n) ? n : 0);
+  }
+
+  async confirmPayment(): Promise<void> {
     if (!this.canEditConsultationList()) {
       this.alertService.toastError('You do not have permission to edit consultation payments.');
       return;
@@ -332,21 +351,94 @@ export class ConsultancyList implements OnInit {
     const item = this.selectedPaymentItem();
     if (!item) return;
 
+    if (!item.paymentId) {
+      this.alertService.toastError('No linked payment record found for this transaction.');
+      return;
+    }
+
+    const status = this.paymentStatusInput()?.trim();
+    if (!status) {
+      this.alertService.toastWarning('Please select a payment status.');
+      return;
+    }
+
     const amount = Number(this.paymentAmount());
     if (!Number.isFinite(amount) || amount < 0 || amount > 10000) {
       this.alertService.toastWarning('Consultation amount must be between ₹0 and ₹10,000.');
       return;
     }
 
-    // Update in local state
-    this.consultancies.update(list =>
-      list.map(c =>
-        c.patientId === item.patientId
-          ? { ...c, paymentStatus: this.paymentStatusInput(), fees: this.paymentAmount() }
-          : c
-      )
-    );
-    this.alertService.toastSuccess('Payment status updated successfully!');
+    const method = this.paymentMode()?.trim() || 'Cash';
+    const payload: PaymentModel = {
+      paymentId: item.paymentId,
+      amount: amount > 0 ? amount : (item.fees ?? 0),
+      status,
+      paymentMethod: method
+    };
+
+    this.isUpdatingPayment.set(true);
+    try {
+      const res = await this.apiService.Post<any>(
+        ApiEndPoints.UpdatePayment,
+        payload
+      );
+
+      if (res?.isSuccess) {
+        this.consultancies.update(list =>
+          list.map(c =>
+            c.paymentId === payload.paymentId
+              ? { ...c, paymentStatus: status, fees: payload.amount, paymentMethod: method }
+              : c
+          )
+        );
+
+        if (method && payload.paymentId) {
+          this.savedPaymentMethods.set(payload.paymentId, method);
+        }
+
+        this.isUpdatingPayment.set(false);
+        this.closePaymentModal();
+        this.alertService.toastSuccess(res.message || 'Payment updated successfully!');
+        void this.loadConsultancies();
+      } else {
+        this.alertService.toastError(res?.message || 'Failed to update payment.');
+      }
+    } catch (err: any) {
+      this.alertService.toastError(err?.error?.message || 'Unable to update payment. Please try again.');
+    } finally {
+      this.isUpdatingPayment.set(false);
+    }
+  }
+
+  private normalizePaymentMethod(raw?: string): string | undefined {
+    if (!raw) return undefined;
+    const key = raw.trim().toLowerCase();
+    const map: Record<string, string> = {
+      cash: 'Cash',
+      card: 'Card',
+      'credit / debit card': 'Card',
+      upi: 'UPI',
+      'upi / qr': 'UPI',
+      'upi / qr code': 'UPI',
+      netbanking: 'NetBanking',
+      'net banking': 'NetBanking',
+      online: 'Online',
+    };
+    return map[key] ?? raw;
+  }
+
+  private normalizePaymentStatus(raw?: string): 'Paid' | 'Due' | 'PartiallyPaid' | undefined {
+    if (!raw) return undefined;
+    const key = raw.trim().toLowerCase();
+    if (key === 'paid') return 'Paid';
+    if (key === 'partiallypaid' || key === 'partially paid') return 'PartiallyPaid';
+    return 'Due';
+  }
+
+  closePaymentModal(): void {
+    closeBootstrapModal('consultancyPaymentModal', isPlatformBrowser(this.platformId), this.paymentModalCloseBtn?.nativeElement, () => {
+      this.selectedPaymentItem.set(null);
+    });
   }
 
   formatConsultancyTime(raw?: string | null): string {
@@ -508,12 +600,12 @@ export class ConsultancyList implements OnInit {
           list.map(c =>
             c.consultancyId === consultancyId
               ? {
-                  ...c,
-                  consultancyDate,
-                  startTime: startTime ?? c.startTime,
-                  endTime: endTime ?? c.endTime,
-                  assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
-                }
+                ...c,
+                consultancyDate,
+                startTime: startTime ?? c.startTime,
+                endTime: endTime ?? c.endTime,
+                assignedPractitionerId: payload.assignedPractitionerId ?? practitionerId ?? null,
+              }
               : c
           )
         );

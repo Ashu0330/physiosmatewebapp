@@ -32,6 +32,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   private readonly seoService = inject(SeoService);
   private readonly pendingTasks = inject(PendingTasks);
   private scrollRafId: number | null = null;
+  private inFlightDoctorLoad: Promise<void> | null = null;
 
   @ViewChild('daySwiperRef') daySwiperRef?: ElementRef<HTMLElement>;
   @ViewChild('dayPrevBtn') dayPrevBtn?: ElementRef<HTMLElement>;
@@ -465,6 +466,45 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
   /** API 1: Fetch Doctor or Clinic Profile Details */
   async GetDoctorById(): Promise<void> {
+    const loadPromise = this.fetchDoctorOrClinicDetails().finally(() => {
+      if (this.inFlightDoctorLoad === loadPromise) {
+        this.inFlightDoctorLoad = null;
+      }
+    });
+    this.inFlightDoctorLoad = loadPromise;
+    await loadPromise;
+  }
+
+  private async ensureDoctorDetailLoaded(): Promise<PractitionerDetailedData | null> {
+    if (this.doctorDetail()) {
+      return this.doctorDetail();
+    }
+    if (this.inFlightDoctorLoad) {
+      await this.inFlightDoctorLoad;
+      if (this.doctorDetail()) {
+        return this.doctorDetail();
+      }
+    }
+    const targetId = this.practitionerId || this.clinicRawDetail()?.id || 0;
+    if (targetId > 0) {
+      await this.GetDoctorById();
+    }
+    return this.doctorDetail();
+  }
+
+  private resolveFeeValue(...candidates: unknown[]): number {
+    for (const raw of candidates) {
+      if (raw !== null && raw !== undefined && raw !== '') {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          return parsed;
+        }
+      }
+    }
+    return 0;
+  }
+
+  private async fetchDoctorOrClinicDetails(): Promise<void> {
     const userId = Number(this.authService.getuserid() || 0);
     if (this.isClinic()) {
       const clinicId = Number(this.practitionerId || this.clinicRawDetail()?.id || 0);
@@ -551,6 +591,19 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           }))
         );
 
+        const activeBranch = branchId
+          ? this.clinicBranches().find((b: any) => this.getBranchId(b) === branchId)
+          : null;
+        const resolvedClinicFee = this.resolveFeeValue(
+          c.consultancyFees,
+          c.consultationFee,
+          c.consultancyFee,
+          c.defaultConsultationFee,
+          activeBranch?.defaultConsultationFee,
+          activeBranch?.consultancyFees,
+          activeBranch?.consultationFee
+        );
+
         const mappedClinic: any = {
           ...c,
           id: c.id,
@@ -563,7 +616,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           experienceYears: c.establishedYear ? Math.max(0, new Date().getFullYear() - Number(c.establishedYear)) : 0,
           savedPractitioner: Boolean(c.savedClinic),
           about: c.description || '',
-          consultationFee: Number(c.consultancyFees ?? 0),
+          consultationFee: resolvedClinicFee,
           avgRating: Number(c.avgRating ?? 0),
           totalReviews: Number(c.totalReviews ?? 0),
           isVerified: Boolean(c.isApproved),
@@ -596,9 +649,18 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const endpoint = `${ApiEndPoints.GetPractitionerById}?PractitionerId=${this.practitionerId}&UserId=${userId}`;
     const res = await this.apiService.Get<PractitionerDetailedData>(endpoint);
     this.associatedDoctors.set([]);
-    this.doctorDetail.set(res?.data ?? null);
     if (res?.data) {
       const d: any = res.data;
+      const resolvedPractitionerFee = this.resolveFeeValue(
+        d.consultationFee,
+        d.consultancyFees,
+        d.consultancyFee
+      );
+      const normalizedDetail: PractitionerDetailedData = {
+        ...res.data,
+        consultationFee: resolvedPractitionerFee,
+      };
+      this.doctorDetail.set(normalizedDetail);
       const gallerySource = Array.isArray(d.clinicGallery)
         ? d.clinicGallery
         : (Array.isArray(d.gallery) ? d.gallery : []);
@@ -619,16 +681,17 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       this.selectedCity.set(practitionerCity);
       const isSaved = Boolean(res.data.savedPractitioner || (res.data as any).savedDoctor);
       this.isSaved.set(isSaved);
+      if (this.bookingForm) {
+        this.bookingForm.patchValue({
+          practitionerId: this.practitionerId || res.data.practitionerId || 0,
+          doctorName: res.data.fullName || '',
+          consultationFee: resolvedPractitionerFee
+        });
+      }
     } else {
+      this.doctorDetail.set(null);
       this.clinicPhotos.set([]);
       this.selectedCity.set('');
-    }
-    if (this.bookingForm && res?.data) {
-      this.bookingForm.patchValue({
-        practitionerId: this.practitionerId || res.data.practitionerId || 0,
-        doctorName: res.data.fullName || '',
-        consultationFee: res.data.consultationFee ?? 0
-      });
     }
   }
 
@@ -1220,11 +1283,11 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   }
 
   async confirmAppointmentDirectly(day: any, slotTimeOrForm?: any, existingRef?: string, startTime?: string, endTime?: string): Promise<void> {
+    await this.ensureDoctorDetailLoaded();
     const user = this.authService.getCurrentUser();
-    const doc = this.doctorDetail();
+    const doc = this.doctorDetail() as any;
     const ref = existingRef || `PHY - ${Math.floor(100000 + Math.random() * 900000)} `;
     const dateDisplay = day.fullDateStr || (day.dateStr ? `${day.label} (${day.dateStr})` : day.label);
-    const doctorName = doc?.fullName || '';
 
     // Resolve date to Date instance and YYYY-MM-DD date format
     const resolvedDate: Date = (day.date instanceof Date && !isNaN(day.date.getTime()))
@@ -1240,6 +1303,51 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const startTimeVal = startTime || formValues.startTime || this.selectedStartTime() || (slotTime ? slotTime.split(/[–\-]/)[0]?.trim() : '');
     const endTimeVal = endTime || formValues.endTime || this.selectedEndTime() || (slotTime ? slotTime.split(/[–\-]/)[1]?.trim() : '');
     const target = this.buildBookingTarget(formValues);
+
+    const targetProviderId = Number(target.clinicId ?? target.practitionerId ?? this.practitionerId ?? 0);
+    const savedState = this.bookingService.bookingState();
+    const matchingSaved =
+      savedState && (!targetProviderId || Number(savedState.providerId) === targetProviderId)
+        ? savedState
+        : null;
+
+    const doctorName = String(
+      doc?.fullName ||
+      pendingSlot?.providerName ||
+      formValues?.doctorName ||
+      matchingSaved?.providerName ||
+      ''
+    ).trim();
+
+    const docFeeRaw =
+      doc?.consultationFee ??
+      doc?.consultancyFees ??
+      doc?.consultancyFee ??
+      doc?.defaultConsultationFee;
+    const pendingFee =
+      pendingSlot?.consultationFee !== undefined &&
+      pendingSlot?.consultationFee !== null &&
+      Number(pendingSlot.consultationFee) > 0
+        ? Number(pendingSlot.consultationFee)
+        : undefined;
+    const formFee =
+      formValues?.consultationFee !== undefined &&
+      formValues?.consultationFee !== null &&
+      Number(formValues.consultationFee) > 0
+        ? Number(formValues.consultationFee)
+        : undefined;
+    const savedFee =
+      matchingSaved?.consultationFee !== undefined &&
+      matchingSaved?.consultationFee !== null &&
+      Number(matchingSaved.consultationFee) > 0
+        ? Number(matchingSaved.consultationFee)
+        : undefined;
+    const amount = this.resolveFeeValue(
+      doc && (Number(docFeeRaw) > 0 || (!pendingFee && !formFee && !savedFee)) ? docFeeRaw : undefined,
+      pendingFee,
+      formFee,
+      savedFee
+    );
 
     // Send booking to backend API
     if (this.isLoggedIn) {
@@ -1264,7 +1372,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           endTime: endTimeVal,
           starttime: startTimeVal,
           endtime: endTimeVal,
-          amount: doc?.consultationFee ?? 0,
+          amount,
           mode: target.isClinic ? 'Clinic' : 'Home',
           patientName: user?.fullName || this.authService.getUserName() || 'Patient',
           homeVisitAddress: formValues.homeVisitAddress || formValues.address || null,
@@ -1284,15 +1392,15 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     }
 
     this.bookingConfirmationDetails.set({
-      doctorName: doc?.fullName || '',
-      doctorSpecialty: doc?.specialization || '',
-      doctorPhoto: doc?.profileImage || '',
-      clinicName: doc?.clinicName || '',
-      clinicAddress: doc?.clinicAddress || doc?.address || '',
+      doctorName,
+      doctorSpecialty: doc?.specialization || pendingSlot?.providerSpecialty || matchingSaved?.providerSpecialty || '',
+      doctorPhoto: doc?.profileImage || pendingSlot?.providerImage || matchingSaved?.providerImage || '',
+      clinicName: doc?.clinicName || pendingSlot?.clinicName || matchingSaved?.clinicName || '',
+      clinicAddress: doc?.clinicAddress || doc?.address || pendingSlot?.clinicAddress || matchingSaved?.clinicAddress || '',
       day: dateDisplay,
       date: formattedDate,
       time: slotTime,
-      amount: doc?.consultationFee ?? 0,
+      amount,
       bookingRefId: ref,
       patientName: user?.fullName || this.authService.getUserName() || 'Patient'
     });
@@ -1302,7 +1410,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     this.bookingService.clearPendingSlot();
   }
 
-  bookConsultancy(): void {
+  async bookConsultancy(): Promise<void> {
     if (!this.bookingForm) {
       this.initForms();
     }
@@ -1319,27 +1427,35 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       this.showError('Please complete all required booking details.');
       return;
     }
+    await this.ensureDoctorDetailLoaded();
     const formVal = this.bookingForm.value;
     const day = this.selectedDay() || { date: new Date(), label: 'Today', dateStr: 'Today', fullDateStr: '' };
-    const doc = this.doctorDetail();
+    const doc = this.doctorDetail() as any;
     const paramId = this.route.snapshot.paramMap.get('id') || '';
     const providerId = ExploreService.extractIdFromSlug(paramId) || paramId || this.practitionerId || 0;
     if (this.authService.isLoggedIn()) {
-      this.confirmAppointmentDirectly(day, formVal);
+      await this.confirmAppointmentDirectly(day, formVal);
     } else {
       const target = this.buildBookingTarget(formVal);
+      const fee = this.resolveFeeValue(
+        doc?.consultationFee,
+        doc?.consultancyFees,
+        doc?.consultancyFee,
+        doc?.defaultConsultationFee,
+        formVal?.consultationFee
+      );
       this.bookingService.savePendingSlot({
         providerId: Number(providerId) || 0,
         isClinic: target.isClinic,
         practitionerId: target.practitionerId ?? null,
         clinicId: target.clinicId ?? null,
         clinicBranchId: target.clinicBranchId ?? null,
-        providerName: doc?.fullName || '',
+        providerName: doc?.fullName || formVal?.doctorName || '',
         providerSpecialty: doc?.specialization || '',
         providerImage: doc?.profileImage || null,
         clinicName: doc?.clinicName || null,
         clinicAddress: doc?.clinicAddress || doc?.address || null,
-        consultationFee: doc?.consultationFee ?? 0,
+        consultationFee: fee,
         homeVisitAddress: formVal.homeVisitAddress || formVal.address || null,
         selectedTime: formVal.slotTime || this.selectedSlotTime(),
         selectedDay: (day as any).label,

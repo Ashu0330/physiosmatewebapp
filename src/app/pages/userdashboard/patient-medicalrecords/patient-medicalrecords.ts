@@ -47,9 +47,31 @@ export class PatientMedicalrecords implements OnInit {
     void this.loadMedicalReports();
   }
 
+  private resolvePatientId(reportFallback?: number | null): number {
+    const cu = this.currentUser();
+    const sessionUser = this.authService.getCurrentUser();
+    const explicitPatientId = Number(
+      cu?.patientId ??
+      cu?.PatientId ??
+      this.authService.getPatientId() ??
+      sessionUser?.patientId ??
+      sessionUser?.PatientId ??
+      0
+    );
+    if (Number.isFinite(explicitPatientId) && explicitPatientId > 0) {
+      return explicitPatientId;
+    }
+    return Number(
+      reportFallback ??
+      this.authService.getuserid() ??
+      cu?.id ??
+      0
+    );
+  }
+
   async loadMedicalReports(): Promise<void> {
-    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || 0);
-    if (!userId || userId <= 0) {
+    const patientId = this.resolvePatientId();
+    if (!patientId || patientId <= 0) {
       this.medicalReports.set([]);
       this.isLoading.set(false);
       return;
@@ -57,7 +79,11 @@ export class PatientMedicalrecords implements OnInit {
 
     this.isLoading.set(true);
     try {
-      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${userId}`, undefined, { skipLoader: true });
+      const res = await this.apiService.Post<HealthReport[]>(
+        `${ApiEndPoints.GetHealthReport}?patientId=${patientId}`,
+        undefined,
+        { skipLoader: true }
+      );
       if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
         this.medicalReports.set(res.data.map(r => {
           const dateStr = r.uploadedAt
@@ -70,7 +96,7 @@ export class PatientMedicalrecords implements OnInit {
           return {
             id: `REP-${r.id}`,
             reportId: r.id,
-            userId: r.userId,
+            patientId: r.patientId ?? patientId,
             title: r.reportName || 'Medical Report',
             category: 'Assessment',
             doctorName: 'Self Uploaded',
@@ -131,9 +157,9 @@ export class PatientMedicalrecords implements OnInit {
 
   async downloadReport(report: MedicalReportItem): Promise<void> {
     const reportId = Number(report.reportId || String(report.id || '').replace(/^REP-/i, '') || 0);
-    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || report.userId || 0);
-    if (!reportId || reportId <= 0 || !userId || userId <= 0) {
-      this.sweetAlert.warning('Download Unavailable', 'Missing report or user information.');
+    const patientId = Number(report.patientId || this.resolvePatientId() || 0);
+    if (!reportId || reportId <= 0 || !patientId || patientId <= 0) {
+      this.sweetAlert.warning('Download Unavailable', 'Missing report or patient information.');
       return;
     }
 
@@ -143,7 +169,7 @@ export class PatientMedicalrecords implements OnInit {
 
     this.downloadingReportId.set(report.id);
     try {
-      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&userId=${userId}`;
+      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&patientId=${patientId}`;
       const response = await firstValueFrom(
         this.http.get(url, { responseType: 'blob', observe: 'response' })
       );
@@ -240,15 +266,15 @@ export class PatientMedicalrecords implements OnInit {
       return;
     }
 
-    const userId = Number(this.authService.getuserid() || this.currentUser()?.id || 0);
-    if (!userId || userId <= 0) {
+    const patientId = this.resolvePatientId();
+    if (!patientId || patientId <= 0) {
       this.sweetAlert.error('Authentication Error', 'Please log in to upload medical records.');
       return;
     }
 
     // Prepare model payload matching backend HealthReportViewModel
     const formData = new FormData();
-    formData.append('UserId', userId.toString());
+    formData.append('PatientId', patientId.toString());
     formData.append('ReportName', title || uploadFile.name);
     formData.append('File', uploadFile, uploadFile.name);
 

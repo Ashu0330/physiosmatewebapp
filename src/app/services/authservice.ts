@@ -132,6 +132,13 @@ export class Authservice {
     return null;
   }
 
+  getPatientId(): number | null {
+    const user = this.currentUser() ?? this.getCurrentUser();
+    const raw = user?.patientId ?? user?.PatientId ?? null;
+    const parsed = raw !== null && raw !== undefined ? Number(raw) : 0;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
   setPendingVerification(model: any) {
     const data = model;
     if (typeof localStorage !== 'undefined') {
@@ -276,6 +283,8 @@ export class Authservice {
     if (profile.dob) patch['dob'] = profile.dob;
     if (profile.city !== undefined && profile.city !== null) patch['city'] = profile.city;
     if (profile.state !== undefined && profile.state !== null) patch['state'] = profile.state;
+    const patientId = Number(profile.patientId ?? profile.PatientId ?? 0);
+    if (patientId > 0) patch['patientId'] = patientId;
 
     const imageUrl = profile.profileImageUrl || profile.profilePictureUrl || profile.profileImage;
     if (typeof imageUrl === 'string' && imageUrl.trim()) {

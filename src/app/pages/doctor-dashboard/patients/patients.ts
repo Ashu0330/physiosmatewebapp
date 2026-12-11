@@ -411,7 +411,7 @@ export class Patients implements OnInit {
     const pid = patient.patientId ?? (Number(String(patient.id).replace(/\D/g, '')) || 1);
     this.loadPatientBookingHistory(pid);
     this.loadPatientAppointmentHistory(pid);
-    void this.loadPatientHealthReports(this.getPatientReportUserId(patient));
+    void this.loadPatientHealthReports(this.getPatientReportPatientId(patient));
   }
 
   backToCards(): void {
@@ -432,20 +432,20 @@ export class Patients implements OnInit {
       } else if (tab === 'appointments') {
         this.loadPatientAppointmentHistory(pid);
       } else if (tab === 'files') {
-        void this.loadPatientHealthReports(this.getPatientReportUserId(p));
+        void this.loadPatientHealthReports(this.getPatientReportPatientId(p));
       }
     }
   }
 
   // ─── Patient Health Reports (GetHealthReport / AddHealthReport / DownloadHealthReport) ─
-  getPatientReportUserId(patient: EMRPatient | null = this.selectedPatient()): number {
-    return Number(patient?.userId || patient?.patientId || 0);
+  getPatientReportPatientId(patient: EMRPatient | null = this.selectedPatient()): number {
+    return Number(patient?.patientId || 0);
   }
 
-  async loadPatientHealthReports(explicitUserId?: number): Promise<void> {
-    const uid = Number(explicitUserId ?? this.getPatientReportUserId());
+  async loadPatientHealthReports(explicitPatientId?: number): Promise<void> {
+    const pid = Number(explicitPatientId ?? this.getPatientReportPatientId());
     const seq = ++this.latestHealthReportSeq;
-    if (!uid || uid <= 0) {
+    if (!pid || pid <= 0) {
       this.patientHealthReports.set([]);
       this.isLoadingHealthReports.set(false);
       return;
@@ -453,7 +453,7 @@ export class Patients implements OnInit {
 
     this.isLoadingHealthReports.set(true);
     try {
-      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?userId=${uid}`);
+      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?patientId=${pid}`);
       if (seq !== this.latestHealthReportSeq) return;
       const list = res?.isSuccess && Array.isArray(res.data) ? res.data : [];
       this.patientHealthReports.set(list);
@@ -497,7 +497,7 @@ export class Patients implements OnInit {
   async uploadPatientHealthReport(): Promise<void> {
     const file = this.selectedHealthReportFile();
     const title = this.healthReportTitle().trim();
-    const uid = this.getPatientReportUserId();
+    const pid = this.getPatientReportPatientId();
 
     if (!file) {
       this.showError('Please select a report file to upload.');
@@ -507,13 +507,13 @@ export class Patients implements OnInit {
       this.showError('Please enter a report title.');
       return;
     }
-    if (!uid || uid <= 0) {
-      this.showError('Missing patient user ID for uploading health report.');
+    if (!pid || pid <= 0) {
+      this.showError('Missing patient ID for uploading health report.');
       return;
     }
 
     const formData = new FormData();
-    formData.append('UserId', String(uid));
+    formData.append('PatientId', String(pid));
     formData.append('ReportName', title);
     formData.append('File', file, file.name);
 
@@ -523,7 +523,7 @@ export class Patients implements OnInit {
       if (res?.isSuccess) {
         this.showSuccess(res.message || 'Health report uploaded successfully.');
         this.closeHealthReportUploadModal();
-        await this.loadPatientHealthReports(uid);
+        await this.loadPatientHealthReports(pid);
       } else {
         this.showError(res?.message || 'Failed to upload health report.');
       }
@@ -542,8 +542,8 @@ export class Patients implements OnInit {
 
   async downloadHealthReport(report: HealthReport): Promise<void> {
     const reportId = Number(report.id || 0);
-    const uid = Number(report.userId || this.getPatientReportUserId());
-    if (!reportId || reportId <= 0 || !uid || uid <= 0) {
+    const pid = Number(report.patientId || this.getPatientReportPatientId() || 0);
+    if (!reportId || reportId <= 0 || !pid || pid <= 0) {
       this.showError('Missing report or patient information.');
       return;
     }
@@ -551,7 +551,7 @@ export class Patients implements OnInit {
 
     this.downloadingReportId.set(reportId);
     try {
-      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&userId=${uid}`;
+      const url = `${environment.baseUrl}${ApiEndPoints.DownloadHealthReport}?reportId=${reportId}&patientId=${pid}`;
       const response = await firstValueFrom(
         this.http.get(url, { responseType: 'blob', observe: 'response' })
       );

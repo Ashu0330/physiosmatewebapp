@@ -29,7 +29,7 @@ export class BookingService {
           consultationFee: 0,
         };
 
-    this.state.set({
+    const nextState: BookingState = {
       ...base,
       providerId: incomingId || base.providerId,
       providerName: provider.fullName || provider.name || base.providerName,
@@ -37,8 +37,38 @@ export class BookingService {
       providerImage: provider.profileImage ?? provider.photoUrl ?? base.providerImage,
       clinicName: provider.clinicName ?? base.clinicName ?? null,
       clinicAddress: provider.clinicAddress ?? provider.address ?? base.clinicAddress ?? null,
-      consultationFee: Number(provider.consultationFee ?? base.consultationFee ?? 0),
-    });
+      consultationFee: Number(
+        provider.consultationFee ??
+        provider.consultancyFees ??
+        provider.consultancyFee ??
+        base.consultationFee ??
+        0
+      ),
+    };
+    this.state.set(nextState);
+
+    if (typeof sessionStorage !== 'undefined') {
+      const savedRaw = sessionStorage.getItem('pendingBooking');
+      if (savedRaw) {
+        try {
+          const saved = JSON.parse(savedRaw);
+          if (incomingId > 0 && Number(saved?.providerId) === incomingId) {
+            sessionStorage.setItem(
+              'pendingBooking',
+              JSON.stringify({
+                ...saved,
+                providerName: nextState.providerName || saved.providerName,
+                providerSpecialty: nextState.providerSpecialty || saved.providerSpecialty,
+                providerImage: nextState.providerImage ?? saved.providerImage,
+                clinicName: nextState.clinicName ?? saved.clinicName,
+                clinicAddress: nextState.clinicAddress ?? saved.clinicAddress,
+                consultationFee: nextState.consultationFee > 0 ? nextState.consultationFee : (saved.consultationFee ?? 0),
+              })
+            );
+          }
+        } catch { }
+      }
+    }
   }
 
   updateDetails(details: Partial<BookingState>): void {
@@ -46,7 +76,7 @@ export class BookingService {
       providerId: 0,
       providerName: '',
       providerSpecialty: '',
-      consultationFee: 500
+      consultationFee: 0
     };
     this.state.set({ ...current, ...details });
   }

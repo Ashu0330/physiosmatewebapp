@@ -37,7 +37,7 @@ export class PaymentItems {
 export class MedicalReportItem {
     id: string = '';
     reportId?: number;
-    userId?: number;
+    patientId?: number;
     title: string = '';
     category: 'Prescription' | 'Assessment' | 'X-Ray / MRI' | 'Lab Test' | 'Discharge Summary' = 'Assessment';
     doctorName: string = '';
@@ -49,7 +49,7 @@ export class MedicalReportItem {
 
 export interface HealthReportViewModel {
     id?: number;
-    userId: number;
+    patientId: number;
     userName?: string;
     reportName?: string;
     filePath?: string;
@@ -59,7 +59,7 @@ export interface HealthReportViewModel {
 
 export interface HealthReport {
     id: number;
-    userId?: number;
+    patientId?: number;
     reportName?: string;
     filePath?: string;
     uploadedAt?: string;
@@ -115,6 +115,7 @@ export class DayPlan {
 
 export class UserProfileModel {
     id: number;
+    patientId?: number;
     fullName: string;
     email: string;
     mobile: string;
