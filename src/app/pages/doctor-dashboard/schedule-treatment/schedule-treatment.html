@@ -6,7 +6,8 @@
       <div class="treatment-topbar">
         <div class="header-titles">
           <h3 class="panel-title">Schedule Treatment & Consultation</h3>
-          <p class="panel-subtitle">Search patient, check active treatment plans, and schedule consultations, daily or weekly sessions.
+          <p class="panel-subtitle">Search patient, check active treatment plans, and schedule consultations, daily or
+            weekly sessions.
           </p>
         </div>
 
@@ -429,7 +430,8 @@
       <div class="section-title-bar">
         <h4 class="card-heading">Schedule Consultation</h4>
         <span class="card-subheading">
-          {{ canAssignPractitioner ? 'Select consultation date, assigned practitioner, visit mode, availability slot, and fee details.' : 'Select consultation date, visit mode, availability slot, and fee details.' }}
+          {{ canAssignPractitioner ? 'Select consultation date, assigned practitioner, visit mode, availability slot,
+          and fee details.' : 'Select consultation date, visit mode, availability slot, and fee details.' }}
         </span>
       </div>
 
@@ -513,9 +515,9 @@
         }
       </div>
 
-      <!-- Consultation Fee -->
+      <!-- Consultation Fee & Payment Status -->
       <div class="payment-block">
-        <label class="form-label">Consultation Fee</label>
+        <label class="form-label">Consultation Fee &amp; Payment Status</label>
         <div class="payment-row">
           <div class="fee-input-wrap">
             <span class="currency-tag">₹</span>
@@ -523,12 +525,38 @@
               [disabled]="!canAddSchedule()" (ngModelChange)="consultancyFee.set(+$event || 0)" min="0" max="10000"
               [class.is-invalid]="consultancyFee() < 0 || consultancyFee() > 10000" placeholder="500" />
           </div>
+
+          <div class="pay-choice-pills" role="group" aria-label="Consultation payment status">
+            <button type="button" class="pay-pill" [class.active]="consultancyPaymentStatus() === 'Paid'"
+              [disabled]="!canAddSchedule()" (click)="consultancyPaymentStatus.set('Paid')">
+              Paid
+            </button>
+            <button type="button" class="pay-pill" [class.active]="consultancyPaymentStatus() === 'Due'"
+              [disabled]="!canAddSchedule()" (click)="consultancyPaymentStatus.set('Due')">
+              Due
+            </button>
+          </div>
         </div>
-        @if (consultancyFee() < 0) {
-        <span class="field-error">Consultation fee cannot be negative.</span>
-        } @else if (consultancyFee() > 10000) {
-        <span class="field-error">Consultation fee cannot exceed ₹10,000.</span>
-        }
+
+        <div class="advance-subform">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-sublabel" for="consultancyPaymentModeSelect">Payment Mode</label>
+              <select id="consultancyPaymentModeSelect" class="form-select"
+                [ngModel]="consultancyPaymentMode()" [disabled]="!canAddSchedule()"
+                (ngModelChange)="consultancyPaymentMode.set($event)">
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="NetBanking">Net Banking</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        @if (consultancyFee() < 0) { <span class="field-error">Consultation fee cannot be negative.</span>
+          } @else if (consultancyFee() > 10000) {
+          <span class="field-error">Consultation fee cannot exceed ₹10,000.</span>
+          }
       </div>
 
       <!-- Submit -->

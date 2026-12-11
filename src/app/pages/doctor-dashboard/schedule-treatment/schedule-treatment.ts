@@ -112,6 +112,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   consultancyVisitType = signal<'Clinic' | 'Home'>('Clinic');
   consultancyHomeVisitAddress = signal<string>('');
   consultancyFee = signal<number>(DefaultFee);
+  consultancyPaymentMode = signal<'UPI' | 'Cash' | 'Card' | 'NetBanking'>('UPI');
+  consultancyPaymentStatus = signal<'Paid' | 'Due'>('Paid');
   consultancyChiefComplaint = signal<string>('');
   isBookingConsultancy = signal<boolean>(false);
   private consultancySlotsRequestSeq = 0;
@@ -886,7 +888,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       assignedPractitionerId: pid > 0 ? pid : null,
       bookingType: 'Treatment',
       amount: payloadAmount,
-      paymentMode: payloadPaymentMode,
+      PaymentMethod: payloadPaymentMode,
       paymentStatus: apiPaymentStatus
     };
 
@@ -1078,6 +1080,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     const providerType = this.isClinic ? 'Clinic' : 'Practitioner';
     const userId = Number((ptItem as any)?.userId ?? 0) || 0;
 
+    const payStatus = this.consultancyPaymentStatus();
+    const payMode = this.consultancyPaymentMode();
     const payload: BookConsultancyByProviderRequest = {
       id: 0,
       slotId: slot.id,
@@ -1094,7 +1098,9 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       homeVisitAddress: visitMode === 'Home' ? trimmedAddress : null,
       assignedPractitionerId: pid > 0 ? pid : null,
       chiefComplaint: this.consultancyChiefComplaint().trim() || null,
-      clinicBranchId: this.clinicBranchId
+      clinicBranchId: this.clinicBranchId,
+      PaymentMethod: payMode,
+      paymentStatus: payStatus
     };
 
     this.isBookingConsultancy.set(true);
@@ -1124,15 +1130,17 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           therapist: this.getSelectedConsultancyPractitionerName(),
           visitType: visitMode,
           fee: roundedFee,
-          advancePaid: 0,
-          balanceDue: roundedFee,
-          paymentStatus: 'Due',
-          paymentMode: 'Cash',
+          advancePaid: payStatus === 'Paid' ? roundedFee : 0,
+          balanceDue: payStatus === 'Paid' ? 0 : roundedFee,
+          paymentStatus: payStatus,
+          paymentMode: payMode,
           status: 'Scheduled'
         };
 
         this.scheduledBookings.update(list => [booking, ...list]);
         this.consultancyChiefComplaint.set('');
+        this.consultancyPaymentStatus.set('Due');
+        this.consultancyPaymentMode.set('UPI');
         this.alertService.toastSuccess(res.message || `Consultation scheduled (${booking.bookingCode})`);
         await this.loadConsultancySlots();
         this.activeTab.set('list');

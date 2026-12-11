@@ -412,7 +412,7 @@ export interface BookAppointmentRequest {
   assignedPractitionerId: number | null;
   bookingType?: string | null;
   amount?: number | null;
-  paymentMode?: string | null;
+  PaymentMethod?: string | null;
   paymentStatus?: string | null;
 }
 
@@ -433,6 +433,8 @@ export interface BookConsultancyByProviderRequest {
   assignedPractitionerId?: number | null;
   chiefComplaint?: string | null;
   clinicBranchId?: number | null;
+  PaymentMethod?: string | null;
+  paymentStatus?: string | null;
 }
 
 export interface AppointmentBookedResponse {

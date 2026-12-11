@@ -369,13 +369,13 @@
         </span>
       </button>
 
-      <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'procedures'"
+      <!-- <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'procedures'"
         (click)="setSubTab('procedures')">
         <span>Completed procedures</span>
         <span class="p-tab-badge" [class.zero-count]="(selectedPatient()!.counts.completedProcedures || 0) === 0">
           {{ selectedPatient()!.counts.completedProcedures || 0 }}
         </span>
-      </button>
+      </button> -->
 
       <button type="button" class="p-nav-tab" [class.active]="activeSubTab() === 'files'" (click)="setSubTab('files')">
         <span>Files</span>
