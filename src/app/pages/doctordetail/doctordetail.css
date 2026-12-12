@@ -2551,7 +2551,12 @@
   }
 }
 
+.for-mobile{display: none;}
+.for-desktop{display: block;}
+
 @media (max-width: 768px) {
+  .for-desktop{display: none;}
+  .for-mobile{display: block;}
   .physios-search-bar-container {
     flex-direction: column;
     align-items: stretch;

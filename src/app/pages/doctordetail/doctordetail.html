@@ -4,20 +4,19 @@
     <nav class="physios-breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/" class="breadcrumb-link">Home</a>
       <span class="breadcrumb-separator">&gt;</span>
-      <a [routerLink]="breadcrumbListingRoute()"
-        [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null"
+      <a [routerLink]="breadcrumbListingRoute()" [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null"
         class="breadcrumb-link">{{ breadcrumbCity() || (isClinic() ? 'Clinics' : 'Doctors') }}</a>
       @if (breadcrumbSpecialization()) {
       <span class="breadcrumb-separator">&gt;</span>
       <a [routerLink]="breadcrumbSpecializationRoute()"
-        [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null"
-        class="breadcrumb-link">{{ breadcrumbSpecialization() }}</a>
+        [queryParams]="breadcrumbCity() ? { city: breadcrumbCity() } : null" class="breadcrumb-link">{{
+        breadcrumbSpecialization() }}</a>
       }
       @if (breadcrumbLocation()) {
       <span class="breadcrumb-separator">&gt;</span>
       @if (breadcrumbLocationClinicId()) {
-      <a [routerLink]="['/clinic-detail', breadcrumbLocationClinicId()]"
-        class="breadcrumb-link">{{ breadcrumbLocation() }}</a>
+      <a [routerLink]="['/clinic-detail', breadcrumbLocationClinicId()]" class="breadcrumb-link">{{ breadcrumbLocation()
+        }}</a>
       } @else {
       <span class="breadcrumb-link">{{ breadcrumbLocation() }}</span>
       }
@@ -41,7 +40,8 @@
       <section class="physios-doctor-hero-card" [class.has-clinic-banner]="isClinic() && clinicBannerUrl()">
         @if (isClinic() && clinicBannerUrl()) {
         <div class="clinic-cover-banner">
-          <img [src]="clinicBannerUrl()" [alt]="(doctorDetail()?.fullName || 'Clinic') + ' Banner'" class="clinic-cover-img" />
+          <img [src]="clinicBannerUrl()" [alt]="(doctorDetail()?.fullName || 'Clinic') + ' Banner'"
+            class="clinic-cover-img" />
         </div>
         }
         <div class="hero-card-inner">
@@ -56,7 +56,7 @@
           <div class="doctor-meta-block">
             <div class="doctor-title-row">
               <h1 class="doctor-name">
-                {{ doctorDetail()?.fullName }} 
+                {{ doctorDetail()?.fullName }}
                 <sub class="doctor-spec-title">({{ doctorDetail()?.specialization}})</sub>
               </h1>
             </div>
@@ -126,6 +126,113 @@
           }
         </a>
       </section>
+
+      <!-- for mobile -->
+      <!-- RIGHT STICKY COLUMN (Pick A Time Slot) -->
+      <div class="physios-detail-right-col for-mobile mb-3">
+        <div class="sticky-booking-widget">
+          <h3 class="widget-title">Pick a time slot</h3>
+
+          <div class="booking-card" [formGroup]="bookingForm">
+            <!-- Card Header Strip -->
+            <div class="booking-card-header">
+              <div class="appointment-type">
+                <span class="home-icon-badge">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="lucide lucide-building">
+                    <path d="M12 10h.01" />
+                    <path d="M12 14h.01" />
+                    <path d="M12 6h.01" />
+                    <path d="M16 10h.01" />
+                    <path d="M16 14h.01" />
+                    <path d="M16 6h.01" />
+                    <path d="M8 10h.01" />
+                    <path d="M8 14h.01" />
+                    <path d="M8 6h.01" />
+                    <path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+                    <rect x="4" y="2" width="16" height="20" rx="2" />
+                  </svg>
+                </span>
+                <span class="type-text">{{isClinic()===true?'Clinic Consultancy':'Home'}}</span>
+              </div>
+              <span class="appointment-fee">₹{{isClinic()===true?
+                doctorDetail()?.consultationFee:doctorDetail()?.consultationFee}} fee</span>
+            </div>
+
+            <!-- Clinic Mini Details -->
+            <div class="booking-clinic-meta">
+              <h4 class="booking-clinic-name">{{doctorDetail()?.fullName}}</h4>
+              <!-- <span class="clinic-loc">{{doctorDetail()?.city}}</span> -->
+            </div>
+
+            <!-- Day Navigation Carousel Strip -->
+            <div class="day-carousel-strip">
+              <button type="button" class="day-nav-arrow day-nav-arrow-prev" #dayPrevBtn title="Previous"
+                aria-label="Previous">
+                &lt;
+              </button>
+              <div class="swiper day-tabs-slider" #daySwiperRef>
+                <div class="swiper-wrapper">
+                  @for (day of dayList(); track day.dateStr; let i = $index) {
+                  <div class="swiper-slide">
+                    <div class="day-tab-box" [class.selected]="selectedDayIndex() === i" (click)="onDayClick(day, i)">
+                      <span>{{ day.dateStr }}</span>
+                      <span>{{ day.label }}</span>
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+              <button type="button" class="day-nav-arrow day-nav-arrow-next" #dayNextBtn title="Next" aria-label="Next">
+                &gt;
+              </button>
+            </div>
+
+            <!-- Slot Content Display -->
+            <div class="slot-content-body">
+              @if (selectedSlots().length > 0) {
+              <div class="no-slots-alert">
+                @for (slot of selectedSlots(); track slot.id) {
+                <button type="button" class="no-slots-msg"
+                  [class.selected]="bookingForm.get('slotId')?.value === slot.id || selectedSlotTime() === (slot.startTime + '–' + slot.endTime)"
+                  (click)="selectSlot(slot)">
+                  {{ formatTime(slot.startTime) }} – {{ formatTime(slot.endTime) }}
+                </button>
+                }
+              </div>
+              <div class="user_home_address">
+                <textarea rows="2" placeholder="enter the address" formControlName="homeVisitAddress"
+                  id="homeVisitAddress"></textarea>
+              </div>
+              @if (bookingForm.get('slotTime')?.value || selectedSlotTime()) {
+              <button type="button" class="btn-confirm-slot" (click)="bookConsultancy()">
+                Book Appointment for {{ bookingForm.get('slotTime')?.value || selectedSlotTime() }}
+              </button>
+              }
+              } @else {
+              <div class="no-slots-alert">
+                <p class="no-slots-msg" style="border:none; color:#94a3b8;">No slots available for this day</p>
+              </div>
+              }
+
+              <!-- Call Now Action Button -->
+              @if (providerPhone()) {
+              <a [href]="'tel:' + providerPhone()" class="btn-call-now">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                  </path>
+                </svg>
+                Call Now
+              </a>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- for mobile -->
 
       <!-- 2. Sticky Sub-Nav Ribbon (Single-Page ScrollSpy) -->
       <nav class="physios-scroll-nav-sticky">
@@ -438,7 +545,8 @@
                 Associated Doctors &amp; Therapists ({{ associatedDoctors().length }})
               </h3>
               <p class="associated-subtitle">
-                Certified physiotherapists practicing at {{ doctorDetail()?.clinicName || doctorDetail()?.fullName }}. Choose a doctor for in-clinic
+                Certified physiotherapists practicing at {{ doctorDetail()?.clinicName || doctorDetail()?.fullName }}.
+                Choose a doctor for in-clinic
                 consultation.
               </p>
             </div>
@@ -574,7 +682,8 @@
                 }
               </div>
               <div class="gallery-caption branch-caption-row">
-                <span class="branch-card-title">{{ branch.branchName }}@if (branch.branchCode) { ({{ branch.branchCode }}) }</span>
+                <span class="branch-card-title">{{ branch.branchName }}@if (branch.branchCode) { ({{ branch.branchCode
+                  }}) }</span>
                 @if (branch.city || branch.phone) {
                 <span class="branch-card-sub">{{ branch.city || branch.phone }}</span>
                 }
@@ -590,7 +699,7 @@
     </div>
 
     <!-- RIGHT STICKY COLUMN (Pick A Time Slot) -->
-    <div class="physios-detail-right-col">
+    <div class="physios-detail-right-col for-desktop">
       <div class="sticky-booking-widget">
         <h3 class="widget-title">Pick a time slot</h3>
 
