@@ -732,7 +732,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
 
   resetAvailabilityDraft(): void {
     this.editingAvailIndex = null;
-    this.availDay = 1;
+    // this.availDay = 1;
     this.availStartTime = '09:30:00';
     this.availEndTime = '10:00:00';
     this.availIsActive = true;
@@ -821,7 +821,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
 
   resetSlotDraft(): void {
     this.editingSlotIndex = null;
-    this.slotDay = 1;
+    // this.slotDay = 1;
     this.slotStartTime = '09:00:00';
     this.slotEndTime = '10:00:00';
     this.slotMaxCapacity = 1;
