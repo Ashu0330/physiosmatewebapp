@@ -32,8 +32,8 @@ export class PatientAppointments implements OnInit {
 
   async GetMyAppointments() {
     this.isLoading = true;
-    const userId = this.authService.getuserid();
-    const endpoint = userId ? `${ApiEndPoints.MyAppointments}?userId=${userId}` : ApiEndPoints.MyAppointments;
+    const patientId = this.authService.getPatientId();
+    const endpoint = patientId ? `${ApiEndPoints.MyAppointments}?patientId=${patientId}` : ApiEndPoints.MyAppointments;
     var result = await this.apiService.Get<any[]>(endpoint);
     if (result.isSuccess == true) {
       this.appointments.set(result.data || []);

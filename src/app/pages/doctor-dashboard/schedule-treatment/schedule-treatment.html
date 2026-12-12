@@ -542,9 +542,8 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label class="form-sublabel" for="consultancyPaymentModeSelect">Payment Mode</label>
-              <select id="consultancyPaymentModeSelect" class="form-select"
-                [ngModel]="consultancyPaymentMode()" [disabled]="!canAddSchedule()"
-                (ngModelChange)="consultancyPaymentMode.set($event)">
+              <select id="consultancyPaymentModeSelect" class="form-select" [ngModel]="consultancyPaymentMode()"
+                [disabled]="!canAddSchedule()" (ngModelChange)="consultancyPaymentMode.set($event)">
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
                 <option value="Card">Card</option>
@@ -843,9 +842,6 @@
     </div>
     }
 
-    <!-- ====================================================================
-           TAB 4: SCHEDULED LIST (TABLE)
-           ==================================================================== -->
     @if (activeTab() === 'list') {
     <div class="workspace-card">
 
