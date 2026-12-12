@@ -511,7 +511,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       const branchId = this.selectedBranchId();
       const branchQuery = branchId !== null ? `&branchId=${branchId}` : '';
       const endpoint = `${ApiEndPoints.GetClinicById}?clinicId=${clinicId}&userId=${userId}${branchQuery}`;
-      const res = await this.apiService.Get<any>(endpoint);
+      const res = await this.apiService.Get<any>(endpoint, { showLoader: true });
       const c = res?.data ?? null;
       this.clinicRawDetail.set(c);
       if (Array.isArray(c?.branches) && c.branches.length > 0 && (branchId === null || this.preservedClinicBranches().length === 0)) {
@@ -647,7 +647,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     }
 
     const endpoint = `${ApiEndPoints.GetPractitionerById}?PractitionerId=${this.practitionerId}&UserId=${userId}`;
-    const res = await this.apiService.Get<PractitionerDetailedData>(endpoint);
+    const res = await this.apiService.Get<PractitionerDetailedData>(endpoint, { showLoader: true });
     this.associatedDoctors.set([]);
     if (res?.data) {
       const d: any = res.data;
@@ -833,7 +833,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           const res = await this.apiService.Post<boolean>(ApiEndPoints.SaveClinic, {
             userId,
             clinicId: id
-          });
+          }, { showLoader: true });
           if (res?.isSuccess) {
             this.isSaved.set(true);
             if (this.doctorDetail()) {
@@ -862,7 +862,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
           const res = await this.apiService.Post<boolean>(ApiEndPoints.SavePractitioner, {
             userId,
             practitionerId: id
-          });
+          }, { showLoader: true });
           if (res?.isSuccess) {
             this.isSaved.set(true);
             if (this.doctorDetail()) {
@@ -1009,7 +1009,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         visitedFor: formVal.visitedFor?.trim() || null,
         happyAbout: formVal.happyAbout?.trim() || null
       };
-      const res = await this.apiService.Post<boolean>(ApiEndPoints.AddReview, payload);
+      const res = await this.apiService.Post<boolean>(ApiEndPoints.AddReview, payload, { showLoader: true });
       if (res.isSuccess) {
         this.showSuccess(res.message || 'Review submitted successfully!');
         this.createReviewForm();
@@ -1024,7 +1024,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   }
 
   async BookConsultancyApi(payload: any): Promise<any> {
-    return await this.apiService.Post<any>(ApiEndPoints.BookConsultancy, payload);
+    return await this.apiService.Post<any>(ApiEndPoints.BookConsultancy, payload, { showLoader: true });
   }
 
 

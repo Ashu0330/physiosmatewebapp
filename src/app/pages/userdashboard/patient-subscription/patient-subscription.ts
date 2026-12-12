@@ -24,7 +24,7 @@ export class PatientSubscription implements OnInit {
 
   async GetSubscriptions() {
     this.isLoading = true;
-    const result = await this.apiService.Get<any[]>(`${ApiEndPoints.GetSubscriptions}?isHistory=false`);
+    const result = await this.apiService.Get<any[]>(`${ApiEndPoints.GetSubscriptions}?isHistory=false`, { showLoader: true });
     if (result.isSuccess == true && result.data) {
       const list = result.data.map((item: any, index: number) => ({
         ...item,

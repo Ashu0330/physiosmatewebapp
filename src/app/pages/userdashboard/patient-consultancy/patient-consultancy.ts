@@ -40,7 +40,7 @@ export class PatientConsultancy implements OnInit {
     this.GetAllConsultancy();
   }
   async GetAllConsultancy() {
-    var result = await this.apiService.Get<ConsultancyItem[]>(ApiEndPoints.MyBookings);
+    var result = await this.apiService.Get<ConsultancyItem[]>(ApiEndPoints.MyBookings, { showLoader: true });
     if (result.isSuccess == true) {
       this.consultancy.set(result.data);
     }

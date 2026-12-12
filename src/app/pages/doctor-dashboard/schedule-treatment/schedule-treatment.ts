@@ -896,7 +896,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     try {
       const res = await this.apiService.Post<AppointmentBookedResponse>(
         ApiEndPoints.BookAppointment,
-        payload
+        payload,
+        { showLoader: true }
       );
 
       if (res?.isSuccess) {
@@ -1107,7 +1108,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     try {
       const res = await this.apiService.Post<number>(
         ApiEndPoints.BookConsultancyByProvider,
-        payload
+        payload,
+        { showLoader: true }
       );
 
       if (res?.isSuccess) {
@@ -1508,7 +1510,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     try {
       const res = await this.apiService.Post<WeeklyAppointmentsBookedViewModel>(
         ApiEndPoints.CreateWeeklyAppointments,
-        payload
+        payload,
+        { showLoader: true }
       );
 
       if (res?.isSuccess) {
@@ -1625,7 +1628,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
           isActive: true,
           isPopular: false
         };
-        const createRes = await this.apiService.Post<any>(ApiEndPoints.AddProviderPlans, createPlanPayload);
+        const createRes = await this.apiService.Post<any>(ApiEndPoints.AddProviderPlans, createPlanPayload, { showLoader: true });
         if (createRes?.isSuccess) {
           await this.loadProviderPlans();
           plan = this.availablePlans().find(p => p.planName.toLowerCase() === title.toLowerCase()) || this.availablePlans()[0];
@@ -1691,7 +1694,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
     this.isAssigningPlan.set(true);
     try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.AddUserSubscription, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.AddUserSubscription, payload, { showLoader: true });
       if (res?.isSuccess) {
         this.alertService.toastSuccess('Subscription plan assigned to patient successfully.');
 

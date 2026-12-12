@@ -637,7 +637,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
         form.append('file', this.photoFile);
       }
 
-      const res = await this.apiService.Post<boolean>(ApiEndPoints.UpdateProfile, form);
+      const res = await this.apiService.Post<boolean>(ApiEndPoints.UpdateProfile, form, { showLoader: true });
       if (res.isSuccess) {
         this.photoFile = null;
 
@@ -733,7 +733,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
           about: this.form.get('about')?.value,
           services,
         };
-        const res = await this.apiService.Post<boolean>(ApiEndPoints.UpdatePractitioner, payload);
+        const res = await this.apiService.Post<boolean>(ApiEndPoints.UpdatePractitioner, payload, { showLoader: true });
         if (res.isSuccess) {
           this.alert.toastSuccess('Professional details updated successfully!');
         } else {
@@ -1148,7 +1148,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   /** Loads personal/contact info — called for ALL roles */
   async GetPatientProfile(): Promise<void> {
-    const res = await this.apiService.Get<UserProfileModel>(ApiEndPoints.GetPatientProfile);
+    const res = await this.apiService.Get<UserProfileModel>(ApiEndPoints.GetPatientProfile, { showLoader: true });
     if (!res.isSuccess || !res.data) return;
     this.CreateForm();
     this.form.patchValue(res.data);
@@ -1160,7 +1160,8 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
 
   async GetPractitionerProfile(): Promise<void> {
     const res = await this.apiService.Get<PractitionerProfileModel>(
-      `${ApiEndPoints.GetPractitionerProfile}?practitionerId=${this.authService.getCurrentProfessionalId()}`
+      `${ApiEndPoints.GetPractitionerProfile}?practitionerId=${this.authService.getCurrentProfessionalId()}`,
+      { showLoader: true }
     );
     if (!res.isSuccess || !res.data) return;
     this.form.patchValue({
@@ -1197,7 +1198,8 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
     if (!clinicId) return;
 
     const res = await this.apiService.Get<any>(
-      `${ApiEndPoints.GetClinicById}?clinicId=${clinicId}&userId=${userId}`
+      `${ApiEndPoints.GetClinicById}?clinicId=${clinicId}&userId=${userId}`,
+      { showLoader: true }
     );
     if (!res.isSuccess || !res.data) return;
 

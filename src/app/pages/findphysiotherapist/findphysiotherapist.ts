@@ -307,7 +307,7 @@ export class Findphysiotherapist extends BaseComponent implements OnInit {
     this.isCityOpen = false;
   }
   async GetAllDoctors(): Promise<void> {
-    const res = await this.apiService.Post<PractitionerModel[]>(ApiEndPoints.GetPractitioners);
+    const res = await this.apiService.Post<PractitionerModel[]>(ApiEndPoints.GetPractitioners, undefined, { showLoader: true });
     this.PractitionerList = res.isSuccess ? (res.data ?? []) : []
   }
 }

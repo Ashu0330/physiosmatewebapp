@@ -121,7 +121,8 @@ export class ClinicRelationshipService {
     }
     return await this.apiService.Post<number>(
       ApiEndPoints.SaveClinicBranch,
-      model
+      model,
+      { showLoader: true }
     );
   }
 
@@ -132,7 +133,8 @@ export class ClinicRelationshipService {
     const payload: SetBranchStatusViewModel = { branchId, isActive };
     return await this.apiService.Post<boolean>(
       ApiEndPoints.SetBranchStatus,
-      payload
+      payload,
+      { showLoader: true }
     );
   }
 
@@ -211,7 +213,8 @@ export class ClinicRelationshipService {
   async removeClinicUser(model: RemoveClinicUserViewModel): Promise<ApiResponse<boolean>> {
     return await this.apiService.Post<boolean>(
       ApiEndPoints.RemoveClinicUser,
-      model
+      model,
+      { showLoader: true }
     );
   }
 
@@ -287,7 +290,8 @@ export class ClinicRelationshipService {
   async toggleSoloPractice(isEnabled: boolean): Promise<ApiResponse<boolean>> {
     return await this.apiService.Post<boolean>(
       ApiEndPoints.ToggleSoloPractice,
-      { isEnabled }
+      { isEnabled },
+      { showLoader: true }
     );
   }
 
@@ -343,7 +347,7 @@ export class ClinicRelationshipService {
 
   /** Creates or updates a clinic role and its permitted sidebar menu IDs. */
   async saveClinicRole(model: SaveClinicRoleViewModel): Promise<ApiResponse<number>> {
-    return await this.apiService.Post<number>(ApiEndPoints.SaveClinicRole, model);
+    return await this.apiService.Post<number>(ApiEndPoints.SaveClinicRole, model, { showLoader: true });
   }
 
   /** Retrieves clinic roles along with their assigned sidebar menu permissions. */
@@ -538,7 +542,7 @@ export class ClinicRelationshipService {
       }
     }
 
-    return await this.apiService.Post<boolean>(ApiEndPoints.CancelConsultancy, payload);
+    return await this.apiService.Post<boolean>(ApiEndPoints.CancelConsultancy, payload, { showLoader: true });
   }
 
   /** Reschedules an existing appointment via Appointment/RescheduleAppointment. */
@@ -547,7 +551,8 @@ export class ClinicRelationshipService {
   ): Promise<ApiResponse<boolean>> {
     return await this.apiService.Post<boolean>(
       ApiEndPoints.RescheduleAppointment,
-      model
+      model,
+      { showLoader: true }
     );
   }
 }

@@ -264,7 +264,8 @@ export class Patients implements OnInit {
       );
       const response = await this.apiService.Post<any>(
         ApiEndPoints.GetMyPatients,
-        request
+        request,
+        { showLoader: page === 1 && !query }
       );
       if (response?.isSuccess && response.data?.items?.length > 0) {
         const items: EMRPatient[] = response.data.items.map((p: any) => this.mapToEMRPatient(p));
@@ -453,7 +454,11 @@ export class Patients implements OnInit {
 
     this.isLoadingHealthReports.set(true);
     try {
-      const res = await this.apiService.Post<HealthReport[]>(`${ApiEndPoints.GetHealthReport}?patientId=${pid}`);
+      const res = await this.apiService.Post<HealthReport[]>(
+        `${ApiEndPoints.GetHealthReport}?patientId=${pid}`,
+        undefined,
+        { showLoader: true }
+      );
       if (seq !== this.latestHealthReportSeq) return;
       const list = res?.isSuccess && Array.isArray(res.data) ? res.data : [];
       this.patientHealthReports.set(list);
@@ -640,7 +645,8 @@ export class Patients implements OnInit {
 
     try {
       const res = await this.apiService.Get<PatientAppointmentHistoryItem[]>(
-        `${ApiEndPoints.PatientAppointmentDetails}?patientId=${patientId}`
+        `${ApiEndPoints.PatientAppointmentDetails}?patientId=${patientId}`,
+        { showLoader: true }
       );
 
       if (res && res.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
@@ -692,7 +698,8 @@ export class Patients implements OnInit {
 
     try {
       const res = await this.apiService.Get<PatientConsultancyBooking[]>(
-        `${ApiEndPoints.PatientConsultancyBookingDetails}?patientId=${patientId}`
+        `${ApiEndPoints.PatientConsultancyBookingDetails}?patientId=${patientId}`,
+        { showLoader: true }
       );
 
       if (res && res.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
@@ -813,7 +820,9 @@ export class Patients implements OnInit {
   async GetPayment(patientid: any): Promise<void> {
     try {
       const response = await this.apiService.Get<any>(
-        `${ApiEndPoints.GetAllPayment}?patientId=${patientid}`);
+        `${ApiEndPoints.GetAllPayment}?patientId=${patientid}`,
+        { showLoader: true }
+      );
       if (response?.isSuccess) {
         debugger
         this.PatientPayments.set(response.data);

@@ -478,7 +478,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
 
     this.isSubmitting.set(true);
     try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.CompleteAppointment, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.CompleteAppointment, payload, { showLoader: true });
       if (res?.isSuccess) {
         this.alertService.toastSuccess(res.message || 'Appointment completed successfully!');
 

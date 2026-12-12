@@ -669,7 +669,8 @@ export class Doctordashboard implements OnInit {
 
     const res = await this.apiService.Post<PatientConsultancyDetails[]>(
       ApiEndPoints.ConsultancyPatient,
-      model
+      model,
+      { showLoader: true }
     );
 
     if (res.isSuccess && res.data) {
@@ -706,7 +707,8 @@ export class Doctordashboard implements OnInit {
 
       const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(
         ApiEndPoints.GetPractitionerAppointments,
-        model
+        model,
+        { showLoader: true }
       );
 
       if (res?.isSuccess && res.data) {
@@ -1015,7 +1017,8 @@ export class Doctordashboard implements OnInit {
     try {
       const res = await this.apiService.Post<any>(
         ApiEndPoints.UpdatePayment,
-        payload
+        payload,
+        { showLoader: true }
       );
 
       if (res?.isSuccess) {
@@ -1321,7 +1324,7 @@ export class Doctordashboard implements OnInit {
 
     this.isUpdatingConsultancy.set(true);
     try {
-      const res = await this.apiService.Post<number>(ApiEndPoints.BookConsultancy, payload);
+      const res = await this.apiService.Post<number>(ApiEndPoints.BookConsultancy, payload, { showLoader: true });
       if (res?.isSuccess) {
         this.Consultancy.update(list =>
           list.map(c =>
@@ -1427,7 +1430,7 @@ export class Doctordashboard implements OnInit {
 
     this.isAssigningPatient.set(true);
     try {
-      const res = await this.apiService.Post<number>(ApiEndPoints.AssignPatient, payload);
+      const res = await this.apiService.Post<number>(ApiEndPoints.AssignPatient, payload, { showLoader: true });
       if (res?.isSuccess) {
         if (target.referenceType === 'Consultancy') {
           this.Consultancy.update(list =>

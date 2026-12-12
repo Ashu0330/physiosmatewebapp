@@ -428,7 +428,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
           ? { clinicId: this.clinicId, ...(branchId && branchId > 0 ? { clinicBranchId: branchId } : {}) }
           : { practitionerId: this.practitionerId })
       };
-      const res = await this.apiService.Post<any>(ApiEndPoints.AddAvailability, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.AddAvailability, payload, { showLoader: true });
       if (res && (res.isSuccess || (res.isSuccess === undefined && !!res.data))) {
         this.showSuccess('Availability slot saved successfully!');
         await this.loadAvailability();
@@ -575,7 +575,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
           ? { clinicId: this.clinicId, ...(branchId && branchId > 0 ? { clinicBranchId: branchId } : {}) }
           : { practitionerId: this.practitionerId })
       };
-      const res = await this.apiService.Post<any>(ApiEndPoints.CreateAppointmentSlot, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.CreateAppointmentSlot, payload, { showLoader: true });
       if (res && res.isSuccess) {
         this.showSuccess(res.message || (this.editingAppointmentSlotId() ? 'Slot updated.' : 'Slot created.'));
         await this.loadAppointmentSlots();
@@ -671,7 +671,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         isActive: this.planIsActive(),
         benefits
       };
-      const res = await this.apiService.Post<any>(ApiEndPoints.AddProviderPlans, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.AddProviderPlans, payload, { showLoader: true });
       if (res && res.isSuccess) {
         this.showSuccess(res.message || (this.editingPlanId() ? 'Plan updated.' : 'Plan created.'));
         await this.loadProviderPlans();
@@ -754,7 +754,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         addOnName: this.addonName().trim(),
         price,
       };
-      const res = await this.apiService.Post<any>(ApiEndPoints.AddAddons, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.AddAddons, payload, { showLoader: true });
       if (res && res.isSuccess) {
         this.showSuccess(res.message || (this.editingAddonId() ? 'Add-on updated.' : 'Add-on created.'));
         await this.loadAddons();

@@ -524,7 +524,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
     );
 
     try {
-      const res = await this.apiService.Post<any>(ApiEndPoints.FinalizeConsultancy, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.FinalizeConsultancy, payload, { showLoader: true });
 
       if (res?.isSuccess) {
         // Build local record for the ledger

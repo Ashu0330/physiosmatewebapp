@@ -8,6 +8,7 @@ import { AppMessage } from '../helper/app-message';
 import { ApiResponse } from '../models/apiresponse';
 
 export interface ApiRequestOptions {
+    showLoader?: boolean;
     skipLoader?: boolean;
 }
 
@@ -42,7 +43,7 @@ export class ApiService {
     // ─── GET ────────────────────────────────────────────────────────────────────
 
     async Get<T>(apiUrl: string, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
-        const useLoader = !options?.skipLoader;
+        const useLoader = options?.showLoader === true;
         if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(
@@ -58,7 +59,7 @@ export class ApiService {
     // ─── POST ───────────────────────────────────────────────────────────────────
 
     async Post<T>(apiUrl: string, data?: any, options?: ApiRequestOptions): Promise<ApiResponse<T>> {
-        const useLoader = !options?.skipLoader;
+        const useLoader = options?.showLoader === true;
         if (useLoader) this.loader.startLoader();
         try {
             return await firstValueFrom(

@@ -969,7 +969,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
         isSoloPracticeEnabled: true,
       };
 
-      const res = await this.apiService.Post<any>(ApiEndPoints.AddPractitioner, payload);
+      const res = await this.apiService.Post<any>(ApiEndPoints.AddPractitioner, payload, { showLoader: true });
       if (res.isSuccess) {
         const updatedUser = {
           ...user,

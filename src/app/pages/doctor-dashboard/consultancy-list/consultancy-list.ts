@@ -594,7 +594,7 @@ export class ConsultancyList implements OnInit {
 
     this.isUpdatingConsultancy.set(true);
     try {
-      const res = await this.apiService.Post<number>(ApiEndPoints.BookConsultancy, payload);
+      const res = await this.apiService.Post<number>(ApiEndPoints.BookConsultancy, payload, { showLoader: true });
       if (res?.isSuccess) {
         this.consultancies.update(list =>
           list.map(c =>

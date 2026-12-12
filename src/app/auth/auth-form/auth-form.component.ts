@@ -157,7 +157,7 @@ export class AuthFormComponent extends BaseComponent implements OnInit, OnDestro
         userid: this.authService.getPendingUserId() ?? this.authService.getuserid()
       };
 
-      const res = await this.apiService.Post<any>(ApiEndPoints.VerifyOtp, model);
+      const res = await this.apiService.Post<any>(ApiEndPoints.VerifyOtp, model, { showLoader: true });
 
       if (!res.isSuccess) {
         this.alert.toastError(res.message || 'OTP verification failed. Please try again.');

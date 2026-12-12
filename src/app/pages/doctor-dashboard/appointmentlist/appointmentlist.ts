@@ -773,7 +773,8 @@ export class Appointmentlist implements OnInit {
     try {
       const res = await this.apiService.Post<any>(
         ApiEndPoints.UpdatePayment,
-        payload
+        payload,
+        { showLoader: true }
       );
 
       if (res && res.isSuccess) {
