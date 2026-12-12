@@ -43,6 +43,12 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   clinicId: number = 0;
   isSaving: boolean = false;
   isLoading: boolean = false;
+  readonly stateList = signal<any[]>([]);
+  readonly cityList = signal<any[]>([]);
+  isLoadingCities = false;
+
+
+  private latestCityLoadSeq = 0;
 
   branch: ClinicBranchViewModel = {
     id: 0,
@@ -162,6 +168,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       this.resolveClinicInfo(),
       this.loadSpecializations(),
       this.loadServices(),
+      this.loadStates()
     ]);
 
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -240,15 +247,73 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       // silently proceed
     }
   }
+  async loadStates(): Promise<void> {
+    try {
+      const res = await this.apiService.Get<any[]>(ApiEndPoints.GetAllState);
+      this.stateList.set(res.isSuccess && Array.isArray(res.data) ? res.data : []);
+    } catch {
+      this.stateList.set([]);
+    }
+  }
+  async onStateChange(stateName: string): Promise<void> {
+    this.branch.city = '';
+
+    const selectedState = this.stateList().find(
+      s => s.name?.toLowerCase() === stateName?.toLowerCase()
+    );
+
+    if (!selectedState) {
+      this.cityList.set([]);
+      return;
+    }
+
+    await this.loadCitiesForState(Number(selectedState.id));
+  }
+  async loadCitiesForState(stateId: number): Promise<void> {
+    const seq = ++this.latestCityLoadSeq;
+
+    if (!stateId || stateId <= 0) {
+      this.cityList.set([]);
+      this.isLoadingCities = false;
+      return;
+    }
+
+    this.isLoadingCities = true;
+
+    try {
+      const res = await this.apiService.Get<any[]>(
+        `${ApiEndPoints.GetAllCity}?stateId=${stateId}`
+      );
+
+      if (seq !== this.latestCityLoadSeq) return;
+
+      this.cityList.set(
+        res.isSuccess && Array.isArray(res.data) ? res.data : []
+      );
+    } catch {
+      if (seq === this.latestCityLoadSeq) {
+        this.cityList.set([]);
+      }
+    } finally {
+      if (seq === this.latestCityLoadSeq) {
+        this.isLoadingCities = false;
+      }
+    }
+  }
 
   async loadBranchDetails(id: number): Promise<void> {
     this.isLoading = true;
+
     try {
       const res = await this.relationshipService.getBranchById(id);
+
       if (res.isSuccess && res.data) {
         const d = res.data;
+
         const logoUrl = d.logoUrl || d.logo || null;
         const bannerImageUrl = d.bannerImageUrl || d.bannerImage || null;
+
+        // 1. Map branch details
         this.branch = {
           id: d.id,
           clinicId: d.clinicId,
@@ -266,36 +331,65 @@ export class BranchFormComponent implements OnInit, OnDestroy {
           logoUrl,
           bannerImageUrl,
         };
+
+        // 2. Restore clinic information
         if (d.clinicId) {
           this.clinicId = d.clinicId;
         }
-        if (logoUrl) this.clinicLogoPreview.set(logoUrl);
-        if (bannerImageUrl) this.clinicBannerPreview.set(bannerImageUrl);
-        if (Array.isArray(d.clinicGallery)) {
-          this.existingGallery.set(d.clinicGallery.filter(g => Boolean(g?.imageUrl)));
+
+        if (logoUrl) {
+          this.clinicLogoPreview.set(logoUrl);
         }
 
-        if (Array.isArray(d.services)) {
-          this.selectedServiceIds.set(
-            new Set(d.services.map(s => Number(s?.serviceId ?? s?.id ?? 0)).filter(sid => sid > 0))
+        if (bannerImageUrl) {
+          this.clinicBannerPreview.set(bannerImageUrl);
+        }
+
+        if (Array.isArray(d.clinicGallery)) {
+          this.existingGallery.set(
+            d.clinicGallery.filter(g => Boolean(g?.imageUrl))
           );
         }
 
-        const rawSpecs = Array.isArray(d.specializations) && d.specializations.length
-          ? d.specializations
-          : Array.isArray(d.specialities) ? d.specialities : [];
+        // 3. Restore services
+        if (Array.isArray(d.services)) {
+          this.selectedServiceIds.set(
+            new Set(
+              d.services
+                .map(s => Number(s?.serviceId ?? s?.id ?? 0))
+                .filter(sid => sid > 0)
+            )
+          );
+        }
+
+        // 4. Restore specializations
+        const rawSpecs =
+          Array.isArray(d.specializations) && d.specializations.length
+            ? d.specializations
+            : Array.isArray(d.specialities)
+              ? d.specialities
+              : [];
+
         if (rawSpecs.length) {
           this.selectedSpecialities.set(
             rawSpecs
-              .map(s => (typeof s === 'number' ? s : Number(s?.specializationId ?? s?.id ?? 0)))
+              .map(s =>
+                typeof s === 'number'
+                  ? s
+                  : Number(s?.specializationId ?? s?.id ?? 0)
+              )
               .filter(sid => sid > 0)
           );
         }
 
+        // 5. Restore add-ons
         if (Array.isArray(d.addOns)) {
-          this.branchAddOns.set(d.addOns.map(a => ({ ...a })));
+          this.branchAddOns.set(
+            d.addOns.map(a => ({ ...a }))
+          );
         }
 
+        // 6. Restore availabilities
         if (Array.isArray(d.availabilities)) {
           this.branchAvailabilities.set(
             d.availabilities.map(a => ({
@@ -308,6 +402,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
           );
         }
 
+        // 7. Restore appointment slots
         if (Array.isArray(d.appointmentSlots)) {
           this.branchAppointmentSlots.set(
             d.appointmentSlots.map(s => ({
@@ -320,9 +415,47 @@ export class BranchFormComponent implements OnInit, OnDestroy {
             }))
           );
         }
+
+        // 8. Restore State and City dropdowns
+        // State and City IDs are used internally only.
+        const savedStateName = (d.stateName || '').trim();
+        const savedCityName = (d.city || '').trim();
+
+        if (savedStateName) {
+          const selectedState = this.stateList().find(
+            s =>
+              s.name?.trim().toLowerCase() ===
+              savedStateName.toLowerCase()
+          );
+
+          if (selectedState) {
+            // Load cities using State ID internally
+            await this.loadCitiesForState(Number(selectedState.id));
+
+            // Restore saved city by matching its name
+            const selectedCity = this.cityList().find(
+              c =>
+                c.name?.trim().toLowerCase() ===
+                savedCityName.toLowerCase()
+            );
+
+            this.branch.city = selectedCity?.name || savedCityName;
+          } else {
+            // State not found in master list
+            this.cityList.set([]);
+            this.branch.city = savedCityName;
+          }
+        } else {
+          this.cityList.set([]);
+          this.branch.city = savedCityName;
+        }
+
       } else {
-        this.alert.toastError(res.message || 'Failed to load branch details.');
+        this.alert.toastError(
+          res.message || 'Failed to load branch details.'
+        );
       }
+
     } catch {
       this.alert.toastError('Failed to load branch details.');
     } finally {
