@@ -389,7 +389,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   resetForm(): void {
     this.editingSlotId.set(0);
-    this.selectedDay.set(1);
+    // this.selectedDay.set(1);
     this.startTime.set('09:30:00');
     this.endTime.set('10:00:00');
     this.isActive.set(true);
@@ -593,7 +593,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   resetAppointmentSlotForm(): void {
     this.editingAppointmentSlotId.set(0);
-    this.apptSlotDay.set(1);
+    // this.apptSlotDay.set(1);
     this.apptSlotStartTime.set('09:00:00');
     this.apptSlotEndTime.set('10:00:00');
     this.apptSlotMaxCapacity.set(1);
