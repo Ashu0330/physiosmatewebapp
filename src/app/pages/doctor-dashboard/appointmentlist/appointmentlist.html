@@ -470,24 +470,30 @@
                 }
 
                 <div class="mb-3">
-                  <label class="form-label small fw-bold text-muted">PAYMENT METHOD</label>
-                  <select class="form-select form-select-sm" [ngModel]="paymentMode()"
-                    (ngModelChange)="paymentMode.set($event)">
+                  <label class="form-label small fw-bold text-muted">PAYMENT METHOD <span class="text-danger">*</span></label>
+                  <select class="form-select form-select-sm" required [ngModel]="paymentMode()"
+                    (ngModelChange)="paymentMode.set($event)" [class.is-invalid]="!paymentMode().trim()">
                     <option value="Cash">Cash</option>
                     <option value="Card">Credit / Debit Card</option>
                     <option value="UPI">UPI / QR Code</option>
                     <option value="NetBanking">Net Banking</option>
                   </select>
+                  @if (!paymentMode().trim()) {
+                  <span class="text-danger small d-block mt-1">Payment method is required.</span>
+                  }
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label small fw-bold text-muted">PAYMENT STATUS</label>
-                  <select class="form-select form-select-sm" [ngModel]="paymentStatusInput()"
-                    (ngModelChange)="paymentStatusInput.set($event)">
+                  <label class="form-label small fw-bold text-muted">PAYMENT STATUS <span class="text-danger">*</span></label>
+                  <select class="form-select form-select-sm" required [ngModel]="paymentStatusInput()"
+                    (ngModelChange)="paymentStatusInput.set($event)" [class.is-invalid]="!paymentStatusInput().trim()">
                     <option value="Paid">Paid</option>
                     <option value="Due">Due</option>
                     <option value="PartiallyPaid">Partially Paid</option>
                   </select>
+                  @if (!paymentStatusInput().trim()) {
+                  <span class="text-danger small d-block mt-1">Payment status is required.</span>
+                  }
                 </div>
 
                 <div class="mb-3">
@@ -508,7 +514,7 @@
             <div class="modal-footer payment-modal-footer">
               <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
               <button type="button" class="btn btn-sm btn-primary-action" data-bs-dismiss="modal"
-                [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !activePaymentId())"
+                [disabled]="isUpdatingPayment() || !paymentMode().trim() || !paymentStatusInput().trim() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !activePaymentId())"
                 (click)="confirmPayment()">
                 {{ isUpdatingPayment() ? 'Saving...' : 'Save Payment Status' }}
               </button>

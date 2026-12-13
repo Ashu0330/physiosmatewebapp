@@ -368,7 +368,11 @@ export class ConsultancyList implements OnInit {
       return;
     }
 
-    const method = this.paymentMode()?.trim() || 'Cash';
+    const method = this.paymentMode()?.trim();
+    if (!method) {
+      this.alertService.toastWarning('Please select a payment method.');
+      return;
+    }
     const payload: PaymentModel = {
       paymentId: item.paymentId,
       amount: amount > 0 ? amount : (item.fees ?? 0),

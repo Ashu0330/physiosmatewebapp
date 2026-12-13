@@ -347,7 +347,7 @@
         } @else {
         <!-- Fees & Payment Options -->
         <div class="payment-block">
-          <label class="form-label">Treatment Fee & Payment</label>
+          <label class="form-label">Treatment Fee &amp; Payment <span class="req">*</span></label>
 
           <div class="payment-row">
             <div class="fee-input-wrap">
@@ -384,14 +384,18 @@
               </div>
 
               <div class="form-group">
-                <label class="form-sublabel">Payment Mode</label>
-                <select class="form-select" [ngModel]="paymentMode()" [disabled]="!canAddSchedule()"
+                <label class="form-sublabel">Payment Mode <span class="req">*</span></label>
+                <select class="form-select" required [ngModel]="paymentMode()" [disabled]="!canAddSchedule()"
+                  [class.is-invalid]="!paymentMode().trim()"
                   (ngModelChange)="paymentMode.set($event)">
                   <option value="UPI">UPI</option>
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
                   <option value="NetBanking">Net Banking</option>
                 </select>
+                @if (!paymentMode().trim()) {
+                <span class="field-error">Payment mode is required.</span>
+                }
               </div>
             </div>
           </div>
@@ -407,7 +411,7 @@
         @if (canAddSchedule()) {
         <div class="action-footer">
           <button type="button" class="btn-primary"
-            [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0)"
+            [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0) || (!activePlanDetails() && paymentType() === 'advance' && !paymentMode().trim())"
             (click)="submitDailyTreatment()">
             {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
           </button>
@@ -517,7 +521,7 @@
 
       <!-- Consultation Fee & Payment Status -->
       <div class="payment-block">
-        <label class="form-label">Consultation Fee &amp; Payment Status</label>
+        <label class="form-label">Consultation Fee &amp; Payment Status <span class="req">*</span></label>
         <div class="payment-row">
           <div class="fee-input-wrap">
             <span class="currency-tag">₹</span>
@@ -541,14 +545,22 @@
         <div class="advance-subform">
           <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-sublabel" for="consultancyPaymentModeSelect">Payment Mode</label>
-              <select id="consultancyPaymentModeSelect" class="form-select" [ngModel]="consultancyPaymentMode()"
+              <label class="form-sublabel" for="consultancyPaymentModeSelect">
+                Payment Mode @if (consultancyPaymentStatus() === 'Paid') { <span class="req">*</span> }
+              </label>
+              <select id="consultancyPaymentModeSelect" class="form-select"
+                [attr.required]="consultancyPaymentStatus() === 'Paid' ? true : null"
+                [class.is-invalid]="consultancyPaymentStatus() === 'Paid' && !consultancyPaymentMode().trim()"
+                [ngModel]="consultancyPaymentMode()"
                 [disabled]="!canAddSchedule()" (ngModelChange)="consultancyPaymentMode.set($event)">
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
                 <option value="Card">Card</option>
                 <option value="NetBanking">Net Banking</option>
               </select>
+              @if (consultancyPaymentStatus() === 'Paid' && !consultancyPaymentMode().trim()) {
+              <span class="field-error">Payment mode is required.</span>
+              }
             </div>
           </div>
         </div>
@@ -562,7 +574,7 @@
       @if (canAddSchedule()) {
       <div class="action-footer">
         <button type="button" class="btn-primary"
-          [disabled]="isBookingConsultancy() || !selectedPatient() || !selectedConsultancySlot() || consultancyFee() < 0 || consultancyFee() > 10000"
+          [disabled]="isBookingConsultancy() || !selectedPatient() || !selectedConsultancySlot() || !consultancyPaymentStatus().trim() || (consultancyPaymentStatus() === 'Paid' && !consultancyPaymentMode().trim()) || consultancyFee() < 0 || consultancyFee() > 10000"
           (click)="submitConsultancy()">
           {{ isBookingConsultancy() ? 'Scheduling...' : 'Schedule Consultation' }}
         </button>
@@ -786,7 +798,7 @@
 
       <!-- Payment Options for Plan -->
       <div class="payment-block">
-        <label class="form-label">Payment Terms</label>
+        <label class="form-label">Payment Terms <span class="req">*</span></label>
 
         <div class="pay-choice-pills">
           <button type="button" class="pay-pill" [class.active]="newPlanPaymentType() === 'full'"
@@ -817,21 +829,30 @@
           </div>
 
           <div class="form-group">
-            <label class="form-sublabel">Payment Mode</label>
-            <select class="form-select" [ngModel]="newPlanPaymentMode()"
+            <label class="form-sublabel">
+              Payment Mode @if (newPlanPaymentType() === 'full' || newPlanPaymentType() === 'advance') { <span class="req">*</span> }
+            </label>
+            <select class="form-select"
+              [attr.required]="(newPlanPaymentType() === 'full' || newPlanPaymentType() === 'advance') ? true : null"
+              [class.is-invalid]="(newPlanPaymentType() === 'full' || newPlanPaymentType() === 'advance') && !newPlanPaymentMode().trim()"
+              [ngModel]="newPlanPaymentMode()"
               (ngModelChange)="newPlanPaymentMode.set($event)">
               <option value="UPI">UPI</option>
               <option value="Cash">Cash</option>
               <option value="Card">Card</option>
               <option value="NetBanking">Net Banking</option>
             </select>
+            @if ((newPlanPaymentType() === 'full' || newPlanPaymentType() === 'advance') && !newPlanPaymentMode().trim()) {
+            <span class="field-error">Payment mode is required.</span>
+            }
           </div>
         </div>
       </div>
 
       @if (canAddSchedule()) {
       <div class="action-footer">
-        <button type="button" class="btn-primary" [disabled]="!selectedPatient() || isAssigningPlan()"
+        <button type="button" class="btn-primary"
+          [disabled]="!selectedPatient() || isAssigningPlan() || ((newPlanPaymentType() === 'full' || newPlanPaymentType() === 'advance') && !newPlanPaymentMode().trim())"
           (click)="submitAssignPlan()">
           {{ isAssigningPlan() ? 'Assigning Subscription...' : ('Assign Plan to ' + (selectedPatient()?.fullName ||
           'Patient')) }}

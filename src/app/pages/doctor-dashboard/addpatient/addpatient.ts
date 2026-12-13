@@ -338,6 +338,7 @@ export class Addpatient implements OnInit {
       weight: [''],
       // primaryCondition: ['General Assessment']
     });
+    this.syncPaymentValidators();
   }
 
 
@@ -359,12 +360,43 @@ export class Addpatient implements OnInit {
     return this.form?.get('visitType')?.value === 'Consultancy';
   }
 
+  get isPaymentDoneInAddPatient(): boolean {
+    const status = this.form?.get('paymentStatus')?.value;
+    return status === 'Paid' || status === 'PartiallyPaid';
+  }
+
+  private syncPaymentValidators(): void {
+    const statusCtrl = this.form?.get('paymentStatus');
+    const modeCtrl = this.form?.get('paymentMode');
+    if (!statusCtrl || !modeCtrl) return;
+
+    if (this.isConsultancyOrTreatment) {
+      statusCtrl.setValidators([Validators.required]);
+      if (this.isPaymentDoneInAddPatient) {
+        modeCtrl.setValidators([Validators.required]);
+      } else {
+        modeCtrl.clearValidators();
+      }
+    } else {
+      statusCtrl.clearValidators();
+      modeCtrl.clearValidators();
+    }
+
+    statusCtrl.updateValueAndValidity({ emitEvent: false });
+    modeCtrl.updateValueAndValidity({ emitEvent: false });
+  }
+
   // ─── Slot Loading & Dropdown Handlers ─────────────────────────────────────
   onVisitTypeChange(): void {
     this.consultancySlots.set([]);
     this.treatmentSlots.set([]);
     this.form.patchValue({ slotTime: null, startTime: '', endTime: '', appointmentSlotId: null });
+    this.syncPaymentValidators();
     this.triggerSlotLoad();
+  }
+
+  onPaymentStatusChange(): void {
+    this.syncPaymentValidators();
   }
 
   onPractitionerChange(): void {
@@ -865,6 +897,16 @@ export class Addpatient implements OnInit {
         return;
       }
     }
+    if (this.isConsultancyOrTreatment) {
+      if (!formVal.paymentStatus) {
+        this.alert.error('Please select payment status.');
+        return;
+      }
+      if ((formVal.paymentStatus === 'Paid' || formVal.paymentStatus === 'PartiallyPaid') && !formVal.paymentMode) {
+        this.alert.error('Please select payment mode.');
+        return;
+      }
+    }
 
     const branchId = this.currentBranchId;
     if (
@@ -922,41 +964,17 @@ export class Addpatient implements OnInit {
       const res: any = await this.apiService.PostForm<any>(endpoint, body);
 
       if (res && res.isSuccess) {
-        this.alert.success(res.message);
-        const p = res.data?.patient;
-        const newPtCode = `PT-${res.data?.patientId}`;
-        const newPatient = res.data.items;
-        // const newPatient: DoctorPatient = {
-        //   id: newPtCode,
-        //   patientCode: newPtCode,
-        //   fullName: p?.fullName ?? formVal.fullName.trim(),
-        //   age: p?.age ?? formVal.age ?? 0,
-        //   gender: p?.gender ?? (formVal.gender as string),
-        //   dob: p?.dob ?? formVal.dob,
-        //   phone: p?.mobile ?? formVal.mobile.trim(),
-        //   mobile: p?.mobile ?? formVal.mobile.trim(),
-        //   email: p?.email ?? formVal.email?.trim() ?? '',
-        //   address: formVal.address?.trim() ?? '',
-        //   city: p?.city ?? formVal.city?.trim() ?? '',
-        //   state: p?.state ?? formVal.state?.trim() ?? '',
-        //   photoUrl: p?.profileImage ?? this.photoPreview ?? undefined,
-        //   userId: formVal.userId ?? 1,
-        //   roleId: formVal.roleId ?? 3,
-        //   primaryCondition: 'General Assessment',
-        //   status: 'Active',
-        //   currentPlan: 'General Physiotherapy Plan',
-        //   sessionsCompleted: 0,
-        //   totalSessions: 10,
-        //   lastVisit: 'Just Registered',
-        //   nextAppointment: 'Pending Schedule',
-        //   notes: 'Registered via Add Patient form.'
-        // };
-
-        this.registeredPatient.set(newPatient);
-        this.form.patchValue({ phone: formVal.mobile.trim() });
-        this.patientAdded.emit({ ...this.form.getRawValue(), city: cityName, state: stateName });
+        const emittedPatientData: NewPatientFormData = {
+          ...formVal,
+          phone: formVal.mobile.trim(),
+          city: cityName,
+          state: stateName,
+        };
+        this.alert.success(res.message || 'Patient added successfully.');
+        this.resetForm();
+        this.patientAdded.emit(emittedPatientData);
       } else {
-        this.alert.success(res?.message || 'Failed to add patient.');
+        this.alert.error(res?.message || 'Failed to add patient.');
       }
     } catch (e: any) {
       console.error('Add patient error', e);
@@ -978,6 +996,9 @@ export class Addpatient implements OnInit {
       }
     }
     this.photoPreview = null;
+    if (this.photoInputRef?.nativeElement) {
+      this.photoInputRef.nativeElement.value = '';
+    }
     this.selectedSlot = undefined;
     this.fallbackStateName = '';
     this.fallbackCityName = '';
@@ -987,7 +1008,10 @@ export class Addpatient implements OnInit {
     this.consultancySlots.set([]);
     this.treatmentSlots.set([]);
     this.registeredPatient.set(null);
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
     void this.loadPractitioners();
+    this.cdr.markForCheck();
   }
 
   onCancel(): void {

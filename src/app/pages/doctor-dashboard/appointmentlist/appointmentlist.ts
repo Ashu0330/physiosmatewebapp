@@ -711,7 +711,11 @@ export class Appointmentlist implements OnInit {
       return;
     }
 
-    const method = this.paymentMode();
+    const method = this.paymentMode()?.trim();
+    if (!method) {
+      this.alertService.toastWarning('Please select a payment method.');
+      return;
+    }
     let payload: PaymentModel;
 
     if (item && pItems.length > 1) {

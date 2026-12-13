@@ -378,24 +378,32 @@
 
                 <div class="payment-details-form">
                   <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted" for="clPaymentMethod">PAYMENT METHOD</label>
-                    <select id="clPaymentMethod" class="form-select form-select-sm" [ngModel]="paymentMode()"
-                      (ngModelChange)="paymentMode.set($event)" name="paymentMethod" [disabled]="isUpdatingPayment()">
+                    <label class="form-label small fw-bold text-muted" for="clPaymentMethod">PAYMENT METHOD <span class="text-danger">*</span></label>
+                    <select id="clPaymentMethod" class="form-select form-select-sm" required [ngModel]="paymentMode()"
+                      (ngModelChange)="paymentMode.set($event)" name="paymentMethod" [disabled]="isUpdatingPayment()"
+                      [class.is-invalid]="!paymentMode().trim()">
                       @for (opt of paymentMethodOptions; track opt.value) {
                       <option [value]="opt.value">{{ opt.label }}</option>
                       }
                     </select>
+                    @if (!paymentMode().trim()) {
+                    <span class="text-danger small d-block mt-1">Payment method is required.</span>
+                    }
                   </div>
 
                   <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted" for="clPaymentStatus">PAYMENT STATUS</label>
+                    <label class="form-label small fw-bold text-muted" for="clPaymentStatus">PAYMENT STATUS <span class="text-danger">*</span></label>
                     <select id="clPaymentStatus" class="form-select form-select-sm" required
                       [ngModel]="paymentStatusInput()" (ngModelChange)="paymentStatusInput.set($event)"
-                      name="paymentStatus" [disabled]="isUpdatingPayment()">
+                      name="paymentStatus" [disabled]="isUpdatingPayment()"
+                      [class.is-invalid]="!paymentStatusInput().trim()">
                       @for (opt of paymentStatusOptions; track opt.value) {
                       <option [value]="opt.value">{{ opt.label }}</option>
                       }
                     </select>
+                    @if (!paymentStatusInput().trim()) {
+                    <span class="text-danger small d-block mt-1">Payment status is required.</span>
+                    }
                   </div>
 
                   <div class="mb-3">
@@ -417,7 +425,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal"
                   #paymentModalCloseBtn [disabled]="isUpdatingPayment()">Cancel</button>
                 <button type="submit" class="btn btn-sm btn-primary-action"
-                  [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || !item.paymentId">
+                  [disabled]="isUpdatingPayment() || !paymentMode().trim() || !paymentStatusInput().trim() || paymentAmount() < 0 || paymentAmount() > 10000 || !item.paymentId">
                   {{ isUpdatingPayment() ? 'Submitting...' : 'Save Payment Status' }}
                 </button>
               </div>

@@ -955,8 +955,12 @@ export class Doctordashboard implements OnInit {
       this.alertService.toastWarning('Payment amount must be between ₹0 and ₹10,000.');
       return;
     }
-    debugger
-    const method = this.paymentMethod()?.trim() || 'Cash';
+
+    const method = this.paymentMethod()?.trim();
+    if (!method) {
+      this.alertService.toastWarning('Please select a payment method.');
+      return;
+    }
     let payload: PaymentModel;
 
     if (appt && pItems.length > 1) {

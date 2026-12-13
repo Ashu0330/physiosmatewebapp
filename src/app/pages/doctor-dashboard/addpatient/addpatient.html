@@ -299,24 +299,36 @@
 
         <!-- Payment Mode -->
         <div class="form-group">
-          <label class="form-label" for="payment-mode">Payment Mode</label>
-          <select id="payment-mode" formControlName="paymentMode" class="form-select">
+          <label class="form-label" for="payment-mode">
+            Payment Mode @if (isPaymentDoneInAddPatient) { <span class="req">*</span> }
+          </label>
+          <select id="payment-mode" formControlName="paymentMode" class="form-select"
+            [attr.required]="isPaymentDoneInAddPatient ? true : null"
+            [class.is-invalid]="form.get('paymentMode')?.invalid && (form.get('paymentMode')?.touched || form.get('paymentMode')?.dirty)">
             <option [ngValue]="null" disabled>Select payment mode</option>
             <option value="Upi">UPI</option>
             <option value="Cash">Cash</option>
             <option value="Card">Card</option>
           </select>
+          @if (form.get('paymentMode')?.invalid && (form.get('paymentMode')?.touched || form.get('paymentMode')?.dirty)) {
+          <span class="field-error">Payment mode is required.</span>
+          }
         </div>
 
         <!-- Payment Status -->
         <div class="form-group">
-          <label class="form-label" for="payment-status">Payment Status</label>
-          <select id="payment-status" formControlName="paymentStatus" class="form-select">
+          <label class="form-label" for="payment-status">Payment Status <span class="req">*</span></label>
+          <select id="payment-status" formControlName="paymentStatus" class="form-select" required
+            (change)="onPaymentStatusChange()"
+            [class.is-invalid]="form.get('paymentStatus')?.invalid && (form.get('paymentStatus')?.touched || form.get('paymentStatus')?.dirty)">
             <option [ngValue]="null" disabled>Select payment status</option>
             <option value="Paid">Paid</option>
             <option value="Due">Due</option>
             <option value="PartiallyPaid">Partially Paid</option>
           </select>
+          @if (form.get('paymentStatus')?.invalid && (form.get('paymentStatus')?.touched || form.get('paymentStatus')?.dirty)) {
+          <span class="field-error">Payment status is required.</span>
+          }
         </div>
         }
       </div>

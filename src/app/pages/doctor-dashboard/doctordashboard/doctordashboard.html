@@ -761,23 +761,31 @@
                       }
 
                       <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">PAYMENT METHOD</label>
-                        <select class="form-select form-select-sm" [ngModel]="paymentMethod()"
-                          (ngModelChange)="paymentMethod.set($event)" name="paymentMethod">
+                        <label class="form-label small fw-bold text-muted">PAYMENT METHOD <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" required [ngModel]="paymentMethod()"
+                          (ngModelChange)="paymentMethod.set($event)" name="paymentMethod"
+                          [class.is-invalid]="!paymentMethod().trim()">
                           @for (opt of paymentMethodOptions; track opt.value) {
                           <option [value]="opt.value">{{ opt.label }}</option>
                           }
                         </select>
+                        @if (!paymentMethod().trim()) {
+                        <span class="text-danger small d-block mt-1">Payment method is required.</span>
+                        }
                       </div>
 
                       <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">PAYMENT STATUS</label>
+                        <label class="form-label small fw-bold text-muted">PAYMENT STATUS <span class="text-danger">*</span></label>
                         <select class="form-select form-select-sm" required [ngModel]="paymentStatus()"
-                          (ngModelChange)="paymentStatus.set($event)" name="paymentStatus">
+                          (ngModelChange)="paymentStatus.set($event)" name="paymentStatus"
+                          [class.is-invalid]="!paymentStatus().trim()">
                           @for (opt of paymentStatusOptions; track opt.value) {
                           <option [value]="opt.value">{{ opt.label }}</option>
                           }
                         </select>
+                        @if (!paymentStatus().trim()) {
+                        <span class="text-danger small d-block mt-1">Payment status is required.</span>
+                        }
                       </div>
 
                       <div class="mb-3">
@@ -802,7 +810,7 @@
                       Cancel
                     </button>
                     <button type="submit" class="payment-submit-button"
-                      [disabled]="isUpdatingPayment() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !item.paymentId)">
+                      [disabled]="isUpdatingPayment() || !paymentMethod().trim() || !paymentStatus().trim() || paymentAmount() < 0 || paymentAmount() > 10000 || (paymentItems().length > 1 && selectedCount() === 0) || (paymentItems().length <= 1 && !item.paymentId)">
                       {{ isUpdatingPayment() ? 'Submitting...' : 'Submit' }}
                     </button>
                   </div>

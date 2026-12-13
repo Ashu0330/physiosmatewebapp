@@ -855,6 +855,11 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         return;
       }
 
+      if (isAdvance && !this.paymentMode()?.trim()) {
+        this.alertService.toastError('Please select a payment mode.');
+        return;
+      }
+
       due = Math.max(0, fee - adv);
       apiPaymentStatus = 'Due';
       uiPaymentStatus = 'Due';
@@ -862,7 +867,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
       if (isAdvance && adv > 0) {
         payloadAmount = adv;
-        payloadPaymentMode = this.paymentMode();
+        payloadPaymentMode = this.paymentMode()?.trim() || null;
         if (due === 0) {
           apiPaymentStatus = 'Paid';
           uiPaymentStatus = 'Paid';
@@ -1083,6 +1088,14 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
     const payStatus = this.consultancyPaymentStatus();
     const payMode = this.consultancyPaymentMode();
+    if (!payStatus?.trim()) {
+      this.alertService.toastError('Please select a consultation payment status.');
+      return;
+    }
+    if (payStatus === 'Paid' && !payMode?.trim()) {
+      this.alertService.toastError('Please select a consultation payment mode.');
+      return;
+    }
     const payload: BookConsultancyByProviderRequest = {
       id: 0,
       slotId: slot.id,
@@ -1646,9 +1659,14 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
     const planPrice = plan?.price ?? this.newPlanPrice();
     const payType = this.newPlanPaymentType();
-    const payMethod = this.newPlanPaymentMode();
+    const payMethod = this.newPlanPaymentMode()?.trim();
     const adv = this.newPlanAdvance();
     const due = this.assignBalanceDue();
+
+    if ((payType === 'full' || payType === 'advance') && !payMethod) {
+      this.alertService.toastError('Please select a payment mode.');
+      return;
+    }
 
     let paymentStatus = 'Due';
     let paidAmount = 0;

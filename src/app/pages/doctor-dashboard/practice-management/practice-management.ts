@@ -60,11 +60,13 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   readonly appointmentSlotsByDay = computed<{ dayName: string; dayOfWeek: number; slots: AvailabilitySlot[] }[]>(() => {
     const map = new Map<number, AvailabilitySlot[]>();
     for (const slot of this.appointmentSlots()) {
-      if (!map.has(slot.dayOfWeek)) map.set(slot.dayOfWeek, []);
-      map.get(slot.dayOfWeek)!.push(slot);
+      const dayKey = this.normalizeDayOfWeek(slot.dayOfWeek);
+      if (!map.has(dayKey)) map.set(dayKey, []);
+      map.get(dayKey)!.push(slot);
     }
+    const displayOrder = (day: number): number => (day === 0 ? 7 : day);
     return Array.from(map.entries())
-      .sort((a, b) => a[0] - b[0])
+      .sort((a, b) => displayOrder(a[0]) - displayOrder(b[0]))
       .map(([day, daySlots]) => ({
         dayOfWeek: day,
         dayName: daySlots[0]?.dayOfWeekName || this.getDayName(day),
@@ -401,7 +403,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('You do not have permission to save availability slots.');
       return;
     }
-    if (!this.selectedDay() || !this.startTime() || !this.endTime()) {
+    const day = this.toNullableNumberValue(this.selectedDay());
+    if (day === null || day < 0 || day > 6 || !this.startTime() || !this.endTime()) {
       this.showError('Please select day, start time and end time.');
       return;
     }
@@ -418,7 +421,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     try {
       const payload: any = {
         id: Number(this.editingSlotId() || 0),
-        dayOfWeek: Number(this.selectedDay()),
+        dayOfWeek: this.normalizeDayOfWeek(day),
         startTime: this.startTime(),
         endTime: this.endTime(),
         isActive: this.isActive(),
@@ -446,17 +449,24 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   onEditSlot(day: Availability, slot: slots): void {
     this.editingSlotId.set(slot.id || 0);
-    this.selectedDay.set(day.dayOfWeek);
+    this.selectedDay.set(this.normalizeDayOfWeek(day.dayOfWeek));
     this.startTime.set(this.normalizeTime(slot.startTime));
     this.endTime.set(this.normalizeTime(slot.endTime));
     this.isActive.set(slot.isActive !== false);
   }
 
+  private normalizeDayOfWeek(dayNumber: unknown): number {
+    const n = Number(dayNumber);
+    if (!Number.isFinite(n) || n < 0) return 1;
+    if (n === 7) return 0;
+    return Math.min(6, Math.trunc(n));
+  }
+
   getDayName(dayNumber: number): string {
-    const day = this.daysList.find(d => d.id === Number(dayNumber));
+    const normalized = this.normalizeDayOfWeek(dayNumber);
+    const day = this.daysList.find(d => d.id === normalized);
     if (day) return day.name;
-    if (dayNumber === 0 || dayNumber === 7) return 'Sunday';
-    return 'Monday';
+    return normalized === 0 ? 'Sunday' : 'Monday';
   }
 
   formatTime(timeStr: string): string {
@@ -536,7 +546,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('You do not have permission to save treatment slots.');
       return;
     }
-    if (!this.apptSlotDay() || !this.apptSlotStartTime() || !this.apptSlotEndTime()) {
+    const day = this.toNullableNumberValue(this.apptSlotDay());
+    if (day === null || day < 0 || day > 6 || !this.apptSlotStartTime() || !this.apptSlotEndTime()) {
       this.showError('Please select day, start time and end time.');
       return;
     }
@@ -562,7 +573,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       const now = new Date().toISOString();
       const payload: any = {
         id: this.editingAppointmentSlotId(),
-        dayOfWeek: Number(this.apptSlotDay()),
+        dayOfWeek: this.normalizeDayOfWeek(day),
         startTime: this.apptSlotStartTime(),
         endTime: this.apptSlotEndTime(),
         maxCapacity: Number(this.apptSlotMaxCapacity()),
@@ -602,7 +613,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   onEditAppointmentSlot(slot: AvailabilitySlot): void {
     this.editingAppointmentSlotId.set(slot.id);
-    this.apptSlotDay.set(slot.dayOfWeek);
+    this.apptSlotDay.set(this.normalizeDayOfWeek(slot.dayOfWeek));
     this.apptSlotStartTime.set(this.normalizeTime(slot.startTime));
     this.apptSlotEndTime.set(this.normalizeTime(slot.endTime));
     this.apptSlotMaxCapacity.set(slot.maxCapacity);
