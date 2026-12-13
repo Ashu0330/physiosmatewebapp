@@ -12,8 +12,18 @@ import { PRIVATE_NOINDEX_PREFIXES } from './app/helper/seo-constants';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const configuredHosts = (process.env['NG_ALLOWED_HOSTS'] || '')
-  .split(',')
+const vercelHosts = [
+  process.env['VERCEL_URL'],
+  process.env['VERCEL_BRANCH_URL'],
+  process.env['VERCEL_PROJECT_PRODUCTION_URL'],
+]
+  .map((host) => (host || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, ''))
+  .filter(Boolean);
+
+const configuredHosts = [
+  ...(process.env['NG_ALLOWED_HOSTS'] || '').split(','),
+  ...vercelHosts,
+]
   .map((host) => host.trim())
   .filter(Boolean);
 
