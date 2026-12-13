@@ -1,79 +1,156 @@
 <section class="physios-tab-panel">
   <div class="physios-subtabs">
-    <button type="button" class="subtab-item active">Payment Options</button>
-    <button type="button" class="subtab-item">HealthCash History</button>
-    <button type="button" class="subtab-item">Invoices</button>
+    <button type="button" class="subtab-item active">Billing &amp; Payment Records</button>
+    <div class="subtabs-right-action">
+      @if (PatientPayments().length > 0) {
+      <span class="payment-total-pill">
+        Total Paid / Billed ({{ totalPaymentCount() }}): <strong>&#8377;{{ totalPaymentAmount() | number:'1.0-2' }}</strong>
+      </span>
+      }
+      <button type="button" class="btn-refresh-payments" [disabled]="isLoading()" (click)="GetPayment()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>{{ isLoading() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+    </div>
   </div>
 
   <div class="tab-body-wrap">
-    <div class="physios-cash-card">
-      <div class="cash-brand-logo">
-        <span class="p-dot"></span>
-        <span class="p-letter">p</span>
-        <span class="p-dot"></span>
-      </div>
-      <span class="cash-balance-text">Physios HealthCash Balance: <strong>200.0</strong></span>
+    @if (isLoading()) {
+    <app-skeleton-loader variant="list" [rows]="3" message="Loading payment records..."></app-skeleton-loader>
+    } @else if (PatientPayments().length === 0) {
+    <div class="physios-empty-box">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+        <line x1="2" y1="10" x2="22" y2="10"></line>
+      </svg>
+      <p>No payment records found.</p>
     </div>
+    } @else {
+    <div class="payment-date-groups-container">
+      @for (group of PatientPayments(); track group.date || $index) {
+      <div class="payment-date-card">
+        <!-- Date Header -->
+        <div class="payment-date-card-header">
+          <div class="payment-date-left">
+            @if (group.date) {
+            <div class="c-date-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span class="c-date-text">{{ group.date | date:'dd MMM yyyy' }}</span>
+            </div>
+            }
+            <span class="payment-count-badge">
+              {{ getGroupTotalCount(group) }} {{ getGroupTotalCount(group) === 1 ? 'Payment' : 'Payments' }}
+            </span>
+          </div>
+          <div class="payment-date-right">
+            <span class="subtotal-label">Total Amount:</span>
+            <span class="payment-total-chip">&#8377;{{ getGroupTotalAmount(group) | number:'1.0-2' }}</span>
+          </div>
+        </div>
 
-    <div class="minimal-invoices-section">
-      <h4 class="sub-section-title">Recent Invoices</h4>
-      <table class="minimal-table">
-        <thead>
-          <tr>
-            <th>Invoice No</th>
-            <th>Description</th>
-            <th>Date</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th class="text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (payment of payments; track payment.id) {
-          <tr>
-            <td><span class="txt-code">{{ payment.invoiceNumber }}</span></td>
-            <td>
-              <span class="txt-main">{{ payment.title }}</span>
-              <span class="txt-muted-sm">{{ payment.providerName }}</span>
-            </td>
-            <td><span class="txt-muted">{{ payment.date }}</span></td>
-            <td><strong>₹ {{ payment.amount | number }}</strong></td>
-            <td>
-              <span class="txt-status" [class.success]="payment.status === 'Paid'">{{ payment.status }}</span>
-            </td>
-            <td class="text-right">
-              <button type="button" class="link-btn-sm" (click)="openInvoice(payment)">View Invoice</button>
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
+        <!-- Table for this Date's payments -->
+        <div class="subtab-table-box">
+          <table class="minimal-table">
+            <thead>
+              <tr>
+                <th>Payment #</th>
+                <th>Service Date</th>
+                <th>Service / Reference</th>
+                <th>Provider</th>
+                <th>Amount</th>
+                <th>Payment Mode</th>
+                <th>Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inv of getGroupPayments(group); track inv.id || $index) {
+              <tr>
+                <td><span class="txt-code">#{{ inv.id }}</span></td>
+                <td>
+                  <span class="txt-main">
+                    {{ (inv.serviceDate || inv.paidAt || group.date) | date:'dd/MM/yyyy' }}
+                  </span>
+                  @if (inv.paidAt) {
+                  <span class="txt-muted-sm">{{ inv.paidAt | date:'shortTime' }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="txt-main">{{ inv.referenceType || 'Consultancy' }}</span>
+                  @if (inv.addOnName) {
+                  <span class="txt-muted-sm">{{ inv.addOnName }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="provider-type-tag">{{ inv.providerType || 'Practitioner' }}</span>
+                </td>
+                <td><strong class="payment-amount">&#8377;{{ inv.amount | number:'1.0-2' }}</strong></td>
+                <td><span class="tag-chip">{{ inv.paymentMethod || '—' }}</span></td>
+                <td>
+                  <span class="txt-status" [ngClass]="getPaymentStatusClass(inv.paymentStatus)">
+                    {{ formatStatusLabel(inv.paymentStatus) }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="link-btn-sm" (click)="openInvoice(inv, group)">Receipt</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      }
     </div>
+    }
   </div>
 </section>
 
-<!-- MODAL: INVOICE RECEIPT -->
-@if (showInvoiceModal && selectedPayment) {
-<div class="minimal-modal-overlay" (click)="closeInvoice()">
+<!-- MODAL: PAYMENT RECEIPT -->
+@if (showInvoiceModal() && selectedPayment(); as inv) {
+<div class="minimal-modal-overlay" role="dialog" aria-modal="true" (click)="closeInvoice()">
   <div class="minimal-modal-box" (click)="$event.stopPropagation()">
     <div class="modal-top">
-      <h3 class="modal-heading">Invoice: {{ selectedPayment.invoiceNumber }}</h3>
-      <button type="button" class="close-x" (click)="closeInvoice()">&times;</button>
+      <h3 class="modal-heading">Payment Receipt #{{ inv.id }}</h3>
+      <button type="button" class="close-x" aria-label="Close receipt" (click)="closeInvoice()">&times;</button>
     </div>
     <div class="modal-content">
       <div class="inv-summary">
-        <p><strong>Billed To:</strong> {{ currentUser?.fullName || 'Himanshu Suman' }}</p>
-        <p><strong>Provider:</strong> {{ selectedPayment.providerName }}</p>
-        <p><strong>Date:</strong> {{ selectedPayment.date }}</p>
-        <p><strong>Service:</strong> {{ selectedPayment.title }}</p>
-        <p><strong>Amount:</strong> ₹ {{ selectedPayment.amount | number }}</p>
-        <p><strong>Payment Mode:</strong> {{ selectedPayment.paymentMethod }}</p>
-        <p><strong>Status:</strong> {{ selectedPayment.status }}</p>
+        @if (currentUser()?.fullName) {
+        <p><strong>Billed To:</strong> {{ currentUser()?.fullName }}</p>
+        }
+        @if (inv.transactionId) {
+        <p><strong>Transaction ID:</strong> {{ inv.transactionId }}</p>
+        }
+        <p><strong>Service / Reference:</strong> {{ inv.referenceType || 'Consultancy' }}
+          @if (inv.addOnName) { ({{ inv.addOnName }}) }
+        </p>
+        <p><strong>Provider:</strong> {{ inv.providerType || 'Practitioner' }}</p>
+        @if (inv.serviceDate || selectedGroupDate()) {
+        <p><strong>Service Date:</strong> {{ (inv.serviceDate || selectedGroupDate()) | date:'dd MMM yyyy' }}</p>
+        }
+        @if (inv.paidAt) {
+        <p><strong>Paid At:</strong> {{ inv.paidAt | date:'dd MMM yyyy, hh:mm a' }}</p>
+        }
+        <p><strong>Amount:</strong> &#8377;{{ inv.amount | number:'1.0-2' }}</p>
+        <p><strong>Payment Mode:</strong> {{ inv.paymentMethod || '—' }}</p>
+        <p><strong>Status:</strong> {{ formatStatusLabel(inv.paymentStatus) }}</p>
       </div>
     </div>
     <div class="modal-bottom">
       <button type="button" class="btn-modal-cancel" (click)="closeInvoice()">Close</button>
-      <button type="button" class="physios-action-btn" onclick="window.print()">Print</button>
+      <button type="button" class="physios-action-btn" (click)="printReceipt()">Print</button>
     </div>
   </div>
 </div>
