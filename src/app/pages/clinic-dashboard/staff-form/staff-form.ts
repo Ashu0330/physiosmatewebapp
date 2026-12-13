@@ -14,6 +14,12 @@ import {
   ClinicUserRoles,
   RemoveClinicUserViewModel
 } from '../../../models/clinic.model';
+import { ImageCropperModalComponent } from '../../../shared/components/image-cropper-modal/image-cropper-modal.component';
+import {
+  ImageCropQueueSession,
+  ImageCropResult,
+  croppedBlobToFile,
+} from '../../../shared/components/image-cropper-modal/image-cropper-modal.types';
 
 interface RoleOption {
   id: number | null;
@@ -26,7 +32,7 @@ interface RoleOption {
 @Component({
   selector: 'app-staff-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, ImageCropperModalComponent],
   templateUrl: './staff-form.html',
   styleUrl: './staff-form.css'
 })
@@ -161,7 +167,10 @@ export class StaffFormComponent implements OnInit, OnDestroy {
     this.updateField('clinicBranchId', parsed && parsed > 0 ? parsed : null);
   }
 
+  readonly cropSession = new ImageCropQueueSession<'staff-avatar'>();
+
   ngOnDestroy(): void {
+    this.cropSession.close();
     this.revokePreviewObjectUrl();
   }
 
@@ -179,25 +188,24 @@ export class StaffFormComponent implements OnInit, OnDestroy {
   onProfileImageChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
 
-    if (!this.ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      this.alert.toastError('Only JPG, PNG, or WebP images are allowed.');
-      input.value = '';
-      return;
-    }
-    if (file.size > this.MAX_IMAGE_SIZE_BYTES) {
-      this.alert.toastError('Image size must be less than 5 MB.');
-      input.value = '';
-      return;
-    }
+    this.cropSession.openSingle('staff-avatar', 'practitioner-avatar', file);
+  }
 
+  onCropperSaved(result: ImageCropResult): void {
+    const croppedFile = croppedBlobToFile(result);
     this.revokePreviewObjectUrl();
-    const previewUrl = URL.createObjectURL(file);
+    const previewUrl = URL.createObjectURL(croppedFile);
     this.objectUrlToRevoke = previewUrl;
-    this.profileImageFile.set(file);
+    this.profileImageFile.set(croppedFile);
     this.profileImagePreview.set(previewUrl);
-    input.value = '';
+    this.cropSession.advance();
+  }
+
+  onCropperCancelled(): void {
+    this.cropSession.close();
   }
 
   removeProfileImage(): void {

@@ -1097,4 +1097,14 @@
 </div>
 </form>
 }
+
+<app-image-cropper-modal
+  [isOpen]="cropSession.isOpen()"
+  [sourceFile]="cropSession.currentFile()"
+  [preset]="cropSession.currentPreset()"
+  [queueIndex]="cropSession.queueIndex()"
+  [queueTotal]="cropSession.queueTotal()"
+  (cropped)="onCropperSaved($event)"
+  (cancelled)="onCropperCancelled()"
+></app-image-cropper-modal>
 </div>

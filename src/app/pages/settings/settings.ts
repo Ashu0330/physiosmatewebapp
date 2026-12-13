@@ -3,6 +3,13 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BaseComponent } from '../../helper/base-component';
 import { SharedModule } from '../../shared/shared-module';
+import { ImageCropperModalComponent } from '../../shared/components/image-cropper-modal/image-cropper-modal.component';
+import {
+  ImageCropQueueSession,
+  ImageCropResult,
+  croppedBlobToFile,
+  revokeBlobUrl,
+} from '../../shared/components/image-cropper-modal/image-cropper-modal.types';
 import { ApiEndPoints } from '../../helper/api-endpoints';
 import {
   UserProfileModel,
@@ -41,7 +48,7 @@ export interface FaqItem {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, ImageCropperModalComponent],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
@@ -88,6 +95,9 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   readonly totalClinicGalleryCount = computed(
     () => this.existingClinicGallery().length + this.clinicMediaFiles().length
   );
+  readonly cropSession = new ImageCropQueueSession<
+    'profile' | 'clinic-logo' | 'clinic-banner' | 'clinic-gallery'
+  >();
 
   // ── Services / Specializations / Languages / Location (role 2 & 3) ───────
   readonly serviceList = signal<ServiceItem[]>([]);
@@ -362,6 +372,8 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cropSession.close();
+    revokeBlobUrl(this.photoPreview());
     this.revokeClinicObjectUrls();
   }
 
@@ -390,30 +402,15 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   // ── Profile Photo Upload & Management ────────────────────────────────────
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
 
-    const file = input.files[0];
-    if (file.size > 5 * 1024 * 1024) {
-      this.alert.toastWarning('Photo size must be under 5MB.');
-      return;
-    }
-
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-    if (!validTypes.includes(file.type)) {
-      this.alert.toastWarning('Supported image formats: JPG, PNG, WEBP.');
-      return;
-    }
-
-    this.photoFile = file;
-    const reader = new FileReader();
-    reader.onload = (e: ProgressEvent<FileReader>) => {
-      this.photoPreview.set(e.target?.result as string);
-      this.alert.toastSuccess('Profile photo uploaded. Click Save to apply.');
-    };
-    reader.readAsDataURL(file);
+    this.cropSession.openSingle('profile', 'practitioner-avatar', file);
   }
 
   removePhoto(): void {
+    revokeBlobUrl(this.photoPreview());
     this.photoPreview.set(null);
     this.photoFile = null;
     this.alert.toastInfo('Photo removed.');
@@ -522,12 +519,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   onClinicLogoChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || !this.validateImageFile(file)) return;
-
-    this.safeRevoke(this.clinicLogoPreview());
-    this.clinicLogoFile.set(file);
-    this.clinicLogoPreview.set(URL.createObjectURL(file));
     input.value = '';
+    if (!file) return;
+
+    this.cropSession.openSingle('clinic-logo', 'clinic-logo', file);
   }
 
   removeClinicLogo(): void {
@@ -545,12 +540,10 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   onClinicBannerChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || !this.validateImageFile(file, this.MAX_BANNER_SIZE_BYTES)) return;
-
-    this.safeRevoke(this.clinicBannerPreview());
-    this.clinicBannerFile.set(file);
-    this.clinicBannerPreview.set(URL.createObjectURL(file));
     input.value = '';
+    if (!file) return;
+
+    this.cropSession.openSingle('clinic-banner', 'clinic-banner', file);
   }
 
   removeClinicBanner(): void {
@@ -568,32 +561,80 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
   onClinicMediaChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const incoming = Array.from(input.files || []);
+    input.value = '';
     if (!incoming.length) return;
 
     const remaining = this.CLINIC_MEDIA_MAX - this.totalClinicGalleryCount();
-    const validFiles: File[] = [];
+    if (remaining <= 0) {
+      this.alert.toastWarning(
+        `You can have at most ${this.CLINIC_MEDIA_MAX} clinic photos.`
+      );
+      return;
+    }
 
+    if (incoming.length === 1) {
+      this.cropSession.openBatch('clinic-gallery', 'clinic-gallery', [incoming[0]]);
+      return;
+    }
+
+    const queuedFiles: File[] = [];
     for (const file of incoming) {
-      if (validFiles.length >= remaining) {
+      if (queuedFiles.length >= remaining) {
         this.alert.toastWarning(
-          `You can have at most ${this.CLINIC_MEDIA_MAX} clinic photos. Remaining slots: ${Math.max(0, remaining)}.`
+          `You can have at most ${this.CLINIC_MEDIA_MAX} clinic photos. Remaining slots: ${remaining}.`
         );
         break;
       }
       if (this.validateImageFile(file)) {
-        validFiles.push(file);
+        queuedFiles.push(file);
       }
     }
 
-    const currentFiles = [...this.clinicMediaFiles()];
-    const currentPreviews = [...this.clinicMediaPreviews()];
-    validFiles.forEach(file => {
-      currentFiles.push(file);
-      currentPreviews.push({ url: URL.createObjectURL(file), name: file.name });
-    });
-    this.clinicMediaFiles.set(currentFiles);
-    this.clinicMediaPreviews.set(currentPreviews);
-    input.value = '';
+    this.cropSession.openBatch('clinic-gallery', 'clinic-gallery', queuedFiles);
+  }
+
+  onCropperSaved(result: ImageCropResult): void {
+    const target = this.cropSession.currentTarget();
+    if (!target) return;
+
+    const croppedFile = croppedBlobToFile(result);
+    const previewUrl = URL.createObjectURL(croppedFile);
+
+    switch (target) {
+      case 'profile': {
+        revokeBlobUrl(this.photoPreview());
+        this.photoFile = croppedFile;
+        this.photoPreview.set(previewUrl);
+        this.alert.toastSuccess('Profile photo cropped. Click Save to apply.');
+        break;
+      }
+      case 'clinic-logo': {
+        this.safeRevoke(this.clinicLogoPreview());
+        this.clinicLogoFile.set(croppedFile);
+        this.clinicLogoPreview.set(previewUrl);
+        break;
+      }
+      case 'clinic-banner': {
+        this.safeRevoke(this.clinicBannerPreview());
+        this.clinicBannerFile.set(croppedFile);
+        this.clinicBannerPreview.set(previewUrl);
+        break;
+      }
+      case 'clinic-gallery': {
+        this.clinicMediaFiles.update((files) => [...files, croppedFile]);
+        this.clinicMediaPreviews.update((previews) => [
+          ...previews,
+          { url: previewUrl, name: croppedFile.name },
+        ]);
+        break;
+      }
+    }
+
+    this.cropSession.advance();
+  }
+
+  onCropperCancelled(): void {
+    this.cropSession.close();
   }
 
   removeExistingClinicGallery(galleryId: number): void {
