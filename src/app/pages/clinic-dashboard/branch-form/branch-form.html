@@ -4,7 +4,7 @@
     <!-- Top Header Ribbon -->
     <div class="form-header-row">
       <div class="header-titles">
-        <h1 class="form-title">{{ isEditMode ? 'Edit Branch' : 'Add New Branch' }}</h1>
+        <h1 class="form-title">{{ isEditMode() ? 'Edit Branch' : 'Add New Branch' }}</h1>
         <p class="form-subtitle">Configure branch profile, branding, specializations, services, add-ons, availability
           and appointment slots.</p>
       </div>
@@ -21,7 +21,7 @@
     </div>
 
     <!-- Loading State -->
-    @if (isLoading) {
+    @if (isLoading()) {
     <div class="loading-state">
       <div class="spinner-border text-teal" role="status">
         <span class="visually-hidden">Loading branch details...</span>
@@ -31,7 +31,7 @@
     }
 
     <!-- Form Container -->
-    @if (!isLoading) {
+    @if (!isLoading()) {
     <form (ngSubmit)="onSubmit()" class="branch-card-form">
 
       <!-- ───────────────────────────────────────────────────────────── -->
@@ -110,9 +110,9 @@
               CITY <span class="required-asterisk">*</span>
             </label>
             <select class="form-input" name="city" [(ngModel)]="branch.city"
-              [disabled]="!branch.stateName || isLoadingCities" required>
+              [disabled]="!branch.stateName || isLoadingCities()" required>
               <option value="">
-                {{ isLoadingCities ? 'Loading cities...' : 'Select City' }}
+                {{ isLoadingCities() ? 'Loading cities...' : 'Select City' }}
               </option>
               <option *ngFor="let city of cityList()" [value]="city.name">
                 {{ city.name }}
@@ -712,13 +712,13 @@
   <!-- Bottom Actions Bar                                            -->
   <!-- ───────────────────────────────────────────────────────────── -->
   <div class="form-actions-bar">
-    <button type="button" class="btn-clear" (click)="clearForm()" [disabled]="isSaving">
+    <button type="button" class="btn-clear" (click)="clearForm()" [disabled]="isSaving()">
       Clear Form
     </button>
 
-    @if (canSaveBranch) {
-    <button type="submit" class="btn-submit" [disabled]="isSaving">
-      @if (isSaving) {
+    @if (canSaveBranch()) {
+    <button type="submit" class="btn-submit" [disabled]="isSaving()">
+      @if (isSaving()) {
       <span class="spinner-border spinner-border-sm me-1" role="status"></span>
       Saving...
       } @else {
@@ -727,7 +727,7 @@
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
       </svg>
-      {{ isEditMode ? 'Save Changes' : 'Add Branch' }}
+      {{ isEditMode() ? 'Save Changes' : 'Add Branch' }}
       }
     </button>
     }

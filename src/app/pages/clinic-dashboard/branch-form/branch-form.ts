@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
@@ -24,12 +24,13 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   private authService = inject(Authservice);
   private permissionService = inject(ClinicPermissionService);
   private apiService = inject(ApiService);
+  private cdr = inject(ChangeDetectorRef);
 
-  get canSaveBranch(): boolean {
-    return this.isEditMode
+  readonly canSaveBranch = computed(() =>
+    this.isEditMode()
       ? this.permissionService.canEdit('branches')
-      : this.permissionService.canAdd('branches');
-  }
+      : this.permissionService.canAdd('branches')
+  );
   private alert = inject(SweetAlertService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -38,14 +39,14 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   readonly clinicBannerInput = viewChild<ElementRef<HTMLInputElement>>('clinicBannerInput');
   readonly clinicMediaInput = viewChild<ElementRef<HTMLInputElement>>('clinicMediaInput');
 
-  isEditMode: boolean = false;
+  readonly isEditMode = signal<boolean>(false);
   branchId: number = 0;
   clinicId: number = 0;
-  isSaving: boolean = false;
-  isLoading: boolean = false;
+  readonly isSaving = signal<boolean>(false);
+  readonly isLoading = signal<boolean>(false);
   readonly stateList = signal<any[]>([]);
   readonly cityList = signal<any[]>([]);
-  isLoadingCities = false;
+  readonly isLoadingCities = signal<boolean>(false);
 
 
   private latestCityLoadSeq = 0;
@@ -164,6 +165,14 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   ];
 
   async ngOnInit(): Promise<void> {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    const parsedBranchId = idParam ? Number(idParam) : 0;
+    if (parsedBranchId > 0) {
+      this.isEditMode.set(true);
+      this.branchId = parsedBranchId;
+      this.isLoading.set(true);
+    }
+
     await Promise.all([
       this.resolveClinicInfo(),
       this.loadSpecializations(),
@@ -171,10 +180,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       this.loadStates()
     ]);
 
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam && Number(idParam) > 0) {
-      this.isEditMode = true;
-      this.branchId = Number(idParam);
+    if (parsedBranchId > 0) {
       await this.loadBranchDetails(this.branchId);
     }
   }
@@ -274,11 +280,11 @@ export class BranchFormComponent implements OnInit, OnDestroy {
 
     if (!stateId || stateId <= 0) {
       this.cityList.set([]);
-      this.isLoadingCities = false;
+      this.isLoadingCities.set(false);
       return;
     }
 
-    this.isLoadingCities = true;
+    this.isLoadingCities.set(true);
 
     try {
       const res = await this.apiService.Get<any[]>(
@@ -296,13 +302,14 @@ export class BranchFormComponent implements OnInit, OnDestroy {
       }
     } finally {
       if (seq === this.latestCityLoadSeq) {
-        this.isLoadingCities = false;
+        this.isLoadingCities.set(false);
+        this.cdr.markForCheck();
       }
     }
   }
 
   async loadBranchDetails(id: number): Promise<void> {
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     try {
       const res = await this.relationshipService.getBranchById(id);
@@ -459,7 +466,8 @@ export class BranchFormComponent implements OnInit, OnDestroy {
     } catch {
       this.alert.toastError('Failed to load branch details.');
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
+      this.cdr.markForCheck();
     }
   }
 
@@ -905,7 +913,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
 
   private buildBranchFormData(): FormData {
     const formData = new FormData();
-    if (this.isEditMode && this.branchId > 0) {
+    if (this.isEditMode() && this.branchId > 0) {
       formData.append('Id', String(this.branchId));
     }
     formData.append('ClinicId', String(this.clinicId));
@@ -982,15 +990,15 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
-    if (!this.canSaveBranch) {
+    if (!this.canSaveBranch()) {
       this.alert.toastError('You have read-only permission. You cannot save branches.');
       return;
     }
     if (!this.validate()) return;
 
     this.branch.clinicId = this.clinicId;
-    this.branch.id = this.isEditMode ? this.branchId : 0;
-    this.isSaving = true;
+    this.branch.id = this.isEditMode() ? this.branchId : 0;
+    this.isSaving.set(true);
 
     try {
       const formData = this.buildBranchFormData();
@@ -1005,7 +1013,7 @@ export class BranchFormComponent implements OnInit, OnDestroy {
           // Non-blocking workspace cache refresh
         }
         this.alert.toastSuccess(
-          this.isEditMode ? 'Branch updated successfully!' : 'Branch created successfully!'
+          this.isEditMode() ? 'Branch updated successfully!' : 'Branch created successfully!'
         );
         this.router.navigate(['/clinic-dashboard/branches']);
       } else {
@@ -1014,13 +1022,14 @@ export class BranchFormComponent implements OnInit, OnDestroy {
     } catch {
       this.alert.toastError('An error occurred while saving the branch.');
     } finally {
-      this.isSaving = false;
+      this.isSaving.set(false);
+      this.cdr.markForCheck();
     }
   }
 
   clearForm(): void {
     this.revokeObjectUrls();
-    if (this.isEditMode) {
+    if (this.isEditMode()) {
       this.clinicLogoFile.set(null);
       this.clinicLogoPreview.set(null);
       this.clinicBannerFile.set(null);
