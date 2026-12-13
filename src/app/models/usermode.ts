@@ -5,20 +5,28 @@
 export class MyBooking {
     bookingId: number = 0;
     slotId: number = 0;
-    slotDate: string = '';
+    slotDate: string | null = null;
     startTime: string = '';
     endTime: string = '';
-    practitionerName: string = '';
+    practitionerName: string | null = null;
     clinicName: string | null = null;
     clinicAddress: string | null = null;
-    status: string = '';
-    notes: string = '';
+    chiefComplaint: string | null = null;
+    clinicalFindings: string | null = null;
+    provisionalDiagnosis: string | null = null;
+    painSeverity: string | null = null;
+    pulse: string | null = null;
+    bloodPressure: string | null = null;
+    treatmentGiven: string | null = null;
+    clinicalAdvice: string | null = null;
+    investigation: string | null = null;
+    status: string | null = null;
     bookedAt: string = '';
     visitType: string = '';
     homeVisitAddress: string | null = null;
     assignedPractitionerId: number | null = null;
     assignedPractitionerName: string | null = null;
-    assignmentStatus: string = '';
+    assignmentStatus: string | null = null;
 }
 
 export type DashboardTab = 'appointments' | 'subscriptions' | 'payments' | 'medical-reports' | 'consultancies' | 'weekly-plan';
@@ -66,31 +74,7 @@ export interface HealthReport {
 }
 
 
-export class ConsultancyItem {
-    id: string = '';
-    bookingId?: number = 0;
-    slotId?: number = 0;
-    doctorName: string = '';
-    assignedPractitionerName?: string = '';
-    assignmentStatus?: string = 'Assigned';
-    specialization: string = '';
-    date: string = '';
-    slotDate?: string = '';
-    dayOfWeek?: string = '';
-    time: string = '';
-    startTime?: string = '';
-    endTime?: string = '';
-    mode: 'Video Call' | 'In-Clinic' | 'Home Visit' | string = 'In-Clinic';
-    visitType?: string = 'Clinic';
-    clinicName?: string | null = 'Not specified';
-    clinicAddress?: string | null = 'Not specified';
-    diagnosis: string = '';
-    status: 'Completed' | 'Upcoming' | 'Cancelled' | 'Scheduled' | string = 'Scheduled';
-    prescriptionAvailable: boolean = false;
-    notes: string = '';
-    bookedAt?: string = '';
-    isExpanded?: boolean = false;
-}
+
 
 export class DayExercise {
     id: string = '';
