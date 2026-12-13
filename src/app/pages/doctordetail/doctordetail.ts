@@ -982,7 +982,9 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const res = await this.apiService.Post<providerReview[]>(ApiEndPoints.GetAllReviews, {
       PractitionerId: this.practitionerId
     });
-    this.Review.set(res.isSuccess ? (res.data ?? []) : []);
+    const reviews = res.isSuccess ? (res.data ?? []) : [];
+    this.Review.set(reviews);
+    this.autoSelectPatientReview(reviews);
   }
 
 
@@ -1173,22 +1175,13 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
 
   toggleVisitReason(reason: string): void {
     const current = this.selectedVisitReasons();
-    if (current.includes(reason)) {
-      this.selectedVisitReasons.set(current.filter(r => r !== reason));
-    } else {
-      this.selectedVisitReasons.set([reason]);
-    }
-    this.syncReviewControl('visitedFor', this.selectedVisitReasons(), '');
+    const updated = current.includes(reason)
+      ? current.filter(r => r !== reason)
+      : [...current, reason];
+    this.selectedVisitReasons.set(updated);
+    this.syncReviewControl('visitedFor', updated, this.customVisitText());
+    this.reviewForm.markAsDirty();
   }
-
-  // toggleVisitReason(reason: string): void {
-  //   const current = this.selectedVisitReasons();
-  //   const updated = current.includes(reason)
-  //     ? current.filter(r => r !== reason)
-  //     : [...current, reason];
-  //   this.selectedVisitReasons.set(updated);
-  //   this.syncReviewControl('visitedFor', updated, this.customVisitText());
-  // }
 
   isVisitReasonSelected(reason: string): boolean {
     return this.selectedVisitReasons().includes(reason);
@@ -1200,6 +1193,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     if (!next) {
       this.customVisitText.set('');
       this.syncReviewControl('visitedFor', this.selectedVisitReasons(), '');
+      this.reviewForm.markAsDirty();
     }
   }
 
@@ -1207,6 +1201,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const val = (event.target as HTMLInputElement).value;
     this.customVisitText.set(val);
     this.syncReviewControl('visitedFor', this.selectedVisitReasons(), val);
+    this.reviewForm.markAsDirty();
   }
 
   toggleHappyAbout(option: string): void {
@@ -1216,6 +1211,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
       : [...current, option];
     this.selectedHappyAbout.set(updated);
     this.syncReviewControl('happyAbout', updated, this.customHappyAboutText());
+    this.reviewForm.markAsDirty();
   }
 
   isHappyAboutSelected(option: string): boolean {
@@ -1228,6 +1224,7 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     if (!next) {
       this.customHappyAboutText.set('');
       this.syncReviewControl('happyAbout', this.selectedHappyAbout(), '');
+      this.reviewForm.markAsDirty();
     }
   }
 
@@ -1235,11 +1232,95 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     const val = (event.target as HTMLInputElement).value;
     this.customHappyAboutText.set(val);
     this.syncReviewControl('happyAbout', this.selectedHappyAbout(), val);
+    this.reviewForm.markAsDirty();
+  }
+
+  splitCommaList(raw?: string | null): string[] {
+    if (!raw || typeof raw !== 'string') return [];
+    const seen = new Set<string>();
+    const items: string[] = [];
+    for (const part of raw.split(',')) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(cleaned);
+    }
+    return items;
+  }
+
+  formatCommaSeparated(raw?: string | null): string {
+    return this.splitCommaList(raw).join(', ');
+  }
+
+  private parseCommaSelections(
+    raw: string | null | undefined,
+    predefined: readonly string[]
+  ): { selected: string[]; customText: string } {
+    const tokens = this.splitCommaList(raw);
+    const selected: string[] = [];
+    const custom: string[] = [];
+
+    for (const token of tokens) {
+      const lower = token.toLowerCase();
+      const match = predefined.find(opt => opt.toLowerCase() === lower);
+      if (match) {
+        selected.push(match);
+      } else {
+        custom.push(token);
+      }
+    }
+
+    return {
+      selected,
+      customText: custom.join(', '),
+    };
+  }
+
+  private autoSelectPatientReview(reviews: providerReview[]): void {
+    if (!isPlatformBrowser(this.platformId) || !reviews.length || this.reviewForm?.dirty) {
+      return;
+    }
+
+    const currentUserId = Number(this.authService.getuserid() ?? this.currentUser?.id ?? 0);
+    const currentPatientId = Number(this.authService.getPatientId() ?? this.currentUser?.patientId ?? 0);
+    if (currentUserId <= 0 && currentPatientId <= 0) {
+      return;
+    }
+
+    const myReview = reviews.find(r => {
+      const revUserId = Number((r as any)?.userId ?? (r as any)?.UserId ?? 0);
+      const revPatientId = Number((r as any)?.patientId ?? (r as any)?.PatientId ?? 0);
+      return (
+        (currentUserId > 0 && revUserId === currentUserId) ||
+        (currentPatientId > 0 && revPatientId === currentPatientId)
+      );
+    });
+    if (!myReview) return;
+
+    const visitParsed = this.parseCommaSelections(myReview.visitedFor, this.predefinedVisitReasons);
+    this.selectedVisitReasons.set(visitParsed.selected);
+    this.customVisitText.set(visitParsed.customText);
+    this.showCustomVisit.set(visitParsed.customText.length > 0);
+
+    const happyParsed = this.parseCommaSelections(myReview.happyAbout, this.predefinedHappyAbout);
+    this.selectedHappyAbout.set(happyParsed.selected);
+    this.customHappyAboutText.set(happyParsed.customText);
+    this.showCustomHappyAbout.set(happyParsed.customText.length > 0);
+
+    this.reviewForm.patchValue({
+      rating: Number(myReview.rating || 0),
+      review: (myReview.review || myReview.review1 || '').trim(),
+      isRecommended: myReview.isRecommended !== false,
+    });
+    this.syncReviewControl('visitedFor', visitParsed.selected, visitParsed.customText);
+    this.syncReviewControl('happyAbout', happyParsed.selected, happyParsed.customText);
+    this.reviewForm.markAsPristine();
   }
 
   private syncReviewControl(controlName: 'visitedFor' | 'happyAbout', selected: string[], custom: string): void {
-    const trimmed = custom.trim();
-    const items = trimmed ? [...selected, trimmed] : selected;
+    const items = this.splitCommaList([...selected, ...this.splitCommaList(custom)].join(', '));
     this.reviewForm.patchValue({ [controlName]: items.join(', ') });
   }
 

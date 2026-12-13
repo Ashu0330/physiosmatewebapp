@@ -492,9 +492,9 @@
               </div>
 
               <!-- Visited For in the red highlighted area from screenshot (above recommendation) -->
-              @if (rev.visitedFor ) {
+              @if (rev.visitedFor) {
               <p class="review-visited-for">
-                <strong>Visited For</strong> {{ rev.visitedFor }}
+                <strong>Visited For</strong> {{ formatCommaSeparated(rev.visitedFor) }}
               </p>
               }
 
@@ -511,8 +511,8 @@
                 <span class="happy-with-label">Happy with:</span>
 
                 <div class="tag-pills">
-                  @for (t of (rev.happyAbout).split(','); track t) {
-                  <span class="tag-pill tag-pill-happy">{{ t.trim() }}</span>
+                  @for (t of splitCommaList(rev.happyAbout); track $index) {
+                  <span class="tag-pill tag-pill-happy">{{ t }}</span>
                   }
                 </div>
               </div>
