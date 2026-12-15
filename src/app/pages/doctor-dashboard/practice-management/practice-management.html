@@ -340,7 +340,7 @@
               <td>
                 <div class="pm-slots-inline">
                   @for (item of slot.slots; track $index; let last = $last) {
-                  <span class="pm-slot-chip">
+                  <span class="pm-slot-chip" [class.pm-row-editing]="editingSlotId() === item.id">
                     <span class="pm-slot-time">{{ formatTime(item.startTime) }} – {{ formatTime(item.endTime) }}</span>
                     <span class="pm-badge pm-badge-sm" [class.pm-badge-active]="item.isActive"
                       [class.pm-badge-inactive]="!item.isActive">
@@ -353,6 +353,21 @@
                         stroke-width="2.2">
                         <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
                         <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                    </button>
+                    }
+                    @if (canDeletePractice() && item.id) {
+                    <button type="button" class="pm-chip-delete-btn" (click)="onDeleteSlot(slot, item)"
+                      [disabled]="deletingSlotId() === item.id"
+                      [title]="'Delete ' + formatTime(item.startTime)"
+                      [attr.aria-label]="'Delete ' + formatTime(item.startTime) + ' to ' + formatTime(item.endTime)">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                        <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
                       </svg>
                     </button>
                     }

@@ -778,8 +778,9 @@ input:checked+.pm-slider:before {
   align-self: center;
 }
 
-/* Edit icon inside each slot chip */
-.pm-chip-edit-btn {
+/* Edit & delete icons inside each slot chip */
+.pm-chip-edit-btn,
+.pm-chip-delete-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -798,6 +799,16 @@ input:checked+.pm-slider:before {
 .pm-chip-edit-btn:hover {
   color: var(--primary-color, #10a896);
   background: rgba(16, 168, 150, 0.1);
+}
+
+.pm-chip-delete-btn:hover:not(:disabled) {
+  color: var(--danger, #ef4444);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.pm-chip-delete-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* =========================================================
