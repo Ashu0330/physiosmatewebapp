@@ -158,7 +158,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
-  readonly deletingSlotId = signal<number | null>(null);
 
   readonly selectedBranchLabel = computed<string>(() => {
     const currentId = this.clinicBranchId;
@@ -457,50 +456,16 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.isActive.set(slot.isActive !== false);
   }
 
-  /** Confirms and deletes a consultancy availability slot by ID. */
-  async onDeleteSlot(day: Availability, slot: slots): Promise<void> {
-    if (!this.canDeletePractice()) {
-      this.showError('You do not have permission to delete availability slots.');
-      return;
-    }
-    const slotId = Number(slot?.id || 0);
-    if (slotId <= 0) {
-      this.showError('Invalid consultancy slot selected.');
-      return;
-    }
-    if (this.deletingSlotId() === slotId) {
-      return;
-    }
+  async onDeleteSlot(slotId: number): Promise<void> {
+    const confirm = await this.alert.confirmDelete('Delete Consultancy Slot?', 'Are you sure you want to delete this slot?');
+    if (!confirm?.isConfirmed) return;
 
-    const slotLabel = `${this.getDayName(day.dayOfWeek)} (${this.formatTime(slot.startTime)} – ${this.formatTime(slot.endTime)})`;
-    const confirmation = await this.alert.confirmDelete(
-      'Delete Consultancy Slot?',
-      `Are you sure you want to delete ${slotLabel}?`
-    );
-    if (!confirmation?.isConfirmed) {
-      return;
-    }
-
-    this.deletingSlotId.set(slotId);
-    try {
-      const res = await this.apiService.Get<boolean>(
-        `${ApiEndPoints.DeleteAvailability}?slotId=${slotId}`,
-        { showLoader: true }
-      );
-      if (res && (res.isSuccess || res.data === true)) {
-        this.showSuccess(res.message || 'Consultancy slot deleted successfully!');
-        if (this.editingSlotId() === slotId) {
-          this.resetForm();
-        }
-        await this.loadAvailability();
-      } else {
-        this.showError(res?.message || 'Failed to delete consultancy slot.');
-      }
-    } catch (e: any) {
-      console.error('Delete slot error', e);
-      this.showError(this.extractErrorMessage(e, 'Error deleting slot. Please try again.'));
-    } finally {
-      this.deletingSlotId.set(null);
+    const res = await this.apiService.Get<boolean>(`${ApiEndPoints.DeleteAvailability}?slotId=${slotId}`, { showLoader: true });
+    if (res?.isSuccess) {
+      this.showSuccess(res.message || 'Consultancy slot deleted successfully!');
+      await this.loadAvailability();
+    } else {
+      this.showError(res?.message || 'Failed to delete consultancy slot.');
     }
   }
 
@@ -667,6 +632,19 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.apptSlotEndTime.set(this.normalizeTime(slot.endTime));
     this.apptSlotMaxCapacity.set(slot.maxCapacity);
     this.apptSlotIsActive.set(slot.isActive);
+  }
+
+  async onDeleteAppointmentSlot(slotId: number): Promise<void> {
+    const confirm = await this.alert.confirmDelete('Delete Treatment Slot?', 'Are you sure you want to delete this slot?');
+    if (!confirm?.isConfirmed) return;
+
+    const res = await this.apiService.Get<boolean>(`${ApiEndPoints.DeleteAppointmentSlot}?slotId=${slotId}`, { showLoader: true });
+    if (res?.isSuccess) {
+      this.showSuccess(res.message || 'Treatment slot deleted successfully!');
+      await this.loadAppointmentSlots();
+    } else {
+      this.showError(res?.message || 'Failed to delete treatment slot.');
+    }
   }
 
   // ─── Subscription Plans ────────────────────────────────────────────

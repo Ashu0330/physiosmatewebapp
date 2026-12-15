@@ -114,6 +114,7 @@ export const ApiEndPoints = {
     GetAllAddOns: 'ProviderCatalog/GetAllAddOns',
     GetAllPayment: 'ProviderCatalog/GetAllPayment',
     CreateAppointmentSlot: 'ProviderCatalog/CreateAppoimentSlot',
+    DeleteAppointmentSlot: 'ProviderCatalog/DeleteAppointmentslot',
     GetAppointmentSlots: 'Appointment/GetAppoimentSlot',
     GetAvailableAppointmentSlots: 'Appointment/GetAvailableSlots',
 
