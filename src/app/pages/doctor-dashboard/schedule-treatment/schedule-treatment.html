@@ -345,65 +345,52 @@
           }
         </div>
         } @else {
-        <!-- Fees & Payment Options -->
+        <!-- Fees & Payment Status -->
         <div class="payment-block">
-          <label class="form-label">Treatment Fee &amp; Payment <span class="req">*</span></label>
+          <label class="form-label">Treatment Fee &amp; Payment Status <span class="req">*</span></label>
 
           <div class="payment-row">
             <div class="fee-input-wrap">
               <span class="currency-tag">₹</span>
               <input type="number" class="form-input fee-input" [ngModel]="treatmentFee()"
                 [disabled]="!canAddSchedule()" (ngModelChange)="treatmentFee.set(parseNullableNumber($event))"
-                placeholder="0" />
+                min="0" placeholder="0" />
             </div>
 
-            <div class="pay-choice-pills">
-              <button type="button" class="pay-pill" [class.active]="paymentType() === 'advance'"
-                [disabled]="!canAddSchedule()" (click)="setPaymentType('advance')">
-                Advance Payment
+            <div class="pay-choice-pills" role="group" aria-label="Treatment payment status">
+              <button type="button" class="pay-pill" [class.active]="treatmentPaymentStatus() === 'Paid'"
+                [disabled]="!canAddSchedule()" (click)="treatmentPaymentStatus.set('Paid')">
+                Paid
               </button>
-              <button type="button" class="pay-pill" [class.active]="paymentType() === 'due'"
-                [disabled]="!canAddSchedule()" (click)="setPaymentType('due')">
-                Payment Due
+              <button type="button" class="pay-pill" [class.active]="treatmentPaymentStatus() === 'Due'"
+                [disabled]="!canAddSchedule()" (click)="treatmentPaymentStatus.set('Due')">
+                Due
               </button>
             </div>
           </div>
 
-          @if (paymentType() === 'advance') {
-          <div class="advance-subform">
-            <div class="form-grid-3">
+          <div class="payment-subform">
+            <div class="form-grid-2">
               <div class="form-group">
-                <label class="form-sublabel">Advance Paid (₹)</label>
-                <input type="number" class="form-input" [ngModel]="advanceAmount()" [disabled]="!canAddSchedule()"
-                  (ngModelChange)="advanceAmount.set(parseNullableNumber($event))" placeholder="0" />
-              </div>
-
-              <div class="form-group">
-                <label class="form-sublabel">Balance Due (₹)</label>
-                <div class="readonly-due">₹{{ balanceDue() }}</div>
-              </div>
-
-              <div class="form-group">
-                <label class="form-sublabel">Payment Mode <span class="req">*</span></label>
-                <select class="form-select" required [ngModel]="paymentMode()" [disabled]="!canAddSchedule()"
-                  [class.is-invalid]="!paymentMode().trim()"
+                <label class="form-sublabel" for="treatmentPaymentModeSelect">
+                  Payment Mode @if (treatmentPaymentStatus() === 'Paid') { <span class="req">*</span> }
+                </label>
+                <select id="treatmentPaymentModeSelect" class="form-select"
+                  [attr.required]="treatmentPaymentStatus() === 'Paid' ? true : null"
+                  [class.is-invalid]="treatmentPaymentStatus() === 'Paid' && !paymentMode().trim()"
+                  [ngModel]="paymentMode()" [disabled]="!canAddSchedule()"
                   (ngModelChange)="paymentMode.set($event)">
                   <option value="UPI">UPI</option>
                   <option value="Cash">Cash</option>
                   <option value="Card">Card</option>
                   <option value="NetBanking">Net Banking</option>
                 </select>
-                @if (!paymentMode().trim()) {
+                @if (treatmentPaymentStatus() === 'Paid' && !paymentMode().trim()) {
                 <span class="field-error">Payment mode is required.</span>
                 }
               </div>
             </div>
           </div>
-          } @else {
-          <div class="due-msg-box">
-            Full treatment fee of <strong>₹{{ treatmentFee() ?? 0 }}</strong> is marked as <strong>Payment Due</strong>.
-          </div>
-          }
         </div>
         }
 
@@ -411,7 +398,7 @@
         @if (canAddSchedule()) {
         <div class="action-footer">
           <button type="button" class="btn-primary"
-            [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0) || (!activePlanDetails() && paymentType() === 'advance' && !paymentMode().trim())"
+            [disabled]="isBookingTreatment() || !selectedPatient() || !selectedSlot() || !selectedSlot()?.isOpen || (activePlanDetails() !== null && (activePlanDetails()?.remainingSessions ?? 0) <= 0) || (!activePlanDetails() && treatmentPaymentStatus() === 'Paid' && !paymentMode().trim())"
             (click)="submitDailyTreatment()">
             {{ isBookingTreatment() ? 'Scheduling...' : 'Schedule Daily Treatment' }}
           </button>
@@ -542,7 +529,7 @@
           </div>
         </div>
 
-        <div class="advance-subform">
+        <div class="payment-subform">
           <div class="form-grid-2">
             <div class="form-group">
               <label class="form-sublabel" for="consultancyPaymentModeSelect">

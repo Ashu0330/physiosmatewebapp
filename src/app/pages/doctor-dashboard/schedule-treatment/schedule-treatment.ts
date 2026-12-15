@@ -96,8 +96,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   homeVisitAddress = signal<string>('');
 
   treatmentFee = signal<number | null>(null);
-  paymentType = signal<'advance' | 'due'>('advance');
-  advanceAmount = signal<number | null>(null);
+  treatmentPaymentStatus = signal<'Paid' | 'Due'>('Paid');
   paymentMode = signal<'UPI' | 'Cash' | 'Card' | 'NetBanking'>('UPI');
   isBookingTreatment = signal<boolean>(false);
 
@@ -226,12 +225,6 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
   remainingSessions = computed<number>(() => {
     return this.activePlanDetails()?.remainingSessions ?? 0;
-  });
-
-  balanceDue = computed<number>(() => {
-    const fee = this.treatmentFee() ?? 0;
-    if (this.paymentType() === 'due') return fee;
-    return Math.max(0, fee - (this.advanceAmount() ?? 0));
   });
 
   assignBalanceDue = computed<number>(() => {
@@ -751,13 +744,6 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     return this.practitioners().find(p => p.id === pid)?.name || this.auth.getUserName() || 'Assigned Doctor';
   }
 
-  setPaymentType(type: 'advance' | 'due'): void {
-    this.paymentType.set(type);
-    if (type === 'due') {
-      this.advanceAmount.set(null);
-    }
-  }
-
   parseNullableNumber(value: unknown): number | null {
     if (value === '' || value === null || value === undefined) return null;
     const num = Number(value);
@@ -832,49 +818,26 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       }
       userSubscriptionId = activePlan.userSubscriptionId;
     } else {
-      fee = Number(this.treatmentFee()) || 0;
-      if (fee < 0) {
+      fee = this.treatmentFee() ?? 0;
+      if (!Number.isFinite(fee) || fee < 0) {
         this.alertService.toastError('Treatment fee cannot be negative.');
         return;
       }
 
-      const isAdvance = this.paymentType() === 'advance';
-      adv = isAdvance ? (Number(this.advanceAmount()) || 0) : 0;
+      const status = this.treatmentPaymentStatus();
+      const mode = this.paymentMode()?.trim() || null;
 
-      if (isAdvance && adv < 0) {
-        this.alertService.toastError('Advance paid cannot be negative.');
-        return;
-      }
-      if (isAdvance && adv > fee) {
-        this.alertService.toastError('Advance paid cannot exceed the treatment fee.');
-        return;
-      }
-      if (isAdvance && fee > 0 && adv <= 0) {
-        this.alertService.toastError('Enter advance amount greater than 0 or switch to Payment Due.');
-        return;
-      }
-
-      if (isAdvance && !this.paymentMode()?.trim()) {
+      if (status === 'Paid' && !mode) {
         this.alertService.toastError('Please select a payment mode.');
         return;
       }
 
-      due = Math.max(0, fee - adv);
-      apiPaymentStatus = 'Due';
-      uiPaymentStatus = 'Due';
+      apiPaymentStatus = status;
+      uiPaymentStatus = status;
       payloadAmount = fee;
-
-      if (isAdvance && adv > 0) {
-        payloadAmount = adv;
-        payloadPaymentMode = this.paymentMode()?.trim() || null;
-        if (due === 0) {
-          apiPaymentStatus = 'Paid';
-          uiPaymentStatus = 'Paid';
-        } else {
-          apiPaymentStatus = 'PartiallyPaid';
-          uiPaymentStatus = 'PartiallyPaid';
-        }
-      }
+      adv = status === 'Paid' ? fee : 0;
+      due = status === 'Paid' ? 0 : fee;
+      payloadPaymentMode = status === 'Paid' ? mode : null;
     }
 
     const pid = practitionerId && practitionerId > 0 ? practitionerId : 0;
