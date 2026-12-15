@@ -95,9 +95,9 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   visitType = signal<'Clinic' | 'Home'>('Clinic');
   homeVisitAddress = signal<string>('');
 
-  treatmentFee = signal<number>(600);
+  treatmentFee = signal<number | null>(null);
   paymentType = signal<'advance' | 'due'>('advance');
-  advanceAmount = signal<number>(600);
+  advanceAmount = signal<number | null>(null);
   paymentMode = signal<'UPI' | 'Cash' | 'Card' | 'NetBanking'>('UPI');
   isBookingTreatment = signal<boolean>(false);
 
@@ -229,8 +229,9 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   });
 
   balanceDue = computed<number>(() => {
-    if (this.paymentType() === 'due') return this.treatmentFee();
-    return Math.max(0, this.treatmentFee() - this.advanceAmount());
+    const fee = this.treatmentFee() ?? 0;
+    if (this.paymentType() === 'due') return fee;
+    return Math.max(0, fee - (this.advanceAmount() ?? 0));
   });
 
   assignBalanceDue = computed<number>(() => {
@@ -753,16 +754,14 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   setPaymentType(type: 'advance' | 'due'): void {
     this.paymentType.set(type);
     if (type === 'due') {
-      this.advanceAmount.set(0);
-    } else {
-      this.advanceAmount.set(this.treatmentFee());
+      this.advanceAmount.set(null);
     }
   }
 
-  onFeeChange(): void {
-    if (this.paymentType() === 'advance') {
-      this.advanceAmount.set(this.treatmentFee());
-    }
+  parseNullableNumber(value: unknown): number | null {
+    if (value === '' || value === null || value === undefined) return null;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
   }
 
   selectSlot(slot: TreatmentSlot): void {

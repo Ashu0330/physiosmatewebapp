@@ -353,8 +353,8 @@
             <div class="fee-input-wrap">
               <span class="currency-tag">₹</span>
               <input type="number" class="form-input fee-input" [ngModel]="treatmentFee()"
-                [disabled]="!canAddSchedule()" (ngModelChange)="treatmentFee.set(+$event); onFeeChange()"
-                placeholder="600" />
+                [disabled]="!canAddSchedule()" (ngModelChange)="treatmentFee.set(parseNullableNumber($event))"
+                placeholder="0" />
             </div>
 
             <div class="pay-choice-pills">
@@ -375,7 +375,7 @@
               <div class="form-group">
                 <label class="form-sublabel">Advance Paid (₹)</label>
                 <input type="number" class="form-input" [ngModel]="advanceAmount()" [disabled]="!canAddSchedule()"
-                  (ngModelChange)="advanceAmount.set(+$event)" />
+                  (ngModelChange)="advanceAmount.set(parseNullableNumber($event))" placeholder="0" />
               </div>
 
               <div class="form-group">
@@ -401,7 +401,7 @@
           </div>
           } @else {
           <div class="due-msg-box">
-            Full treatment fee of <strong>₹{{ treatmentFee() }}</strong> is marked as <strong>Payment Due</strong>.
+            Full treatment fee of <strong>₹{{ treatmentFee() ?? 0 }}</strong> is marked as <strong>Payment Due</strong>.
           </div>
           }
         </div>
