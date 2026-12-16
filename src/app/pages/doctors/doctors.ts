@@ -10,6 +10,7 @@ import { ApiEndPoints } from '../../helper/api-endpoints';
 import { SharedModule } from '../../shared/shared-module';
 import { SearchBarComponent } from '../../shared/components/search-bar/search-bar.component';
 import { SeoService } from '../../services/seo.service';
+import { LocationService, MasterLocationOption } from '../../services/location.service';
 
 
 export interface ClinicItem {
@@ -47,7 +48,9 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   private readonly seoService = inject(SeoService);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly locationService = inject(LocationService);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private hasManualCitySelection = false;
   private navSub?: Subscription;
   private searchDebounceTimer: any = null;
   private skeletonRegistered = false;
@@ -75,13 +78,17 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   // Distinguishes Doctor Mode vs Clinic Mode
   readonly isClinic = signal<boolean>(false);
 
-  // City and Search filter context
+  // City, State and Search filter context
   readonly selectedCity = signal<string>('All Cities');
+  readonly selectedState = signal<string | null>(null);
   readonly searchQuery = signal<string>('');
   readonly isCityOpen = signal<boolean>(false);
+  readonly stateList = signal<MasterLocationOption[]>([]);
+  readonly cityList = signal<MasterLocationOption[]>([]);
+  readonly isLoadingCities = signal<boolean>(false);
+  private latestCityLoadSeq = 0;
 
-
-  readonly popularCities = [
+  private readonly baseCities = [
     'All Cities',
     'Kota',
     'Jaipur',
@@ -91,6 +98,18 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     'Hyderabad',
     'Pune',
   ];
+
+  readonly stateOptions = computed<string[]>(() => this.stateList().map(s => s.name));
+
+  readonly popularCities = computed<string[]>(() =>
+    this.locationService.buildCityDropdownOptions(
+      this.selectedState(),
+      this.cityList(),
+      this.baseCities,
+      true,
+      this.selectedCity()
+    )
+  );
 
   readonly currentSpecialty = signal<string>('Physiotherapists');
 
@@ -175,6 +194,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     this.updateListingSeo();
 
     this.pendingTasks.run(async () => {
+      await this.syncDetectedLocation();
       if (this.isClinic()) {
         await this.GetAllClinics();
       } else {
@@ -307,10 +327,83 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     return trimmed;
   }
 
+  private async syncDetectedLocation(): Promise<void> {
+    if (!this.isBrowser) return;
+
+    const [states, storedLoc] = await Promise.all([
+      this.locationService.loadStates(),
+      this.locationService.resolveCityAndStateIfNeeded(),
+    ]);
+    this.stateList.set(states);
+    if (this.hasManualCitySelection) return;
+
+    const qpCity = this.route.snapshot.queryParamMap.get('city')?.trim();
+    const qpState = this.route.snapshot.queryParamMap.get('state')?.trim();
+    const initialStateName =
+      qpState ||
+      (!qpCity
+        ? storedLoc?.state
+        : (storedLoc?.state && storedLoc.city && qpCity.toLowerCase() === storedLoc.city.toLowerCase()
+            ? storedLoc.state
+            : null)) ||
+      null;
+
+    const matchedState = this.locationService.findOptionByName(initialStateName, states);
+    if (matchedState) {
+      this.selectedState.set(matchedState.name);
+      const cities = await this.loadCitiesForState(matchedState.id);
+      const desiredCity = qpCity || (!qpState ? storedLoc?.city : null);
+      if (desiredCity) {
+        const matchedCity = this.locationService.findOptionByName(desiredCity, cities);
+        this.selectedCity.set(matchedCity?.name ?? desiredCity);
+      }
+      return;
+    }
+
+    if (initialStateName) {
+      this.selectedState.set(initialStateName);
+    }
+    if (!qpCity && this.selectedCity() === 'All Cities') {
+      const targetCity = storedLoc?.city || storedLoc?.state;
+      if (targetCity) {
+        this.selectedCity.set(targetCity);
+      }
+    }
+  }
+
+  private async loadCitiesForState(stateId: number): Promise<MasterLocationOption[]> {
+    const seq = ++this.latestCityLoadSeq;
+    if (!stateId || stateId <= 0) {
+      this.cityList.set([]);
+      this.isLoadingCities.set(false);
+      return [];
+    }
+
+    this.isLoadingCities.set(true);
+    try {
+      const cities = await this.locationService.loadCitiesByStateId(stateId);
+      if (seq !== this.latestCityLoadSeq) return [];
+      this.cityList.set(cities);
+      return cities;
+    } finally {
+      if (seq === this.latestCityLoadSeq) {
+        this.isLoadingCities.set(false);
+      }
+    }
+  }
+
   private applySpecialtyFromRoute(): string {
     const qpCity = this.route.snapshot.queryParamMap.get('city')?.trim();
     if (qpCity) {
       this.selectedCity.set(qpCity);
+    }
+    const qpState = this.route.snapshot.queryParamMap.get('state')?.trim();
+    if (qpState) {
+      this.selectedState.set(qpState);
+    }
+    const qpSearch = this.route.snapshot.queryParamMap.get('search')?.trim();
+    if (qpSearch) {
+      this.searchQuery.set(qpSearch);
     }
     const qpSpec = this.route.snapshot.queryParamMap.get('specialty');
     const pathSpec = this.route.snapshot.paramMap.get('specialty');
@@ -327,14 +420,17 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   }
 
   readonly hasActiveFilters = computed(() => {
+    const hasLocation = Boolean(this.selectedState()) || this.selectedCity() !== 'All Cities';
     if (this.isClinic()) {
       return (
+        hasLocation ||
         this.selectedSpecialty() !== 'all' ||
         this.sortBy() !== 'relevance' ||
         this.searchQuery().trim().length > 0
       );
     }
     return (
+      hasLocation ||
       this.selectedGender() !== 'all' ||
       this.selectedExperience() !== 'all' ||
       this.sortBy() !== 'relevance' ||
@@ -355,21 +451,44 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   }
 
   selectCity(city: string): void {
-    this.selectedCity.set(city);
+    this.onCityChange(city);
     this.isCityOpen.set(false);
-    if (this.isClinic()) {
-      this.GetAllClinics(false);
-    } else {
-      this.GetAllDoctors();
+  }
+
+  async onStateChange(stateName: string | null): Promise<void> {
+    this.hasManualCitySelection = true;
+    this.closeDropdown();
+    const normalized = stateName?.trim() || '';
+    if (!normalized || normalized === 'All States') {
+      this.selectedState.set(null);
+      this.cityList.set([]);
+      this.selectedCity.set('All Cities');
+      this.reloadListing();
+      return;
     }
+
+    const matchedState = this.locationService.findOptionByName(normalized, this.stateList());
+    this.selectedState.set(matchedState?.name ?? normalized);
+    this.selectedCity.set('All Cities');
+    await this.loadCitiesForState(matchedState?.id ?? 0);
+    this.reloadListing();
   }
 
   onCityChange(city: string): void {
-    this.selectedCity.set(city);
+    this.hasManualCitySelection = true;
+    this.closeDropdown();
+    this.selectedCity.set(city || 'All Cities');
+    if (!this.selectedState()) {
+      this.selectedState.set(this.locationService.resolveStateForCity(city));
+    }
+    this.reloadListing();
+  }
+
+  private reloadListing(): void {
     if (this.isClinic()) {
-      this.GetAllClinics(false);
+      void this.GetAllClinics(false);
     } else {
-      this.GetAllDoctors();
+      void this.GetAllDoctors();
     }
   }
 
@@ -463,21 +582,30 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
   }
 
   resetFilters(): void {
+    this.hasManualCitySelection = true;
     this.selectedGender.set('all');
     this.selectedExperience.set('all');
     this.selectedSpecialty.set('all');
     this.sortBy.set('relevance');
     this.searchQuery.set('');
+    this.selectedState.set(null);
+    this.cityList.set([]);
+    this.selectedCity.set('All Cities');
     if (this.isClinic()) {
-      this.selectedCity.set('All Cities');
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { specialty: null },
+        queryParams: { specialty: null, city: null, state: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
       this.GetAllClinics(false);
     } else {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { city: null, state: null, search: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
       this.GetAllDoctors();
     }
   }
@@ -530,11 +658,13 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     try {
       const rawCity = this.selectedCity()?.trim() || '';
       const city = !rawCity || rawCity === 'All Cities' ? null : rawCity;
+      const state = this.selectedState()?.trim() || null;
       const search = this.searchQuery()?.trim() || null;
       const specialty = this.selectedSpecialty() === 'all' ? null : this.selectedSpecialty();
 
       const payload: ClinicFilter = {
         city,
+        state,
         search,
         specialty,
         sortBy: this.sortBy(),
@@ -622,13 +752,15 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         }
       }
 
-      // 4. City & Search
+      // 4. City, State & Search
       const rawCity = this.selectedCity()?.trim() || '';
       const city = !rawCity || rawCity === 'All Cities' ? null : rawCity;
+      const state = this.selectedState()?.trim() || null;
       const search = this.searchQuery()?.trim() || null;
 
       const payload: PractitionerFilterViewModel = {
         city: city || null,
+        state,
         search: search || null,
         gender: genderParam,
         minExperience: expParam,

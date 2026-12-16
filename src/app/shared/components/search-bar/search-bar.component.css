@@ -8,6 +8,17 @@ app-search-bar {
   margin: 0 !important;
 }
 
+.physios-state-box {
+  flex: 0 0 145px;
+}
+
 .physios-city-dropdown {
   z-index: 1200;
+}
+
+@media (max-width: 767px) {
+  .physios-state-box {
+    width: 100%;
+    flex: 1 1 auto;
+  }
 }

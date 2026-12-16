@@ -3,6 +3,39 @@
      ========================================================= -->
 <div class="fp-search-bar-wrap">
   <div class="physios-search-wrapper fp-search-wrapper">
+    <!-- State Box -->
+    <div class="physios-city-box">
+      <button type="button" class="physios-city-btn" (click)="toggleState()">
+        <svg class="physios-pin-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+          <line x1="9" y1="3" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="21"></line>
+        </svg>
+        <span class="physios-city-text">{{ selectedState || 'All States' }}</span>
+        <svg class="fp-chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      @if (isStateOpen) {
+      <div class="physios-city-dropdown physios-scroll-dropdown">
+        <button type="button" class="physios-city-item" [class.active]="!selectedState" (click)="selectState(null)">
+          All States
+        </button>
+        @for (s of stateList; track s.id) {
+        <button type="button" class="physios-city-item" [class.active]="selectedState === s.name" (click)="selectState(s.name)">
+          {{ s.name }}
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Vertical Divider -->
+    <div class="physios-search-divider"></div>
+
     <!-- City Box -->
     <div class="physios-city-box">
       <button type="button" class="physios-city-btn" (click)="toggleCity()">
@@ -19,7 +52,7 @@
       </button>
 
       @if (isCityOpen) {
-      <div class="physios-city-dropdown">
+      <div class="physios-city-dropdown physios-scroll-dropdown">
         @for (c of popularCities; track c) {
         <button type="button" class="physios-city-item" [class.active]="selectedCity === c" (click)="selectCity(c)">
           {{ c }}

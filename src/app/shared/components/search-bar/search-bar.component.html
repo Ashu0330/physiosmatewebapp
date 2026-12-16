@@ -1,4 +1,55 @@
 <div class="physios-search-wrapper" [ngClass]="customClass()">
+  @if (showStateSelector()) {
+  <!-- State Filter -->
+  <div class="physios-city-box physios-state-box">
+    <button
+      type="button"
+      class="physios-city-btn"
+      (click)="toggleState($event)"
+      [attr.aria-expanded]="isStateOpen()"
+      aria-label="Select state"
+    >
+      <svg class="physios-pin-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+        <line x1="9" y1="3" x2="9" y2="18"></line>
+        <line x1="15" y1="6" x2="15" y2="21"></line>
+      </svg>
+      <span class="physios-city-text">{{ selectedState() || statePlaceholder() }}</span>
+    </button>
+
+    @if (isStateOpen()) {
+    <div class="physios-city-dropdown physios-scroll-dropdown" role="listbox" aria-label="States">
+      <button
+        type="button"
+        class="physios-city-item"
+        [class.active]="!selectedState()"
+        (click)="selectState(null, $event)"
+        role="option"
+        [attr.aria-selected]="!selectedState()"
+      >
+        {{ statePlaceholder() }}
+      </button>
+      @for (s of states(); track s) {
+      <button
+        type="button"
+        class="physios-city-item"
+        [class.active]="selectedState() === s"
+        (click)="selectState(s, $event)"
+        role="option"
+        [attr.aria-selected]="selectedState() === s"
+      >
+        {{ s }}
+      </button>
+      }
+    </div>
+    }
+  </div>
+
+  <!-- Divider -->
+  <div class="physios-search-divider"></div>
+  }
+
   <!-- City Filter -->
   <div class="physios-city-box">
     <button
@@ -17,7 +68,7 @@
     </button>
 
     @if (isCityOpen()) {
-    <div class="physios-city-dropdown" role="listbox">
+    <div class="physios-city-dropdown physios-scroll-dropdown" role="listbox" aria-label="Cities">
       @for (c of cities(); track c) {
       <button
         type="button"

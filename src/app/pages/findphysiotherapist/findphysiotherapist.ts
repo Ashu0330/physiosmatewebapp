@@ -1,14 +1,13 @@
-import { Component, inject, OnInit, PendingTasks, ViewEncapsulation } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, PLATFORM_ID, inject, OnInit, PendingTasks, ViewEncapsulation } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { expand } from 'rxjs';
 import { BaseComponent } from '../../helper/base-component';
 import { ApiEndPoints } from '../../helper/api-endpoints';
-import { promises } from 'dns';
 import { PractitionerModel } from '../../models/practitioner.model';
 import { SharedModule } from '../../shared/shared-module';
 import { SeoService } from '../../services/seo.service';
+import { LocationService, MasterLocationOption } from '../../services/location.service';
 
 export interface BadgeItem {
   iconType: 'verified' | 'clinic' | 'booking';
@@ -63,12 +62,22 @@ export interface ValuePropItem {
 export class Findphysiotherapist extends BaseComponent implements OnInit {
   private readonly seoService = inject(SeoService);
   private readonly pendingTasks = inject(PendingTasks);
+  private readonly locationService = inject(LocationService);
+  private readonly platformId = inject(PLATFORM_ID);
 
   // Search state
-  selectedCity = 'Mumbai';
+  selectedCity = 'All Cities';
+  selectedState: string | null = null;
+  isStateOpen = false;
   isCityOpen = false;
+  stateList: MasterLocationOption[] = [];
+  cityList: MasterLocationOption[] = [];
   PractitionerList: PractitionerModel[]
   searchQuery = '';
+  private readonly baseCities = [
+    'All Cities', 'Mumbai', 'Delhi NCR', 'Bangalore', 'Hyderabad', 'Pune', 'Chennai', 'Kolkata', 'Kota'
+  ];
+  popularCities = [...this.baseCities];
 
   async ngOnInit(): Promise<void> {
     this.seoService.updateSeo({
@@ -87,14 +96,37 @@ export class Findphysiotherapist extends BaseComponent implements OnInit {
     });
 
     await this.pendingTasks.run(async () => {
+      if (isPlatformBrowser(this.platformId)) {
+        const [states, stored] = await Promise.all([
+          this.locationService.loadStates(),
+          this.locationService.resolveCityAndStateIfNeeded(),
+        ]);
+        this.stateList = states;
+        if (stored?.state || stored?.city) {
+          const matchedState = this.locationService.findOptionByName(stored.state, states);
+          if (matchedState) {
+            this.selectedState = matchedState.name;
+            this.cityList = await this.locationService.loadCitiesByStateId(matchedState.id);
+            const matchedCity = this.locationService.findOptionByName(stored.city, this.cityList);
+            this.selectedCity = matchedCity?.name ?? stored.city ?? 'All Cities';
+          } else {
+            this.selectedState = stored.state ?? null;
+            this.selectedCity = stored.city || stored.state || this.selectedCity;
+          }
+          this.popularCities = this.locationService.buildCityDropdownOptions(
+            this.selectedState,
+            this.cityList,
+            this.baseCities,
+            true,
+            this.selectedCity
+          );
+        }
+      }
       await Promise.all([
         this.GetAllDoctors()
       ]);
     });
   }
-  readonly popularCities = [
-    'Mumbai', 'Delhi NCR', 'Bangalore', 'Hyderabad', 'Pune', 'Chennai', 'Kolkata', 'Kota'
-  ];
 
   // Content Data
   readonly heroContent = {
@@ -298,16 +330,56 @@ export class Findphysiotherapist extends BaseComponent implements OnInit {
     }
   ];
 
+  toggleState(): void {
+    this.isCityOpen = false;
+    this.isStateOpen = !this.isStateOpen;
+  }
+
+  async selectState(stateName: string | null): Promise<void> {
+    this.isStateOpen = false;
+    if (!stateName) {
+      this.selectedState = null;
+      this.cityList = [];
+      this.selectedCity = 'All Cities';
+    } else {
+      const matchedState = this.locationService.findOptionByName(stateName, this.stateList);
+      this.selectedState = matchedState?.name ?? stateName;
+      this.selectedCity = 'All Cities';
+      this.cityList = matchedState ? await this.locationService.loadCitiesByStateId(matchedState.id) : [];
+    }
+    this.popularCities = this.locationService.buildCityDropdownOptions(
+      this.selectedState,
+      this.cityList,
+      this.baseCities,
+      true,
+      this.selectedCity
+    );
+    void this.GetAllDoctors();
+  }
+
   toggleCity(): void {
+    this.isStateOpen = false;
     this.isCityOpen = !this.isCityOpen;
   }
 
   selectCity(city: string): void {
     this.selectedCity = city;
+    if (!this.selectedState) {
+      this.selectedState = this.locationService.resolveStateForCity(city);
+    }
     this.isCityOpen = false;
+    void this.GetAllDoctors();
   }
   async GetAllDoctors(): Promise<void> {
-    const res = await this.apiService.Post<PractitionerModel[]>(ApiEndPoints.GetPractitioners, undefined, { showLoader: true });
+    const rawCity = this.selectedCity?.trim() || '';
+    const payload = {
+      city: !rawCity || rawCity === 'All Cities' ? null : rawCity,
+      state: this.selectedState || null,
+      search: this.searchQuery?.trim() || null,
+      page: 1,
+      pageSize: 50,
+    };
+    const res = await this.apiService.Post<PractitionerModel[]>(ApiEndPoints.GetPractitioners, payload, { showLoader: true });
     this.PractitionerList = res.isSuccess ? (res.data ?? []) : []
   }
 }

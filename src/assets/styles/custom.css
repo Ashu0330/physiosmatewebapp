@@ -629,6 +629,11 @@ a {
   z-index: 1100;
 }
 
+.physios-scroll-dropdown {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
 .physios-city-item {
   width: 100%;
   background: transparent;

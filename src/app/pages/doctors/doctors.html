@@ -3,12 +3,16 @@
   <div class="physios-search-bar-container">
     <!-- Dual Search Input (Left Aligned with Content) -->
     <app-search-bar
+      [showStateSelector]="true"
+      [states]="stateOptions()"
+      [(selectedState)]="selectedState"
+      (stateSelect)="onStateChange($event)"
       [(selectedCity)]="selectedCity"
       (citySelect)="onCityChange($event)"
       [(searchQuery)]="searchQuery"
       (searchQueryChange)="onSearchQueryChange($event)"
       (searchSubmit)="onSearchSubmit()"
-      [cities]="popularCities"
+      [cities]="popularCities()"
       [placeholder]="isClinic() ? 'Search clinics by name, specialty, or treatment...' : 'Search doctors, clinics, hospitals, etc.'"
       customClass="doctors-search-bar"
     ></app-search-bar>
@@ -27,6 +31,52 @@
 <div class="physios-filter-ribbon">
   <div class="physios-filter-container">
     <div class="physios-filter-left" (scroll)="closeDropdown()">
+      <!-- State Filter -->
+      <div class="physios-filter-dropdown-wrapper">
+        <button #stateBtn type="button" class="physios-filter-btn" [class.has-filter]="!!selectedState()" (click)="toggleDropdown('state', stateBtn)">
+          <span>{{ selectedState() || 'All States' }}</span>
+          <svg class="physios-arrow-svg" width="9" height="6" viewBox="0 0 9 6" fill="none">
+            <path d="M1 1.25L4.5 4.75L8 1.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+        @if (activeDropdown() === 'state') {
+        <div class="physios-filter-menu physios-filter-menu-scrollable" [style.top.px]="dropdownPosition()?.top" [style.left.px]="dropdownPosition()?.left">
+          <button type="button" class="physios-filter-option" [class.selected]="!selectedState()"
+            (click)="onStateChange(null)">
+            All States
+          </button>
+          @for (st of stateList(); track st.id) {
+          <button type="button" class="physios-filter-option" [class.selected]="selectedState() === st.name"
+            (click)="onStateChange(st.name)">
+            {{ st.name }}
+          </button>
+          }
+        </div>
+        }
+      </div>
+
+      <!-- City Filter -->
+      <div class="physios-filter-dropdown-wrapper">
+        <button #cityBtn type="button" class="physios-filter-btn" [class.has-filter]="selectedCity() !== 'All Cities'" (click)="toggleDropdown('city', cityBtn)">
+          <span>{{ isLoadingCities() ? 'Loading...' : selectedCity() }}</span>
+          <svg class="physios-arrow-svg" width="9" height="6" viewBox="0 0 9 6" fill="none">
+            <path d="M1 1.25L4.5 4.75L8 1.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+        @if (activeDropdown() === 'city') {
+        <div class="physios-filter-menu physios-filter-menu-scrollable" [style.top.px]="dropdownPosition()?.top" [style.left.px]="dropdownPosition()?.left">
+          @for (c of popularCities(); track c) {
+          <button type="button" class="physios-filter-option" [class.selected]="selectedCity() === c"
+            (click)="onCityChange(c)">
+            {{ c }}
+          </button>
+          }
+        </div>
+        }
+      </div>
+
       @if (isClinic()) {
       <!-- Specialty Filter -->
       <div class="physios-filter-dropdown-wrapper">

@@ -11,6 +11,18 @@ import { FormsModule } from '@angular/forms';
   encapsulation: ViewEncapsulation.None
 })
 export class SearchBarComponent {
+  /** Whether to show the State selector alongside City */
+  readonly showStateSelector = input<boolean>(false);
+
+  /** Two-way bindable selected state */
+  readonly selectedState = model<string | null>(null);
+
+  /** State dropdown options */
+  readonly states = input<string[]>([]);
+
+  /** Default label when no state is selected */
+  readonly statePlaceholder = input<string>('All States');
+
   /** Two-way bindable selected city */
   readonly selectedCity = model<string>('Mumbai');
 
@@ -34,28 +46,42 @@ export class SearchBarComponent {
   /** Optional additional CSS class for the wrapper */
   readonly customClass = input<string>('');
 
+  /** Emitted when a state is chosen */
+  readonly stateSelect = output<string | null>();
+
   /** Emitted when a city is chosen */
   readonly citySelect = output<string>();
 
   /** Emitted when Enter key is pressed in search field */
-  readonly searchSubmit = output<{ query: string; city: string }>();
+  readonly searchSubmit = output<{ query: string; city: string; state: string | null }>();
 
-  /** Internal dropdown visibility state */
+  /** Internal dropdown visibility states */
+  readonly isStateOpen = signal<boolean>(false);
   readonly isCityOpen = signal<boolean>(false);
 
   constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
 
+  toggleState(event?: Event): void {
+    event?.stopPropagation();
+    this.isCityOpen.set(false);
+    this.isStateOpen.update(open => !open);
+  }
+
+  selectState(state: string | null, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedState.set(state);
+    this.isStateOpen.set(false);
+    this.stateSelect.emit(state);
+  }
+
   toggleCity(event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
+    event?.stopPropagation();
+    this.isStateOpen.set(false);
     this.isCityOpen.update(open => !open);
   }
 
   selectCity(city: string, event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
+    event?.stopPropagation();
     this.selectedCity.set(city);
     this.isCityOpen.set(false);
     this.citySelect.emit(city);
@@ -68,14 +94,16 @@ export class SearchBarComponent {
   onSearchEnter(): void {
     this.searchSubmit.emit({
       query: this.searchQuery(),
-      city: this.selectedCity()
+      city: this.selectedCity(),
+      state: this.selectedState()
     });
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.isCityOpen() && !this.elementRef.nativeElement.contains(event.target as Node)) {
+    if ((this.isCityOpen() || this.isStateOpen()) && !this.elementRef.nativeElement.contains(event.target as Node)) {
       this.isCityOpen.set(false);
+      this.isStateOpen.set(false);
     }
   }
 
@@ -83,6 +111,9 @@ export class SearchBarComponent {
   onEscape(): void {
     if (this.isCityOpen()) {
       this.isCityOpen.set(false);
+    }
+    if (this.isStateOpen()) {
+      this.isStateOpen.set(false);
     }
   }
 }

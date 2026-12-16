@@ -1,6 +1,15 @@
 <div class="physios-home-container">
-  <!-- 1. Search Bar (City Filter + Search Input) -->
-  <app-search-bar [(selectedCity)]="selectedCity" [(searchQuery)]="searchQuery" [cities]="popularCities">
+  <!-- 1. Search Bar (State + City Filter + Search Input) -->
+  <app-search-bar
+    [showStateSelector]="true"
+    [states]="stateOptions()"
+    [(selectedState)]="selectedState"
+    (stateSelect)="onStateChange($event)"
+    [(selectedCity)]="selectedCity"
+    [(searchQuery)]="searchQuery"
+    [cities]="popularCities()"
+    (citySelect)="selectCity($event)"
+    (searchSubmit)="onSearchSubmit($event)"
   ></app-search-bar>
 
   <!-- 2. Row of 4 Cards -->

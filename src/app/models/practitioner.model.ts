@@ -50,6 +50,8 @@ export interface PractitionerFilter {
 
 export interface PractitionerFilterViewModel {
   city?: string | null;
+  state?: string | null;
+  location?: string | null;
   search?: string | null;
   gender?: string | null;
   specializationId?: number | null;
@@ -174,6 +176,7 @@ export interface SavedPractitioner {
 
 export interface ClinicFilter {
   city?: string | null;
+  state?: string | null;
   location?: string | null;
   search?: string | null;
   specialty?: string | null;
