@@ -233,6 +233,10 @@
   .kpi-grid-5 {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  .overview-header-row {
+    flex-direction: column;
+  }
 }
 
 @media (max-width: 520px) {
