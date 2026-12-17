@@ -2448,7 +2448,74 @@
 .c-header-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.btn-inline-save {
+  background-color: var(--primary-color, #10a896);
+  color: #ffffff;
+  border: 1px solid var(--primary-color, #10a896);
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-inline-save:hover:not(:disabled) {
+  background-color: var(--primary-dark, #087f76);
+  border-color: var(--primary-dark, #087f76);
+}
+
+.btn-inline-save:disabled,
+.btn-table-outline:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.c-vital-edit-chip {
+  margin: 0;
+  padding: 3px 8px;
+}
+
+.c-inline-input,
+.c-inline-select,
+.c-inline-textarea {
+  font-family: inherit;
+  font-size: 12.5px;
+  color: #0f172a;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.c-inline-input,
+.c-inline-select {
+  padding: 3px 8px;
+  line-height: 1.3;
+}
+
+.c-inline-vital-input {
+  width: 96px;
+}
+
+.c-inline-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 62px;
+}
+
+.c-inline-input:focus,
+.c-inline-select:focus,
+.c-inline-textarea:focus {
+  outline: none;
+  border-color: var(--primary-color, #10a896);
+  box-shadow: 0 0 0 2px rgba(16, 168, 150, 0.15);
 }
 
 .c-booking-chip {
@@ -2564,10 +2631,10 @@
   padding: 10px 12px;
 }
 
-.c-clinical-block.highlight-diag-block {
+/* .c-clinical-block.highlight-diag-block {
   background: #f0fdf4;
   border-color: #bbf7d0;
-}
+} */
 
 .c-clinical-block.c-block-full {
   grid-column: 1 / -1;

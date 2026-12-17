@@ -672,8 +672,7 @@
               </div>
 
               <div class="c-header-right">
-                <button type="button" class="btn-table-outline"
-                  (click)="loadPatientBookingHistory(selectedPatient()!.patientId ?? 1)">
+                <button type="button" class="btn-table-outline">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" class="me-2">
                     <path d="M12 20h9"></path>
@@ -681,6 +680,7 @@
                   </svg>
                   <span>Edit</span>
                 </button>
+                <button type="button" class="btn-inline-save">Save</button>
                 <span class="c-booking-chip">Booking #{{ c.consultancyBookingId || c.bookingId }}</span>
                 <span class="c-amount-chip">&#8377;{{ c.amount || 0 }}</span>
               </div>
@@ -733,22 +733,27 @@
             <div class="c-vitals-strip">
               <span class="c-vitals-label">Vitals:</span>
               <div class="c-vitals-items">
-
-                <span class="c-vital-chip">
+                <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">BP:</span>
-                  <strong>{{ c.bloodPressure }}</strong>
-                </span>
+                  <input type="text" class="c-inline-input c-inline-vital-input"
+                    [value]="c.bloodPressure || ''" placeholder="e.g. 120/80" />
+                </label>
 
-                <span class="c-vital-chip">
+                <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">Pulse:</span>
-                  <strong>{{ c.pulse }}</strong>
-                </span>
+                  <input type="text" class="c-inline-input c-inline-vital-input"
+                    [value]="c.pulse || ''" placeholder="e.g. 72 bpm" />
+                </label>
 
-                <span class="severity-badge" [class.mild]="c.painSeverity === 'Mild'"
-                  [class.moderate]="c.painSeverity === 'Moderate'" [class.severe]="c.painSeverity === 'Severe'">
-                  Pain: {{ c.painSeverity }}
-                </span>
-
+                <label class="c-vital-chip c-vital-edit-chip">
+                  <span class="c-vital-name">Pain:</span>
+                  <select class="c-inline-select" [value]="c.painSeverity || ''">
+                    <option value="">Select</option>
+                    <option value="Mild">Mild</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Severe">Severe</option>
+                  </select>
+                </label>
               </div>
             </div>
 
@@ -757,32 +762,38 @@
             <div class="c-clinical-grid">
               <div class="c-clinical-block">
                 <div class="c-block-tag">Chief Complaint</div>
-                <div class="c-block-content">{{ c.chiefComplaint || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.chiefComplaint || ''"
+                  placeholder="Enter chief complaint"></textarea>
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Clinical Findings</div>
-                <div class="c-block-content">{{ c.clinicalFindings || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.clinicalFindings || ''"
+                  placeholder="Enter clinical findings"></textarea>
               </div>
 
               <div class="c-clinical-block highlight-diag-block">
                 <div class="c-block-tag">Provisional Diagnosis</div>
-                <div class="c-block-content diagnosis-text">{{ c.provisionalDiagnosis || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.provisionalDiagnosis || ''"
+                  placeholder="Enter provisional diagnosis"></textarea>
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Treatment Given</div>
-                <div class="c-block-content">{{ c.treatmentGiven || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.treatmentGiven || ''"
+                  placeholder="Enter treatment given"></textarea>
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Clinical Advice</div>
-                <div class="c-block-content">{{ c.clinicalAdvice || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.clinicalAdvice || ''"
+                  placeholder="Enter clinical advice"></textarea>
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Investigation</div>
-                <div class="c-block-content">{{ c.investigation || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="2" [value]="c.investigation || ''"
+                  placeholder="Enter investigation"></textarea>
               </div>
 
               <!-- <div class="c-clinical-block c-block-full">
@@ -877,6 +888,15 @@
               </div>
 
               <div class="c-header-right">
+                <button type="button" class="btn-table-outline">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                  <span>Edit</span>
+                </button>
+                <button type="button" class="btn-inline-save">Save</button>
                 <span class="c-booking-chip">Session #{{ apt.sessionNumber || 1 }}</span>
                 <span class="c-booking-chip">APT-{{ apt.id }}</span>
                 <span class="c-amount-chip">&#8377;{{ apt.amount || 0 }}</span>
@@ -936,7 +956,8 @@
             <div class="c-clinical-grid">
               <div class="c-clinical-block" style="grid-column: span 2;">
                 <div class="c-block-tag">Treatment Notes &amp; Precautions</div>
-                <div class="c-block-content">{{ apt.notes || 'None recorded' }}</div>
+                <textarea class="c-inline-textarea" rows="3" [value]="apt.notes || ''"
+                  placeholder="Enter treatment notes & precautions"></textarea>
               </div>
 
               @if ((apt.addOns && apt.addOns.length > 0) || apt.hasAddOnTreatment) {
