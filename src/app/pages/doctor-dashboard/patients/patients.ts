@@ -136,7 +136,8 @@ export class Patients implements OnInit {
   isLoadingAppointments = signal<boolean>(false);
   selectedAppointment = signal<PatientAppointmentHistoryItem | null>(null);
   appointmentViewMode = signal<'cards' | 'table'>('cards');
-
+  edit = signal<boolean>(false);
+  isSavingConsultation = signal<boolean>(false);
   // ─── Infinite Scroll / API State ─────────────────────────────────────────
   private readonly PAGE_SIZE = 20;
   private currentPage = 1;
@@ -350,58 +351,6 @@ export class Patients implements OnInit {
       }
     };
   }
-
-  // Dummy Appointments for selected patient
-  dummyAppointments = [
-    { date: '28 Oct 2026', time: '10:00 AM - 10:45 AM', type: 'In-Clinic Consultation', therapist: 'Dr. Himanshu Suman', status: 'Scheduled', room: 'Rehab Suite 2' },
-    { date: '25 Oct 2026', time: '11:30 AM - 12:15 PM', type: 'Cervical Traction & IFT', therapist: 'Dr. Himanshu Suman', status: 'Completed', room: 'Therapy Room 1' },
-    { date: '22 Oct 2026', time: '11:00 AM - 11:45 AM', type: 'Manual Mobilization & ROM', therapist: 'Dr. Himanshu Suman', status: 'Completed', room: 'Therapy Room 1' },
-    { date: '18 Oct 2026', time: '04:00 PM - 04:45 PM', type: 'Ultrasound & Heat Therapy', therapist: 'Dr. Preeti Sharma', status: 'Completed', room: 'Electrotherapy Bay' },
-    { date: '15 Oct 2026', time: '10:30 AM - 11:15 AM', type: 'Initial Clinical Evaluation', therapist: 'Dr. Himanshu Suman', status: 'Completed', room: 'Consultation Suite' }
-  ];
-
-
-
-
-  // Dummy Completed Procedures
-  // dummyProcedures = [
-  //   { name: 'Motorized Intermittent Cervical Traction', date: '25 Oct 2026', duration: '20 mins', therapist: 'Dr. Himanshu Suman' },
-  //   { name: 'Interferential Therapy (IFT) Cervical Spine', date: '25 Oct 2026', duration: '15 mins', therapist: 'Dr. Himanshu Suman' },
-  //   { name: 'Grade II Maitland Joint Mobilization (C5-C6)', date: '22 Oct 2026', duration: '15 mins', therapist: 'Dr. Himanshu Suman' },
-  //   { name: 'Myofascial Trigger Point Release (Levator Scapulae)', date: '22 Oct 2026', duration: '15 mins', therapist: 'Dr. Preeti Sharma' },
-  //   { name: 'Therapeutic Ultrasound (1 MHz, 1.2 W/cm²)', date: '18 Oct 2026', duration: '10 mins', therapist: 'Dr. Preeti Sharma' },
-  //   { name: 'Moist Heat Pack Application', date: '18 Oct 2026', duration: '15 mins', therapist: 'Dr. Preeti Sharma' },
-  //   { name: 'Scapular Retraction & Chin Tucks Instruction', date: '15 Oct 2026', duration: '20 mins', therapist: 'Dr. Himanshu Suman' },
-  //   { name: 'Comprehensive Functional Movement Assessment', date: '15 Oct 2026', duration: '30 mins', therapist: 'Dr. Himanshu Suman' }
-  // ];
-
-  // Dummy Prescriptions
-  dummyPrescriptions = [
-    { type: 'Medication', title: 'Thiocolchicoside (4mg)', dosage: '1 tablet twice daily after meals', duration: '5 days', instructions: 'Muscle relaxant for cervical spasms' },
-    { type: 'Medication', title: 'Paracetamol (650mg)', dosage: '1 tablet SOS for acute pain', duration: 'As needed', instructions: 'Take only if pain exceeds 5/10' },
-    { type: 'Rehab Exercise', title: 'Cervical Isometric Flexion & Extension', dosage: '10 reps x 3 sets', duration: 'Daily morning & evening', instructions: 'Hold for 5 seconds against palm resistance' },
-    { type: 'Rehab Exercise', title: 'Chin Tucks with Scapular Squeeze', dosage: '15 reps x 2 sets', duration: 'Twice daily', instructions: 'Maintain neutral spine, do not look down' },
-    { type: 'Support / Ergonomic', title: 'Contoured Orthopedic Cervical Pillow', dosage: 'Nightly sleep', duration: 'Permanent', instructions: 'Sleep in supine or side-lying position only' }
-  ];
-
-  // Dummy Invoices
-  dummyInvoices = [
-    { invNo: 'INV-2026-904', date: '25 Oct 2026', service: 'Physiotherapy Session (Traction + IFT)', amount: '₹1,200', status: 'Paid', mode: 'UPI' },
-    { invNo: 'INV-2026-872', date: '22 Oct 2026', service: 'Physiotherapy Session (Mobilization)', amount: '₹1,200', status: 'Paid', mode: 'Credit Card' },
-    { invNo: 'INV-2026-831', date: '18 Oct 2026', service: 'Physiotherapy Session (Ultrasound)', amount: '₹1,200', status: 'Paid', mode: 'Cash' },
-    { invNo: 'INV-2026-789', date: '15 Oct 2026', service: 'Initial Specialist Doctor Consultation', amount: '₹1,500', status: 'Paid', mode: 'UPI' }
-  ];
-
-  /*
-  // Dummy Files
-  dummyFiles = [
-    { title: 'Cervical Spine X-Ray (AP & Lateral View).pdf', size: '2.4 MB', date: '15 Oct 2026', doctor: 'Dr. Himanshu Suman' },
-    { title: 'MRI Cervical Spine Scan Report.pdf', size: '5.1 MB', date: '14 Oct 2026', doctor: 'Radiology Lab' },
-    { title: 'Postural Spine Alignment Analysis.pdf', size: '1.2 MB', date: '15 Oct 2026', doctor: 'PhysiosMate Clinical' },
-    { title: 'Discharge Summary & Home Rehab Guidelines.pdf', size: '850 KB', date: '25 Oct 2026', doctor: 'Dr. Himanshu Suman' }
-  ];
-  */
-
 
   // User Actions
   openPatientEMR(patient: EMRPatient): void {
@@ -722,6 +671,45 @@ export class Patients implements OnInit {
     this.consultationDetailModal.set(null);
   }
 
+  async saveConsultation(c: PatientConsultancyBooking): Promise<void> {
+    if (this.isSavingConsultation()) return;
+
+    const id = Number(c.consultancyBookingId || c.bookingId || 0);
+    if (!id) {
+      this.showError('Missing consultation booking ID.');
+      return;
+    }
+
+    const payload = this.authService.buildWorkspaceFilterPayload({
+      ...c,
+      id,
+      amount: c.amount != null ? Math.round(Number(c.amount)) : null,
+    });
+debugger
+    this.isSavingConsultation.set(true);
+    try {
+      const res = await this.apiService.Post<number>(
+        ApiEndPoints.BookConsultancy,
+        payload,
+        { showLoader: true }
+      );
+      if (res?.isSuccess) {
+        this.edit.set(false);
+        this.showSuccess(res.message || 'Consultation updated successfully.');
+        const pid = Number(c.patientId || this.selectedPatient()?.patientId || 0);
+        if (pid > 0) {
+          await this.loadPatientBookingHistory(pid);
+        }
+      } else {
+        this.showError(res?.message || 'Failed to update consultation.');
+      }
+    } catch (err: any) {
+      this.showError(err?.error?.message || 'Unable to update consultation. Please try again.');
+    } finally {
+      this.isSavingConsultation.set(false);
+    }
+  }
+
 
 
   toggleSidebar(): void {
@@ -838,4 +826,8 @@ export class Patients implements OnInit {
     return;
   }
 
+  
+  enableEdit() {
+    this.edit.set(!this.edit());
+  }
 }

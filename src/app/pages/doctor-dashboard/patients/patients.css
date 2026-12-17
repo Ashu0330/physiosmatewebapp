@@ -359,7 +359,7 @@
 
 .patient-card-item {
   display: flex;
-  gap: 12px;  
+  gap: 12px;
   padding-bottom: 12px;
   align-items: flex-start;
   border-bottom: 1px solid var(--border-color, #E2E8F0);
@@ -2452,6 +2452,40 @@
   gap: 10px;
 }
 
+.c-desktop-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.c-mobile-edit-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .c-desktop-edit-actions {
+    display: none;
+  }
+
+  .c-mobile-edit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 18px;
+    background-color: #f8fafc;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+  }
+
+  .c-mobile-edit-actions .btn-table-outline,
+  .c-mobile-edit-actions .btn-inline-save {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}
+
 .btn-inline-save {
   background-color: var(--primary-color, #10a896);
   color: #ffffff;
@@ -2516,6 +2550,16 @@
   outline: none;
   border-color: var(--primary-color, #10a896);
   box-shadow: 0 0 0 2px rgba(16, 168, 150, 0.15);
+}
+
+.c-inline-input:disabled,
+.c-inline-select:disabled,
+.c-inline-textarea:disabled {
+  background-color: #f8fafc;
+  color: #475569;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+  resize: none;
 }
 
 .c-booking-chip {

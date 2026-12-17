@@ -672,7 +672,8 @@
               </div>
 
               <div class="c-header-right">
-                <button type="button" class="btn-table-outline">
+                @if (!edit()) {
+                <button type="button" class="btn-table-outline" (click)="enableEdit()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" class="me-2">
                     <path d="M12 20h9"></path>
@@ -680,7 +681,20 @@
                   </svg>
                   <span>Edit</span>
                 </button>
-                <button type="button" class="btn-inline-save">Save</button>
+                } @else {
+                <div class="c-desktop-edit-actions">
+                  <button type="button" class="btn-table-outline" (click)="enableEdit()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Cancel</span>
+                  </button>
+                  <button type="button" class="btn-inline-save" (click)="saveConsultation(c)"
+                    [disabled]="isSavingConsultation()">{{ isSavingConsultation() ? 'Saving...' : 'Save' }}</button>
+                </div>
+                }
                 <span class="c-booking-chip">Booking #{{ c.consultancyBookingId || c.bookingId }}</span>
                 <span class="c-amount-chip">&#8377;{{ c.amount || 0 }}</span>
               </div>
@@ -733,27 +747,34 @@
             <div class="c-vitals-strip">
               <span class="c-vitals-label">Vitals:</span>
               <div class="c-vitals-items">
+                @if (edit()) {
                 <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">BP:</span>
                   <input type="text" class="c-inline-input c-inline-vital-input"
-                    [value]="c.bloodPressure || ''" placeholder="e.g. 120/80" />
+                    [(ngModel)]="c.bloodPressure" placeholder="e.g. 120/80" />
                 </label>
 
                 <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">Pulse:</span>
                   <input type="text" class="c-inline-input c-inline-vital-input"
-                    [value]="c.pulse || ''" placeholder="e.g. 72 bpm" />
+                    [(ngModel)]="c.pulse" placeholder="e.g. 72 bpm" />
                 </label>
 
                 <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">Pain:</span>
-                  <select class="c-inline-select" [value]="c.painSeverity || ''">
+                  <select class="c-inline-select" [ngModel]="c.painSeverity || ''"
+                    (ngModelChange)="c.painSeverity = $event">
                     <option value="">Select</option>
                     <option value="Mild">Mild</option>
                     <option value="Moderate">Moderate</option>
                     <option value="Severe">Severe</option>
                   </select>
                 </label>
+                } @else {
+                <span class="c-vital-chip"><span class="c-vital-name">BP:</span> {{ c.bloodPressure || '-' }}</span>
+                <span class="c-vital-chip"><span class="c-vital-name">Pulse:</span> {{ c.pulse || '-' }}</span>
+                <span class="c-vital-chip"><span class="c-vital-name">Pain:</span> {{ c.painSeverity || '-' }}</span>
+                }
               </div>
             </div>
 
@@ -762,38 +783,62 @@
             <div class="c-clinical-grid">
               <div class="c-clinical-block">
                 <div class="c-block-tag">Chief Complaint</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.chiefComplaint || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.chiefComplaint"
                   placeholder="Enter chief complaint"></textarea>
+                } @else {
+                <div class="c-block-content">{{ c.chiefComplaint || '-' }}</div>
+                }
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Clinical Findings</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.clinicalFindings || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.clinicalFindings"
                   placeholder="Enter clinical findings"></textarea>
+                } @else {
+                <div class="c-block-content">{{ c.clinicalFindings || '-' }}</div>
+                }
               </div>
 
               <div class="c-clinical-block highlight-diag-block">
                 <div class="c-block-tag">Provisional Diagnosis</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.provisionalDiagnosis || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.provisionalDiagnosis"
                   placeholder="Enter provisional diagnosis"></textarea>
+                } @else {
+                <div class="c-block-content diagnosis-text">{{ c.provisionalDiagnosis || '-' }}</div>
+                }
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Treatment Given</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.treatmentGiven || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.treatmentGiven"
                   placeholder="Enter treatment given"></textarea>
+                } @else {
+                <div class="c-block-content">{{ c.treatmentGiven || '-' }}</div>
+                }
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Clinical Advice</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.clinicalAdvice || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.clinicalAdvice"
                   placeholder="Enter clinical advice"></textarea>
+                } @else {
+                <div class="c-block-content">{{ c.clinicalAdvice || '-' }}</div>
+                }
               </div>
 
               <div class="c-clinical-block">
                 <div class="c-block-tag">Investigation</div>
-                <textarea class="c-inline-textarea" rows="2" [value]="c.investigation || ''"
+                @if (edit()) {
+                <textarea class="c-inline-textarea" rows="2" [(ngModel)]="c.investigation"
                   placeholder="Enter investigation"></textarea>
+                } @else {
+                <div class="c-block-content">{{ c.investigation || '-' }}</div>
+                }
               </div>
 
               <!-- <div class="c-clinical-block c-block-full">
@@ -802,6 +847,21 @@
                 </div> -->
 
             </div>
+
+            @if (edit()) {
+            <div class="c-mobile-edit-actions">
+              <button type="button" class="btn-table-outline" (click)="enableEdit()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                <span>Cancel</span>
+              </button>
+              <button type="button" class="btn-inline-save" (click)="saveConsultation(c)"
+                [disabled]="isSavingConsultation()">{{ isSavingConsultation() ? 'Saving...' : 'Save' }}</button>
+            </div>
+            }
           </div>
           }
         </div>
@@ -888,15 +948,17 @@
               </div>
 
               <div class="c-header-right">
-                <button type="button" class="btn-table-outline">
+                <button type="button" class="btn-table-outline" (click)="enableEdit()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" class="me-2">
                     <path d="M12 20h9"></path>
                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
                   </svg>
-                  <span>Edit</span>
+                  <span>{{ edit() ? 'Cancel' : 'Edit' }}</span>
                 </button>
-                <button type="button" class="btn-inline-save">Save</button>
+                @if (edit()) {
+                <button type="button" class="btn-inline-save" clic>Save</button>
+                }
                 <span class="c-booking-chip">Session #{{ apt.sessionNumber || 1 }}</span>
                 <span class="c-booking-chip">APT-{{ apt.id }}</span>
                 <span class="c-amount-chip">&#8377;{{ apt.amount || 0 }}</span>
@@ -956,8 +1018,12 @@
             <div class="c-clinical-grid">
               <div class="c-clinical-block" style="grid-column: span 2;">
                 <div class="c-block-tag">Treatment Notes &amp; Precautions</div>
+                @if (edit()) {
                 <textarea class="c-inline-textarea" rows="3" [value]="apt.notes || ''"
                   placeholder="Enter treatment notes & precautions"></textarea>
+                } @else {
+                <div class="c-block-content">{{ apt.notes || '-' }}</div>
+                }
               </div>
 
               @if ((apt.addOns && apt.addOns.length > 0) || apt.hasAddOnTreatment) {
