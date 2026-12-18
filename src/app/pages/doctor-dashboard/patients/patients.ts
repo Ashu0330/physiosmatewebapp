@@ -138,6 +138,7 @@ export class Patients implements OnInit {
   appointmentViewMode = signal<'cards' | 'table'>('cards');
   edit = signal<boolean>(false);
   isSavingConsultation = signal<boolean>(false);
+  isSavingAppointment = signal<boolean>(false);
   // ─── Infinite Scroll / API State ─────────────────────────────────────────
   private readonly PAGE_SIZE = 20;
   private currentPage = 1;
@@ -685,7 +686,7 @@ export class Patients implements OnInit {
       id,
       amount: c.amount != null ? Math.round(Number(c.amount)) : null,
     });
-debugger
+    debugger
     this.isSavingConsultation.set(true);
     try {
       const res = await this.apiService.Post<number>(
@@ -707,6 +708,55 @@ debugger
       this.showError(err?.error?.message || 'Unable to update consultation. Please try again.');
     } finally {
       this.isSavingConsultation.set(false);
+    }
+  }
+
+  async saveAppointment(apt: PatientAppointmentHistoryItem): Promise<void> {
+    if (this.isSavingAppointment()) return;
+
+    const appointmentId = Number(apt.id || 0);
+    if (!appointmentId) {
+      this.showError('Missing appointment ID.');
+      return;
+    }
+    if (apt.startTime) {
+      apt.startTime = apt.startTime.length === 5
+        ? `${apt.startTime}:00`
+        : apt.startTime;
+    }
+
+    if (apt.endTime) {
+      apt.endTime = apt.endTime.length === 5
+        ? `${apt.endTime}:00`
+        : apt.endTime;
+    }
+
+    const payload = this.authService.buildWorkspaceFilterPayload({
+      ...apt,
+      appointmentId,
+    });
+
+    this.isSavingAppointment.set(true);
+    try {
+      const res = await this.apiService.Post<any>(
+        ApiEndPoints.UpdateAppointment,
+        payload,
+        { showLoader: true }
+      );
+      if (res?.isSuccess) {
+        this.edit.set(false);
+        this.showSuccess(res.message || 'Appointment updated successfully.');
+        const pid = Number(apt.patientId || this.selectedPatient()?.patientId || 0);
+        if (pid > 0) {
+          await this.loadPatientAppointmentHistory(pid);
+        }
+      } else {
+        this.showError(res?.message || 'Failed to update appointment.');
+      }
+    } catch (err: any) {
+      this.showError(err?.error?.message || 'Unable to update appointment. Please try again.');
+    } finally {
+      this.isSavingAppointment.set(false);
     }
   }
 
@@ -826,7 +876,7 @@ debugger
     return;
   }
 
-  
+
   enableEdit() {
     this.edit.set(!this.edit());
   }

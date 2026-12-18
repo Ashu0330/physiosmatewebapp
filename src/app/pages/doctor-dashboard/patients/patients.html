@@ -750,14 +750,14 @@
                 @if (edit()) {
                 <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">BP:</span>
-                  <input type="text" class="c-inline-input c-inline-vital-input"
-                    [(ngModel)]="c.bloodPressure" placeholder="e.g. 120/80" />
+                  <input type="text" class="c-inline-input c-inline-vital-input" [(ngModel)]="c.bloodPressure"
+                    placeholder="e.g. 120/80" />
                 </label>
 
                 <label class="c-vital-chip c-vital-edit-chip">
                   <span class="c-vital-name">Pulse:</span>
-                  <input type="text" class="c-inline-input c-inline-vital-input"
-                    [(ngModel)]="c.pulse" placeholder="e.g. 72 bpm" />
+                  <input type="text" class="c-inline-input c-inline-vital-input" [(ngModel)]="c.pulse"
+                    placeholder="e.g. 72 bpm" />
                 </label>
 
                 <label class="c-vital-chip c-vital-edit-chip">
@@ -948,16 +948,28 @@
               </div>
 
               <div class="c-header-right">
+                @if (!edit()) {
                 <button type="button" class="btn-table-outline" (click)="enableEdit()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" class="me-2">
                     <path d="M12 20h9"></path>
                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
                   </svg>
-                  <span>{{ edit() ? 'Cancel' : 'Edit' }}</span>
+                  <span>Edit</span>
                 </button>
-                @if (edit()) {
-                <button type="button" class="btn-inline-save" clic>Save</button>
+                } @else {
+                <div class="c-desktop-edit-actions">
+                  <button type="button" class="btn-table-outline" (click)="enableEdit()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                      <path d="M12 20h9"></path>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Cancel</span>
+                  </button>
+                  <button type="button" class="btn-inline-save" (click)="saveAppointment(apt)"
+                    [disabled]="isSavingAppointment()">{{ isSavingAppointment() ? 'Saving...' : 'Save' }}</button>
+                </div>
                 }
                 <span class="c-booking-chip">Session #{{ apt.sessionNumber || 1 }}</span>
                 <span class="c-booking-chip">APT-{{ apt.id }}</span>
@@ -1019,7 +1031,7 @@
               <div class="c-clinical-block" style="grid-column: span 2;">
                 <div class="c-block-tag">Treatment Notes &amp; Precautions</div>
                 @if (edit()) {
-                <textarea class="c-inline-textarea" rows="3" [value]="apt.notes || ''"
+                <textarea class="c-inline-textarea" rows="3" [(ngModel)]="apt.notes"
                   placeholder="Enter treatment notes & precautions"></textarea>
                 } @else {
                 <div class="c-block-content">{{ apt.notes || '-' }}</div>
@@ -1066,6 +1078,21 @@
                 </div>
               </div>
             </div>
+
+            @if (edit()) {
+            <div class="c-mobile-edit-actions">
+              <button type="button" class="btn-table-outline" (click)="enableEdit()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                <span>Cancel</span>
+              </button>
+              <button type="button" class="btn-inline-save" (click)="saveAppointment(apt)"
+                [disabled]="isSavingAppointment()">{{ isSavingAppointment() ? 'Saving...' : 'Save' }}</button>
+            </div>
+            }
           </div>
           }
         </div>
