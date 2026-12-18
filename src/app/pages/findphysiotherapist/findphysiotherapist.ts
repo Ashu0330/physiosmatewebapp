@@ -162,50 +162,50 @@ export class Findphysiotherapist extends BaseComponent implements OnInit {
   readonly conditions: ConditionCard[] = [
     {
       title: 'Back Pain Relief',
-      image: 'assets/images/physio_explore_conditions.jpg',
+      image: 'assets/images/conditions/back-pain.jpg',
       bgColor: '#EBF5FB',
-      route: '/doctors'
+      route: '/condition/back-pain'
     },
     {
       title: 'Neck Pain Management',
-      image: 'assets/images/physio_explore_conditions.jpg',
+      image: 'assets/images/conditions/neck-pain.jpg',
       bgColor: '#E8F8F5',
-      route: '/doctors'
+      route: '/condition/neck-pain'
     },
     {
       title: 'Sports Injury',
-      image: 'assets/images/physio_sports_injury.jpg',
+      image: 'assets/images/conditions/sports-injury.jpg',
       bgColor: '#FEF2F2',
-      route: '/doctors'
+      route: '/condition/sports-injury'
     },
     {
       title: 'Post-Surgical Rehabilitation',
-      image: 'assets/images/physio_rehab_plan.jpg',
+      image: 'assets/images/conditions/post-surgical-rehabilitation.jpg',
       bgColor: '#F5EEF8',
-      route: '/doctors'
+      route: '/condition/post-surgical-rehabilitation'
     }
   ];
 
   readonly focusAreas: FocusAreaCard[] = [
     {
       title: 'Pediatric Physiotherapy',
-      image: 'assets/images/physio_home_care.jpg',
-      route: '/doctors'
+      image: 'assets/images/conditions/pediatric-physiotherapy.jpg',
+      route: '/condition/pediatric-physiotherapy'
     },
     {
       title: 'Geriatric Physiotherapy',
-      image: 'assets/images/physio_rehab_plan.jpg',
-      route: '/doctors'
+      image: 'assets/images/conditions/geriatric-care.jpg',
+      route: '/condition/geriatric-care'
     },
     {
       title: "Women's Health",
-      image: 'assets/images/physio_book_consultation.jpg',
-      route: '/doctors'
+      image: 'assets/images/conditions/womens-health.jpg',
+      route: '/condition/womens-health'
     },
     {
       title: 'Pain Management',
-      image: 'assets/images/physio_sports_injury.jpg',
-      route: '/doctors'
+      image: 'assets/images/conditions/shoulder-pain.jpg',
+      route: '/condition/shoulder-pain'
     }
   ];
   featuredDoctors: PractitionerModel[]

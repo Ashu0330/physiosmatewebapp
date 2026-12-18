@@ -156,6 +156,7 @@ export class ClinicRelationshipService {
     status?: string | null,
     options?: ApiRequestOptions
   ): Promise<ApiResponse<ClinicUserDto[]>> {
+    debugger
     const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
     const statusQuery = status ? `&status=${encodeURIComponent(status)}` : '';
     return await this.apiService.Get<ClinicUserDto[]>(

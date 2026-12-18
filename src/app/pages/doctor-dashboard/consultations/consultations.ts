@@ -294,6 +294,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
 
     this.isSearchingPatients.set(true);
     this.isSearchDropdownOpen.set(true);
+
     this.searchDebounceTimer = setTimeout(async () => {
       try {
         const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
@@ -302,7 +303,12 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
           return;
         }
         const payload = this.auth.buildWorkspaceFilterPayload(
-          { search: trimmed },
+          {
+            search: trimmed,
+            status: 'Scheduled'
+
+          },
+
           { routeBranchId }
         );
         const res = await this.apiService.Post<any>(ApiEndPoints.ConsultancyPatient, payload);

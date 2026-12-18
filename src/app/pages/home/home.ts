@@ -121,36 +121,48 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
     {
       name: 'Neck pain',
       icon: 'neck',
+      image: 'assets/images/conditions/neck-pain.jpg',
+      route: ['/condition', 'neck-pain'],
       bgColor: '#E8F8F5',
       iconColor: '#087F76'
     },
     {
       name: 'Back pain',
       icon: 'back',
+      image: 'assets/images/conditions/back-pain.jpg',
+      route: ['/condition', 'back-pain'],
       bgColor: '#E9FAF9',
       iconColor: '#10A896'
     },
     {
       name: 'Lower pain',
       icon: 'lower',
+      image: 'assets/images/conditions/posture-correction.jpg',
+      route: ['/condition', 'lower-pain'],
       bgColor: '#D5F3EF',
       iconColor: '#087F76'
     },
     {
       name: 'Knee pain',
       icon: 'knee',
+      image: 'assets/images/conditions/knee-pain.jpg',
+      route: ['/condition', 'knee-pain'],
       bgColor: '#E8F8F5',
       iconColor: '#10A896'
     },
     {
       name: 'Shoulder pain',
       icon: 'shoulder',
+      image: 'assets/images/conditions/shoulder-pain.jpg',
+      route: ['/condition', 'shoulder-pain'],
       bgColor: '#E9FAF9',
       iconColor: '#32AAA5'
     },
     {
       name: 'Sports injury',
       icon: 'sports',
+      image: 'assets/images/conditions/sports-injury.jpg',
+      route: ['/condition', 'sports-injury'],
       bgColor: '#D0F0E8',
       iconColor: '#087F76'
     }

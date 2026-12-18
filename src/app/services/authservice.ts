@@ -831,6 +831,7 @@ export class Authservice {
     assignedPractitionerId?: number;
     practitionerId?: number;
   } {
+    debugger
     const clinicId = this.getActiveClinicId();
     if (clinicId && clinicId > 0) {
       let branchId: number | null;
