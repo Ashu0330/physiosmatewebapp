@@ -1758,9 +1758,6 @@
 /* =========================================================
  * Section 4: ASSOCIATED DOCTORS (When isClinic is active)
  * ========================================================= */
-.associated-doctors-card {
-  border-left: 4px solid var(--primary-dark, #087F76);
-}
 
 .associated-subtitle {
   font-size: 0.88rem;
@@ -1770,27 +1767,29 @@
 
 .associated-doctors-list {
   display: flex;
-  flex-direction: column;
+  /* flex-direction: column; */
   gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
 }
 
 .associated-doctor-item {
-  background: #f8fafc;
+  /* background: #f8fafc; */
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 1.25rem;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
 }
 
-.associated-doctor-item:hover {
+/* .associated-doctor-item:hover {
   background: #ffffff;
   border-color: #ccebe5;
   box-shadow: 0 4px 14px rgba(8, 127, 118, 0.08);
-  transform: translateY(-2px);
-}
+  transition: al 0.3s ease;
+} */
 
 .associated-doc-avatar-wrap {
   position: relative;
@@ -1799,8 +1798,23 @@
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  border: 2px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  /* border: 2px solid #ffffff; */
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.associated-doctor-item:hover {
+  border-color: #ccebe5;
+}
+
+.associated-doctor-item:hover .associated-doc-avatar-wrap {
+  box-shadow: 0 4px 14px rgba(8, 127, 118, 0.08);
+  transform: translateY(-2px);
+  scale: 1.02;
+  transition: all 0.3s ease;
 }
 
 .associated-doc-photo {
@@ -1868,17 +1882,16 @@
 
 .associated-doc-metrics {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   font-size: 0.8rem;
   margin-bottom: 0.4rem;
 }
 
 .doc-metric-pill {
-  display: inline-flex;
+  display: block;
   align-items: center;
   gap: 4px;
-  background: #dcfce7;
   color: #15803d;
   font-size: 0.75rem;
   font-weight: 700;
@@ -2551,12 +2564,23 @@
   }
 }
 
-.for-mobile{display: none;}
-.for-desktop{display: block;}
+.for-mobile {
+  display: none;
+}
+
+.for-desktop {
+  display: block;
+}
 
 @media (max-width: 768px) {
-  .for-desktop{display: none;}
-  .for-mobile{display: block;}
+  .for-desktop {
+    display: none;
+  }
+
+  .for-mobile {
+    display: block;
+  }
+
   .physios-search-bar-container {
     flex-direction: column;
     align-items: stretch;
