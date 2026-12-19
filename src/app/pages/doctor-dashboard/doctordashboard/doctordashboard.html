@@ -447,12 +447,12 @@
                           {{ cancellingConsultancyId() === item.consultancyId ? 'Cancelling...' : 'Cancel' }}
                         </button>
                         }
-                        @if (canEditDashboardActions() && canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
+                        <!-- @if (canEditDashboardActions() && canAssignPatient(item.consultancyStatus, item.consultancyId, item.assignedPractitionerId)) {
                         <button type="button" class="btn-status-action assign-patient-btn" data-bs-toggle="modal"
                           data-bs-target="#assignPatientModal" (click)="openAssignConsultancyModal(item)">
                           Assign Patient
                         </button>
-                        }
+                        } -->
                       </div>
                     </td>
                   </tr>
