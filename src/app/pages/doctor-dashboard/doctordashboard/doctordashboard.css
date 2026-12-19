@@ -237,12 +237,7 @@
   .overview-header-row {
     flex-direction: column;
   }
-}
 
-@media (max-width: 520px) {
-  .kpi-grid-5 {
-    grid-template-columns: 1fr;
-  }
 }
 
 .metric-card {
@@ -262,14 +257,8 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
 }
 
-/* .metric-card.highlight-card {
-  border-color: #BAE6FD;
-  background-color: #F8FAFC;
-} */
-
 .metric-top {
   display: flex;
-  /* align-items: center; */
   justify-content: space-between;
 }
 
@@ -447,6 +436,7 @@
 .section-sub {
   font-size: 12px;
   color: var(--text-muted, #787887);
+  display: inline-block;
 }
 
 .link-btn-flat {
@@ -1191,6 +1181,27 @@
 
   .physios-content {
     padding: 16px;
+  }
+
+  .metric-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .metric-bottom {
+    align-items: center;
+    text-align: center;
+  }
+
+  .metric-number {
+    font-size: 16px;
+  }
+
+  .section-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
   }
 }
 
