@@ -10,6 +10,7 @@ import {
   DoctorAppointment,
   DoctorStats,
   DoctorStatsFilter,
+  PractitionerOverviewDto,
   NewPatientFormData,
   DoctorConsultationRecord,
   DoctorInquiryOrAppointment,
@@ -259,8 +260,9 @@ export class Doctordashboard implements OnInit {
   ];
 
   // ─── Filter State & Dynamic KPI Statistics ──────────────────────────────
-  selectedPeriod: DoctorStatsFilter = 'day';
-  isPeriodDropdownOpen = false;
+  readonly selectedPeriod = signal<DoctorStatsFilter>('day');
+  readonly isPeriodDropdownOpen = signal<boolean>(false);
+  readonly isLoadingStats = signal<boolean>(false);
 
   periodFilters: { id: DoctorStatsFilter; label: string }[] = [
     { id: 'day', label: 'Day' },
@@ -269,83 +271,59 @@ export class Doctordashboard implements OnInit {
     { id: 'lifetime', label: 'Lifetime' }
   ];
 
-  statsByPeriod: Record<DoctorStatsFilter, DoctorStats> = {
-    day: {
-      totalAppointments: 1,
-      completedAppointments: 1,
+  private createEmptyStats(): DoctorStats {
+    return {
+      totalTreatment: 0,
+      completedTreatment: 0,
+      pendingTreatment: 0,
+      totalConsultancy: 0,
+      completedConsultancy: 0,
+      pendingConsultancy: 0,
+      totalAppointments: 0,
+      completedAppointments: 0,
       pendingAppointments: 0,
       cancelledAppointments: 0,
-      activePatients: 2,
-      newPatients: 1,
-      revenue: 350.00,
-      pendingPayments: 0.00,
+      activePatients: 0,
+      newPatients: 0,
+      revenue: 0,
+      cashRevenue: 0,
+      onlineRevenue: 0,
+      pendingPayments: 0,
       pendingPaymentCount: 0,
-      completionRate: 100.00,
-      averageRating: 4.9,
-      totalReviews: 12
-    },
-    week: {
-      totalAppointments: 8,
-      completedAppointments: 6,
-      pendingAppointments: 2,
-      cancelledAppointments: 0,
-      activePatients: 5,
-      newPatients: 3,
-      revenue: 2800.00,
-      pendingPayments: 450.00,
-      pendingPaymentCount: 1,
-      completionRate: 87.5,
-      averageRating: 4.9,
-      totalReviews: 24
-    },
-    month: {
-      totalAppointments: 32,
-      completedAppointments: 28,
-      pendingAppointments: 3,
-      cancelledAppointments: 1,
-      activePatients: 14,
-      newPatients: 8,
-      revenue: 11200.00,
-      pendingPayments: 850.00,
-      pendingPaymentCount: 2,
-      completionRate: 90.6,
-      averageRating: 4.9,
-      totalReviews: 48
-    },
-    lifetime: {
-      totalAppointments: 142,
-      completedAppointments: 131,
-      pendingAppointments: 5,
-      cancelledAppointments: 6,
-      activePatients: 29,
-      newPatients: 42,
-      revenue: 54250.00,
-      pendingPayments: 2400.00,
-      pendingPaymentCount: 4,
-      completionRate: 92.3,
-      averageRating: 4.95,
-      totalReviews: 96
-    }
-  };
-
-  get stats(): DoctorStats {
-    return this.statsByPeriod[this.selectedPeriod];
+      completionRate: 0,
+      averageRating: 0,
+      totalReviews: 0,
+    };
   }
 
-  get selectedPeriodLabel(): string {
-    return this.periodFilters.find(f => f.id === this.selectedPeriod)?.label ?? this.selectedPeriod;
+  private createEmptyStatsByPeriod(): Record<DoctorStatsFilter, DoctorStats> {
+    return {
+      day: this.createEmptyStats(),
+      week: this.createEmptyStats(),
+      month: this.createEmptyStats(),
+      lifetime: this.createEmptyStats(),
+    };
   }
+
+  readonly statsByPeriod = signal<Record<DoctorStatsFilter, DoctorStats>>(this.createEmptyStatsByPeriod());
+
+  readonly stats = computed<DoctorStats>(() => this.statsByPeriod()[this.selectedPeriod()]);
+
+  readonly selectedPeriodLabel = computed<string>(() => {
+    const current = this.selectedPeriod();
+    return this.periodFilters.find(f => f.id === current)?.label ?? current;
+  });
 
   setPeriodFilter(period: DoctorStatsFilter): void {
-    this.selectedPeriod = period;
-    this.fetchStats(period);
+    this.selectedPeriod.set(period);
+    void this.fetchStats(period);
   }
 
   togglePeriodDropdown(event?: MouseEvent): void {
     if (event) {
       event.stopPropagation();
     }
-    this.isPeriodDropdownOpen = !this.isPeriodDropdownOpen;
+    this.isPeriodDropdownOpen.update(open => !open);
   }
 
   selectPeriodOption(period: DoctorStatsFilter, event?: MouseEvent): void {
@@ -353,19 +331,19 @@ export class Doctordashboard implements OnInit {
       event.stopPropagation();
     }
     this.setPeriodFilter(period);
-    this.isPeriodDropdownOpen = false;
+    this.isPeriodDropdownOpen.set(false);
   }
 
   closePeriodDropdown(): void {
-    this.isPeriodDropdownOpen = false;
+    this.isPeriodDropdownOpen.set(false);
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.isPeriodDropdownOpen) {
+    if (this.isPeriodDropdownOpen()) {
       const target = event.target as HTMLElement;
       if (target && !this.elementRef.nativeElement.querySelector('.cpd-wrap')?.contains(target)) {
-        this.isPeriodDropdownOpen = false;
+        this.isPeriodDropdownOpen.set(false);
       }
     }
     if (this.isPaymentDropdownOpen()) {
@@ -386,6 +364,7 @@ export class Doctordashboard implements OnInit {
     if (this.activeTab !== 'dashboard') {
       return;
     }
+    this.statsByPeriod.set(this.createEmptyStatsByPeriod());
     this.fetchData();
     this.GetConsultancy();
     this.GetTodayAppointments();
@@ -447,7 +426,7 @@ export class Doctordashboard implements OnInit {
 
   // ─── Data Fetching (Uses Pure API Service with graceful fallback) ──────────
   fetchData(): void {
-    this.fetchStats(this.selectedPeriod);
+    this.fetchStats(this.selectedPeriod());
     this.doctorService.GetPatients().subscribe({
       next: (res) => {
         if (res?.data && res.data.length > 0) {
@@ -469,31 +448,114 @@ export class Doctordashboard implements OnInit {
     });
   }
 
-  fetchStats(period: DoctorStatsFilter = this.selectedPeriod): void {
-    this.doctorService.GetStats(period).subscribe({
-      next: (res) => {
-        if (res?.data) {
-          const d = res.data;
-          this.statsByPeriod[period] = {
-            totalAppointments: d.TotalAppointments ?? d.totalAppointments ?? this.statsByPeriod[period].totalAppointments,
-            completedAppointments: d.CompletedAppointments ?? d.completedAppointments ?? this.statsByPeriod[period].completedAppointments,
-            pendingAppointments: d.PendingAppointments ?? d.pendingAppointments ?? this.statsByPeriod[period].pendingAppointments,
-            cancelledAppointments: d.CancelledAppointments ?? d.cancelledAppointments ?? this.statsByPeriod[period].cancelledAppointments,
-            activePatients: d.ActivePatients ?? d.activePatients ?? this.statsByPeriod[period].activePatients,
-            newPatients: d.NewPatients ?? d.newPatients ?? this.statsByPeriod[period].newPatients,
-            revenue: d.Revenue ?? d.revenue ?? this.statsByPeriod[period].revenue,
-            pendingPayments: d.PendingPayments ?? d.pendingPayments ?? this.statsByPeriod[period].pendingPayments,
-            pendingPaymentCount: d.PendingPaymentCount ?? d.pendingPaymentCount ?? this.statsByPeriod[period].pendingPaymentCount,
-            completionRate: d.CompletionRate ?? d.completionRate ?? this.statsByPeriod[period].completionRate,
-            averageRating: d.AverageRating ?? d.averageRating ?? this.statsByPeriod[period].averageRating,
-            totalReviews: d.TotalReviews ?? d.totalReviews ?? this.statsByPeriod[period].totalReviews,
-          };
-        }
-      },
-      error: () => {
-        // Falls back to localized period stats
+  private getOverviewDateRange(period: DoctorStatsFilter): { fromDate: string; toDate: string } | null {
+    const now = new Date();
+    if (period === 'day') {
+      return {
+        fromDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString(),
+        toDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString(),
+      };
+    }
+    if (period === 'week') {
+      const day = now.getDay();
+      const diffToMonday = (day === 0 ? -6 : 1) - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+      monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23, 59, 59, 999);
+      return {
+        fromDate: monday.toISOString(),
+        toDate: sunday.toISOString(),
+      };
+    }
+    if (period === 'month') {
+      return {
+        fromDate: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString(),
+        toDate: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999).toISOString(),
+      };
+    }
+    return null;
+  }
+
+  async fetchStats(period: DoctorStatsFilter = this.selectedPeriod()): Promise<void> {
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.statsByPeriod.update(current => ({
+        ...current,
+        [period]: this.createEmptyStats(),
+      }));
+      return;
+    }
+
+    const requestWorkspaceKey = this.auth.getWorkspaceKey();
+    const branchId = this.auth.getActiveClinicBranchId(routeBranchId);
+    const dateRange = this.getOverviewDateRange(period);
+    const filter: { fromDate?: string; toDate?: string; branchId?: number } = {};
+    if (dateRange) {
+      filter.fromDate = dateRange.fromDate;
+      filter.toDate = dateRange.toDate;
+    }
+    if (branchId && branchId > 0) {
+      filter.branchId = branchId;
+    }
+
+    this.isLoadingStats.set(true);
+    try {
+      const res = await this.apiService.Post<PractitionerOverviewDto>(
+        ApiEndPoints.GetProviderOverview,
+        filter,
+        { showLoader: true }
+      );
+
+      if (requestWorkspaceKey !== this.auth.getWorkspaceKey()) {
+        return;
       }
-    });
+
+      if (res?.isSuccess && res.data) {
+        const d = res.data as PractitionerOverviewDto & Record<string, any>;
+        const totalTreatment = Number(d.totalTreatment ?? d['TotalTreatment'] ?? 0);
+        const completedTreatment = Number(d.completedTreatment ?? d['CompletedTreatment'] ?? 0);
+        const pendingTreatment = Number(d.pendingTreatment ?? d['PendingTreatment'] ?? 0);
+        const totalConsultancy = Number(d.totalConsultancy ?? d['TotalConsultancy'] ?? 0);
+        const completedConsultancy = Number(d.completedConsultancy ?? d['CompletedConsultancy'] ?? 0);
+        const pendingConsultancy = Number(d.pendingConsultancy ?? d['PendingConsultancy'] ?? 0);
+        const pendingPayments = Number(d.pendingPayments ?? d['PendingPayments'] ?? 0);
+        const activePatients = Number(d.activePatients ?? d['ActivePatients'] ?? 0);
+        const newPatients = Number(d.newPatients ?? d['NewPatients'] ?? 0);
+        const cashRevenue = Number(d.cashRevenue ?? d['CashRevenue'] ?? 0);
+        const onlineRevenue = Number(d.onlineRevenue ?? d['OnlineRevenue'] ?? 0);
+        const totalAppointments = totalTreatment + totalConsultancy;
+        const completedAppointments = completedTreatment + completedConsultancy;
+        const pendingAppointments = pendingTreatment + pendingConsultancy;
+
+        this.statsByPeriod.update(current => ({
+          ...current,
+          [period]: {
+            ...current[period],
+            totalTreatment,
+            completedTreatment,
+            pendingTreatment,
+            totalConsultancy,
+            completedConsultancy,
+            pendingConsultancy,
+            totalAppointments,
+            completedAppointments,
+            pendingAppointments,
+            activePatients,
+            newPatients,
+            cashRevenue,
+            onlineRevenue,
+            revenue: cashRevenue + onlineRevenue,
+            pendingPayments,
+            completionRate: totalAppointments > 0 ? (completedAppointments / totalAppointments) * 100 : 0,
+          },
+        }));
+      }
+    } finally {
+      this.isLoadingStats.set(false);
+    }
   }
 
   // ─── Business Logic (Residing in Component as requested) ──────────────────
@@ -1074,7 +1136,7 @@ export class Doctordashboard implements OnInit {
         this.alertService.toastSuccess('Payment updated successfully');
         this.GetConsultancy();
         this.GetTodayAppointments();
-        this.fetchStats(this.selectedPeriod);
+        this.fetchStats(this.selectedPeriod());
       } else {
         this.alertService.toastError(res?.message || 'Failed to update payment.');
       }

@@ -79,7 +79,27 @@ export interface DoctorAppointment {
 
 export type DoctorStatsFilter = 'day' | 'week' | 'month' | 'lifetime';
 
+export interface PractitionerOverviewDto {
+  totalTreatment: number;
+  completedTreatment: number;
+  pendingTreatment: number;
+  totalConsultancy: number;
+  completedConsultancy: number;
+  pendingConsultancy: number;
+  pendingPayments: number;
+  activePatients: number;
+  newPatients: number;
+  cashRevenue: number;
+  onlineRevenue: number;
+}
+
 export interface DoctorStats {
+  totalTreatment: number;
+  completedTreatment: number;
+  pendingTreatment: number;
+  totalConsultancy: number;
+  completedConsultancy: number;
+  pendingConsultancy: number;
   totalAppointments: number;
   completedAppointments: number;
   pendingAppointments: number;
@@ -87,6 +107,8 @@ export interface DoctorStats {
   activePatients: number;
   newPatients: number;
   revenue: number;
+  cashRevenue: number;
+  onlineRevenue: number;
   pendingPayments: number;
   pendingPaymentCount: number;
   completionRate: number;
