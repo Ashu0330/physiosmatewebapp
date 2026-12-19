@@ -228,7 +228,6 @@ export class PracticeManagement extends BaseComponent implements OnInit {
 
   ngOnInit(): void {
     void this.initBranchScopeAndLoad();
-    this.loadProviderPlans();
     this.loadAddons();
   }
 
@@ -273,7 +272,8 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     await this.loadClinicBranches();
     await Promise.all([
       this.loadAvailability(),
-      this.loadAppointmentSlots()
+      this.loadAppointmentSlots(),
+      this.loadProviderPlans()
     ]);
   }
 
@@ -282,6 +282,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
     this.selectedBranchId.set(normalized);
     void this.loadAvailability();
     void this.loadAppointmentSlots();
+    void this.loadProviderPlans();
   }
 
   toggleDropdown(id: PmDropdownId, event?: Event): void {
@@ -650,10 +651,12 @@ export class PracticeManagement extends BaseComponent implements OnInit {
   // ─── Subscription Plans ────────────────────────────────────────────
 
   async loadProviderPlans(): Promise<void> {
+    const branchId = this.isClinic ? this.clinicBranchId : null;
     this.isLoadingPlans.set(true);
     try {
+      const branchQuery = branchId && branchId > 0 ? `?branchId=${branchId}` : '';
       const res = await this.apiService.Get<any>(
-        `${ApiEndPoints.GetProviderPlans}`,
+        `${ApiEndPoints.GetProviderPlans}${branchQuery}`,
         { skipLoader: true }
       );
       if (res && res.isSuccess) {
@@ -692,6 +695,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
       this.showError('Total sessions must be at least 1.');
       return;
     }
+    const branchId = this.isClinic ? this.clinicBranchId : null;
     this.isSavingPlan.set(true);
     try {
       const benefits: string[] = this.planBenefitsInput()
@@ -699,7 +703,7 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         .map((b: string) => b.trim())
         .filter((b: string) => b.length > 0);
 
-      const payload = {
+      const payload: any = {
         id: this.editingPlanId(),
         planName: this.planName().trim(),
         totalSessions: Number(this.planTotalSessions()),
@@ -709,6 +713,10 @@ export class PracticeManagement extends BaseComponent implements OnInit {
         isActive: this.planIsActive(),
         benefits
       };
+
+      if (branchId && branchId > 0) {
+        payload.branchId = branchId;
+      }
       const res = await this.apiService.Post<any>(ApiEndPoints.AddProviderPlans, payload, { showLoader: true });
       if (res && res.isSuccess) {
         this.showSuccess(res.message || (this.editingPlanId() ? 'Plan updated.' : 'Plan created.'));
