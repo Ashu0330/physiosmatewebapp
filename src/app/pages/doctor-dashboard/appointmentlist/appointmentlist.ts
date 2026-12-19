@@ -272,13 +272,10 @@ export class Appointmentlist implements OnInit {
 
   async loadAppointments(): Promise<void> {
     this.isLoading.set(true);
-
     let fromDate: string | undefined;
     let toDate: string | undefined;
-
     const preset = this.dateRangePreset();
     const now = new Date();
-
     if (preset === 'today') {
       fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
       toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString();
@@ -288,11 +285,9 @@ export class Appointmentlist implements OnInit {
       const monday = new Date(now);
       monday.setDate(now.getDate() + diffToMonday);
       monday.setHours(0, 0, 0, 0);
-
       const sunday = new Date(monday);
       sunday.setDate(monday.getDate() + 6);
       sunday.setHours(23, 59, 59, 999);
-
       fromDate = monday.toISOString();
       toDate = sunday.toISOString();
     } else if (preset === 'month') {
@@ -312,7 +307,7 @@ export class Appointmentlist implements OnInit {
     const payload = this.authService.buildWorkspaceFilterPayload(
       {
         page: 1,
-        pageSize: 100,
+        pageSize: 10,
         fromDate,
         toDate,
       },
@@ -323,8 +318,7 @@ export class Appointmentlist implements OnInit {
     );
 
     try {
-      const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(
-        ApiEndPoints.GetPractitionerAppointments,
+      const res = await this.apiService.Post<TodayAppointmentScheduleItem[]>(ApiEndPoints.GetPractitionerAppointments,
         payload,
         { skipLoader: true }
       );

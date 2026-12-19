@@ -1,4 +1,4 @@
-import { Component, computed, OnInit, AfterViewInit, OnDestroy, HostListener, inject, ElementRef, PLATFORM_ID, PendingTasks, signal, ViewChild } from '@angular/core';
+import { Component, computed, effect, OnInit, AfterViewInit, OnDestroy, HostListener, inject, ElementRef, PLATFORM_ID, PendingTasks, signal, ViewChild } from '@angular/core';
 import Swiper from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -38,6 +38,12 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
   @ViewChild('dayPrevBtn') dayPrevBtn?: ElementRef<HTMLElement>;
   @ViewChild('dayNextBtn') dayNextBtn?: ElementRef<HTMLElement>;
   private daySwiper?: Swiper;
+
+  @ViewChild('associatedDoctorsSwiperRef') associatedDoctorsSwiperRef?: ElementRef<HTMLElement>;
+  @ViewChild('associatedPrevBtn') associatedPrevBtn?: ElementRef<HTMLElement>;
+  @ViewChild('associatedNextBtn') associatedNextBtn?: ElementRef<HTMLElement>;
+  private associatedDoctorsSwiper?: Swiper;
+  private associatedSwiperTimer: ReturnType<typeof setTimeout> | null = null;
 
 
   practitionerId: number = 0;
@@ -299,15 +305,24 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         Fancybox.bind(this.elRef.nativeElement, '[data-fancybox="clinic-gallery"]');
       });
       this.initDaySwiper();
+      this.initAssociatedDoctorsSwiper();
       setTimeout(() => {
         if (!this.daySwiper) {
           this.initDaySwiper();
         } else {
           this.daySwiper.update();
         }
+        if (this.isClinic() && this.associatedDoctors().length > 0) {
+          if (!this.associatedDoctorsSwiper) {
+            this.initAssociatedDoctorsSwiper();
+          } else {
+            this.associatedDoctorsSwiper.update();
+          }
+        }
       }, 80);
       setTimeout(() => {
         this.daySwiper?.update();
+        this.associatedDoctorsSwiper?.update();
       }, 300);
     }
   }
@@ -327,6 +342,11 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
     if (this.daySwiper) {
       this.daySwiper.destroy(true, true);
     }
+    if (this.associatedSwiperTimer) {
+      clearTimeout(this.associatedSwiperTimer);
+      this.associatedSwiperTimer = null;
+    }
+    this.destroyAssociatedDoctorsSwiper();
     if (typeof window !== 'undefined' && this.scrollRafId !== null) {
       window.cancelAnimationFrame(this.scrollRafId);
       this.scrollRafId = null;
@@ -337,6 +357,77 @@ export class Doctordetail extends BaseComponent implements OnInit, AfterViewInit
         Fancybox.close();
       });
     }
+  }
+
+  private readonly syncAssociatedDoctorsSwiper = effect(() => {
+    const showSlider = this.isClinic() && this.associatedDoctors().length > 0;
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    if (this.associatedSwiperTimer) {
+      clearTimeout(this.associatedSwiperTimer);
+      this.associatedSwiperTimer = null;
+    }
+
+    if (!showSlider) {
+      this.destroyAssociatedDoctorsSwiper();
+      return;
+    }
+
+    this.associatedSwiperTimer = setTimeout(() => {
+      this.associatedSwiperTimer = null;
+      this.initAssociatedDoctorsSwiper();
+    }, 0);
+  });
+
+  private destroyAssociatedDoctorsSwiper(): void {
+    if (this.associatedDoctorsSwiper) {
+      this.associatedDoctorsSwiper.destroy(true, true);
+      this.associatedDoctorsSwiper = undefined;
+    }
+  }
+
+  private initAssociatedDoctorsSwiper(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const root = this.elRef.nativeElement;
+    const container = (this.associatedDoctorsSwiperRef?.nativeElement || root.querySelector('.associated-doctors-slider')) as HTMLElement;
+    const prevBtn = (this.associatedPrevBtn?.nativeElement || root.querySelector('.associated-slider-prev')) as HTMLElement;
+    const nextBtn = (this.associatedNextBtn?.nativeElement || root.querySelector('.associated-slider-next')) as HTMLElement;
+
+    if (!container) return;
+
+    this.destroyAssociatedDoctorsSwiper();
+
+    this.associatedDoctorsSwiper = new Swiper(container, {
+      modules: [Navigation],
+      slidesPerView: 1,
+      spaceBetween: 16,
+      centerInsufficientSlides: true,
+      watchOverflow: true,
+      observer: true,
+      observeParents: true,
+      resizeObserver: true,
+      updateOnWindowResize: true,
+      navigation: {
+        prevEl: prevBtn,
+        nextEl: nextBtn,
+      },
+      breakpoints: {
+        0: {
+          slidesPerView: 1,
+          spaceBetween: 12,
+          centerInsufficientSlides: true,
+        },
+        640: {
+          slidesPerView: 2,
+          spaceBetween: 16,
+          centerInsufficientSlides: true,
+        },
+      },
+    });
+
+    requestAnimationFrame(() => {
+      this.associatedDoctorsSwiper?.update();
+    });
   }
 
   private initDaySwiper(): void {

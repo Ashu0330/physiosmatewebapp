@@ -552,69 +552,96 @@
             </div>
           </div>
 
-          <div class="associated-doctors-list">
-            @for (doc of associatedDoctors(); track doc.id) {
-            <article class="associated-doctor-item" id="doc-card-{{ doc.id }}">
-              <!-- Col 1: Doctor Photo -->
-              <div class="associated-doc-avatar-wrap">
-                @if (doc.photo) {
-                <img [src]="doc.photo" [alt]="doc.name" class="associated-doc-photo" (error)="doc.photo = ''" />
-                } @else {
-                <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"
-                  role="img" width="64" height="64" viewBox="0 0 24 24"
-                  style="color: rgb(74, 85, 101); opacity: 1; transform: rotate(0deg);">
-                  <g fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M20 22v-3c0-2.828 0-4.243-.879-5.121C18.243 13 16.828 13 14 13l-2 2l-2-2c-2.828 0-4.243 0-5.121.879C4 14.757 4 16.172 4 19v3m12-9v5.5">
-                    </path>
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M8.5 13v4m0 0a2 2 0 0 1 2 2v1m-2-3a2 2 0 0 0-2 2v1m9-13.5v-1a3.5 3.5 0 1 0-7 0v1a3.5 3.5 0 1 0 7 0">
-                    </path>
-                    <path d="M16.75 19.25a.75.75 0 1 1-1.5 0a.75.75 0 0 1 1.5 0Z"></path>
-                  </g>
-                </svg>
+          <div class="associated-doctors-slider-wrap">
+            <button type="button" class="associated-slider-btn associated-slider-prev" #associatedPrevBtn
+              aria-label="Previous doctors" title="Previous">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <div class="swiper associated-doctors-slider" #associatedDoctorsSwiperRef>
+              <div class="swiper-wrapper">
+                @for (doc of associatedDoctors(); track doc.id) {
+                <div class="swiper-slide">
+                  <article class="associated-doctor-item" id="doc-card-{{ doc.id }}">
+                    <!-- Col 1: Doctor Photo -->
+                    <div class="associated-doc-avatar-wrap">
+                      @if (doc.photo) {
+                      <img [src]="doc.photo" [alt]="doc.name" class="associated-doc-photo" (error)="doc.photo = ''" />
+                      } @else {
+                      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"
+                        role="img" width="64" height="64" viewBox="0 0 24 24"
+                        style="color: rgb(74, 85, 101); opacity: 1; transform: rotate(0deg);">
+                        <g fill="none" stroke="currentColor" stroke-width="1.5">
+                          <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M20 22v-3c0-2.828 0-4.243-.879-5.121C18.243 13 16.828 13 14 13l-2 2l-2-2c-2.828 0-4.243 0-5.121.879C4 14.757 4 16.172 4 19v3m12-9v5.5">
+                          </path>
+                          <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8.5 13v4m0 0a2 2 0 0 1 2 2v1m-2-3a2 2 0 0 0-2 2v1m9-13.5v-1a3.5 3.5 0 1 0-7 0v1a3.5 3.5 0 1 0 7 0">
+                          </path>
+                          <path d="M16.75 19.25a.75.75 0 1 1-1.5 0a.75.75 0 0 1 1.5 0Z"></path>
+                        </g>
+                      </svg>
+                      }
+                    </div>
+
+                    <!-- Col 2: Doctor Meta Info -->
+                    <div class="associated-doc-info">
+                      <div class="doc-name-row">
+                        <h4 class="associated-doc-name">{{ doc.name }}</h4>
+                        @if (doc.isVerified) {
+                        <span class="doc-verified-icon" title="Verified Doctor">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="#087F76">
+                            <path fill-rule="evenodd" clip-rule="evenodd"
+                              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.2 14.2l-4-4 1.41-1.41L10.8 13.38l6.99-6.99 1.41 1.41-8.4 8.4z" />
+                          </svg>
+                        </span>
+                        }
+                      </div>
+
+                      @if (doc.degree) {
+                      <p class="associated-doc-degree">{{ doc.degree }}</p>
+                      }
+                      @if (doc.specialist) {
+                      <p class="associated-doc-spec">{{ doc.specialist }}</p>
+                      }
+                      <p class="associated-doc-exp">{{ doc.experienceYears }} Years Experience Overall</p>
+
+                      <!-- Rating & Stories -->
+                      <div class="associated-doc-metrics">
+                        <span class="doc-metric-pill">
+                          <strong>{{ doc.ratingPercent }}%</strong>
+                        </span>
+                        <span class="doc-stories-count">{{ doc.patientStoriesCount }} patient reviews</span>
+                      </div>
+
+                      <!-- Specialties Tags -->
+                      @if (doc.specialties?.length) {
+                      <div class="associated-doc-tags">
+                        @for (tag of doc.specialties; track tag) {
+                        <span class="doc-tag-pill">{{ tag }}</span>
+                        }
+                      </div>
+                      }
+                    </div>
+
+                    <!-- Col 3: Availability, Fee & Action -->
+
+                  </article>
+                </div>
                 }
               </div>
+            </div>
 
-              <!-- Col 2: Doctor Meta Info -->
-              <div class="associated-doc-info">
-                <div class="doc-name-row">
-                  <h4 class="associated-doc-name">{{ doc.name }}</h4>
-                  @if (doc.isVerified) {
-                  <span class="doc-verified-icon" title="Verified Doctor">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#087F76">
-                      <path fill-rule="evenodd" clip-rule="evenodd"
-                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.2 14.2l-4-4 1.41-1.41L10.8 13.38l6.99-6.99 1.41 1.41-8.4 8.4z" />
-                    </svg>
-                  </span>
-                  }
-                </div>
-
-                <p class="associated-doc-degree">{{ doc.degree }}</p>
-                <p class="associated-doc-spec">{{ doc.specialist }}</p>
-                <p class="associated-doc-exp">{{ doc.experienceYears }} Years Experience Overall</p>
-
-                <!-- Rating & Stories -->
-                <div class="associated-doc-metrics">
-                  <span class="doc-metric-pill w-fit">
-                    <!-- <span class="thumbs-icon">👍</span> -->
-                    <strong>{{ doc.ratingPercent }}%</strong>
-                  </span>
-                  <span class="doc-stories-count">{{ doc.patientStoriesCount }} patient reviews</span>
-                </div>
-
-                <!-- Specialties Tags -->
-                <div class="associated-doc-tags">
-                  @for (tag of doc.specialties; track tag) {
-                  <span class="doc-tag-pill">{{ tag }}</span>
-                  }
-                </div>
-              </div>
-
-              <!-- Col 3: Availability, Fee & Action -->
-
-            </article>
-            }
+            <button type="button" class="associated-slider-btn associated-slider-next" #associatedNextBtn
+              aria-label="Next doctors" title="Next">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
           </div>
         </div>
       </section>

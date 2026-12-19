@@ -1765,41 +1765,114 @@
   margin: 0 0 1.25rem;
 }
 
-.associated-doctors-list {
+.associated-doctors-slider-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.associated-doctors-slider {
+  width: 100%;
+  overflow: hidden;
+  padding: 4px 2px;
+}
+
+.associated-doctors-slider .swiper-wrapper {
   display: flex;
-  /* flex-direction: column; */
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: stretch;
+  box-sizing: content-box;
+}
+
+.associated-doctors-slider .swiper-slide {
+  height: auto;
+  display: flex;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.associated-doctors-slider:not(.swiper-initialized) .swiper-wrapper {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.associated-doctors-slider:not(.swiper-initialized) .swiper-slide {
+  flex: 0 0 calc((100% - 16px) / 2);
+  max-width: calc((100% - 16px) / 2);
+  min-width: 0;
+}
+
+.associated-slider-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--green-border, #d5f3ef);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--primary-dark, #087F76);
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.associated-slider-prev {
+  left: -14px;
+}
+
+.associated-slider-next {
+  right: -14px;
+}
+
+.associated-slider-btn:hover:not(:disabled) {
+  background: var(--primary-light, #e8f8f5);
+  color: #055953;
+  border-color: var(--primary-color, #10A896);
+}
+
+.associated-slider-btn.swiper-button-disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.associated-slider-btn.swiper-button-lock {
+  display: none;
 }
 
 .associated-doctor-item {
-  /* background: #f8fafc; */
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 1.25rem;
+  padding: 1.5rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  transition: all 0.3s ease;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.9rem;
+  transition: all 0.25s ease;
 }
-
-/* .associated-doctor-item:hover {
-  background: #ffffff;
-  border-color: #ccebe5;
-  box-shadow: 0 4px 14px rgba(8, 127, 118, 0.08);
-  transition: al 0.3s ease;
-} */
 
 .associated-doc-avatar-wrap {
   position: relative;
   width: 84px;
   height: 84px;
+  margin: 0 auto;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  /* border: 2px solid #ffffff; */
-  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); */
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1808,12 +1881,12 @@
 
 .associated-doctor-item:hover {
   border-color: #ccebe5;
+  box-shadow: 0 6px 16px rgba(8, 127, 118, 0.08);
 }
 
 .associated-doctor-item:hover .associated-doc-avatar-wrap {
-  box-shadow: 0 4px 14px rgba(8, 127, 118, 0.08);
-  transform: translateY(-2px);
-  scale: 1.02;
+  box-shadow: 0 4px 14px rgba(8, 127, 118, 0.12);
+  transform: translateY(-2px) scale(1.02);
   transition: all 0.3s ease;
 }
 
@@ -1840,13 +1913,21 @@
 
 .associated-doc-info {
   flex: 1;
+  width: 100%;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .doc-name-row {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .associated-doc-name {
@@ -1864,7 +1945,8 @@
 .associated-doc-degree {
   font-size: 0.82rem;
   color: #475569;
-  margin: 0.15rem 0 0.1rem;
+  margin: 0.2rem 0 0.1rem;
+  text-align: center;
 }
 
 .associated-doc-spec {
@@ -1872,31 +1954,37 @@
   font-weight: 600;
   color: var(--primary-dark, #087F76);
   margin: 0 0 0.15rem;
+  text-align: center;
 }
 
 .associated-doc-exp {
   font-size: 0.8rem;
   color: #64748b;
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.45rem;
+  text-align: center;
 }
 
 .associated-doc-metrics {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   font-size: 0.8rem;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
 }
 
 .doc-metric-pill {
-  display: block;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  background: #ecfdf5;
   color: #15803d;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
 }
 
 .doc-stories-count {
@@ -1907,6 +1995,7 @@
 .associated-doc-tags {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -2515,6 +2604,11 @@
     gap: 1.5rem;
   }
 
+  .associated-doctor-item {
+    align-items: center;
+    text-align: center;
+  }
+
   .physios-detail-right-col {
     width: 100%;
     max-width: 100%;
@@ -2721,18 +2815,34 @@
     gap: 0.5rem;
   }
 
+  .associated-doctors-slider:not(.swiper-initialized) .swiper-slide {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .associated-slider-prev {
+    left: -10px;
+  }
+
+  .associated-slider-next {
+    right: -10px;
+  }
+
   .associated-doctor-item {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
+    padding: 1.25rem 1rem;
   }
 
   .associated-doc-avatar-wrap {
-    width: 68px;
-    height: 68px;
+    width: 72px;
+    height: 72px;
   }
 
   .doc-name-row {
     flex-wrap: wrap;
+    justify-content: center;
   }
 
   .associated-doc-action-col {

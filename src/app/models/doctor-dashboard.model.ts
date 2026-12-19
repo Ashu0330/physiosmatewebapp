@@ -489,6 +489,7 @@ export interface TodayAppointmentScheduleItem {
   firstVisitDate?: string;
   lastVisitDate?: string;
   isPrimaryProvider?: boolean;
+  visitType: string
   city?: string;
   state?: string;
   address?: string;
