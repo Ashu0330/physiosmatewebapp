@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
@@ -26,10 +27,24 @@ const LEFT_PRACTITIONERS_FILTER = 'left-practitioners';
   styleUrl: './clinic-staff.css'
 })
 export class ClinicStaff implements OnInit {
+  private authService = inject(Authservice);
+  private route = inject(ActivatedRoute);
   private relationshipService = inject(ClinicRelationshipService);
   private permissionService = inject(ClinicPermissionService);
   private alert = inject(SweetAlertService);
   private router = inject(Router);
+
+  private lastWorkspaceKey = '';
+  private readonly workspaceReloadEffect = effect(() => {
+    const key = this.authService.getWorkspaceKey();
+    if (!this.lastWorkspaceKey) {
+      this.lastWorkspaceKey = key;
+      return;
+    }
+    if (this.lastWorkspaceKey === key) return;
+    this.lastWorkspaceKey = key;
+    void this.initScopeAndLoad();
+  });
 
   readonly canAddStaff = computed(() => this.permissionService.canAdd('staff'));
   readonly canEditStaff = computed(() => this.permissionService.canEdit('staff'));
@@ -96,14 +111,7 @@ export class ClinicStaff implements OnInit {
     return baseOptions;
   });
 
-  private readonly branchScopedStaff = computed(() => {
-    const branchId = this.selectedBranchId();
-    const list = this.staffList();
-    if (!branchId || branchId <= 0) {
-      return list;
-    }
-    return list.filter(u => u.clinicBranchId === branchId);
-  });
+  private readonly branchScopedStaff = computed(() => this.staffList());
 
   private readonly branchScopedLeftPractitioners = computed(() => {
     const branchId = this.selectedBranchId();
@@ -152,6 +160,16 @@ export class ClinicStaff implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    await this.initScopeAndLoad();
+  }
+
+  private syncBranchSelectionFromWorkspace(): void {
+    const branchId = this.authService.getActiveClinicBranchId(this.route.snapshot.queryParamMap.get('branchId'));
+    this.selectedBranchId.set(branchId && branchId > 0 ? branchId : null);
+  }
+
+  private async initScopeAndLoad(): Promise<void> {
+    this.syncBranchSelectionFromWorkspace();
     const id = await this.relationshipService.resolveCurrentClinicId();
     this.clinicId.set(id);
 
@@ -162,7 +180,13 @@ export class ClinicStaff implements OnInit {
         this.loadBranches(),
         this.loadClinicRoles(id),
       ]);
+      if (this.isLeftPractitionersTab()) {
+        await this.fetchRemovedClinicUsers(id, this.selectedBranchId());
+      }
     } else {
+      this.staffList.set([]);
+      this.leftPractitioners.set([]);
+      this.branches.set([]);
       this.alert.toastWarning('No active clinic detected for this account.');
     }
   }
@@ -180,13 +204,19 @@ export class ClinicStaff implements OnInit {
     }
   }
 
-  async loadStaff(): Promise<void> {
+  async loadStaff(manageLoading: boolean = true): Promise<void> {
     const id = this.clinicId();
     if (id <= 0) return;
-
-    this.isLoading.set(true);
+debugger
+    const branchId = this.selectedBranchId();
+    if (manageLoading) {
+      this.isLoading.set(true);
+    }
     try {
-      const res = await this.relationshipService.getClinicUsers(id, undefined, undefined, { skipLoader: true });
+      const res = await this.relationshipService.getClinicUsers(id, branchId, undefined, { skipLoader: true });
+      if (this.selectedBranchId() !== branchId) {
+        return;
+      }
       if (res.isSuccess) {
         const users = res.data || [];
         this.staffList.set(users);
@@ -198,9 +228,13 @@ export class ClinicStaff implements OnInit {
         this.alert.toastError(res.message || 'Failed to load clinic team & staff.');
       }
     } catch {
-      this.alert.toastError('Failed to load clinic team & staff.');
+      if (this.selectedBranchId() === branchId) {
+        this.alert.toastError('Failed to load clinic team & staff.');
+      }
     } finally {
-      this.isLoading.set(false);
+      if (manageLoading && this.selectedBranchId() === branchId) {
+        this.isLoading.set(false);
+      }
     }
   }
 
@@ -234,6 +268,39 @@ export class ClinicStaff implements OnInit {
     }
   }
 
+  private async fetchRemovedClinicUsers(clinicId: number, branchId: number | null): Promise<void> {
+    const res = await this.relationshipService.getClinicUsers(clinicId, branchId, 'Removed', { skipLoader: true });
+    if (this.activeRoleFilter() !== LEFT_PRACTITIONERS_FILTER || this.selectedBranchId() !== branchId) {
+      return;
+    }
+    if (res.isSuccess && Array.isArray(res.data)) {
+      const mapped: ClinicPractitionerDto[] = res.data.map((u: any) => ({
+        id: Number(u.id ?? 0),
+        clinicId: Number(u.clinicId ?? clinicId),
+        clinicName: u.clinicName ?? null,
+        clinicBranchId: u.clinicBranchId ?? null,
+        branchName: u.branchName ?? null,
+        practitionerId: Number(u.practitionerId ?? 0),
+        userId: u.userId ?? null,
+        practitionerName: u.practitionerName ?? u.userName ?? null,
+        userEmail: u.userEmail ?? null,
+        userPhone: u.userPhone ?? null,
+        profileImageUrl: u.profileImageUrl ?? null,
+        profileImage: u.profileImage ?? null,
+        specialization: u.specialization ?? null,
+        experienceYears: u.experienceYears ?? null,
+        consultationFee: u.consultationFee ?? null,
+        avgRating: u.avgRating ?? null,
+        status: u.status ?? 'Removed',
+        requestedAt: u.requestedAt ?? u.createdAt ?? '',
+        approvedAt: u.approvedAt ?? null,
+        rejectedAt: u.rejectedAt ?? null,
+        leftAt: u.leftAt ?? u.updatedAt ?? null,
+      }));
+      this.leftPractitioners.set(mapped);
+    }
+  }
+
   async setRoleFilter(role: string): Promise<void> {
     this.activeRoleFilter.set(role);
     if (role !== LEFT_PRACTITIONERS_FILTER) {
@@ -243,48 +310,48 @@ export class ClinicStaff implements OnInit {
     const id = this.clinicId();
     if (id <= 0) return;
 
+    const branchId = this.selectedBranchId();
     this.isLoading.set(true);
     try {
-      const res = await this.relationshipService.getClinicUsers(id, null, 'Removed', { skipLoader: true });
-      if (this.activeRoleFilter() !== LEFT_PRACTITIONERS_FILTER) {
-        return;
-      }
-      if (res.isSuccess && Array.isArray(res.data)) {
-        const mapped: ClinicPractitionerDto[] = res.data.map((u: any) => ({
-          id: Number(u.id ?? 0),
-          clinicId: Number(u.clinicId ?? id),
-          clinicName: u.clinicName ?? null,
-          clinicBranchId: u.clinicBranchId ?? null,
-          branchName: u.branchName ?? null,
-          practitionerId: Number(u.practitionerId ?? 0),
-          userId: u.userId ?? null,
-          practitionerName: u.practitionerName ?? u.userName ?? null,
-          userEmail: u.userEmail ?? null,
-          userPhone: u.userPhone ?? null,
-          profileImageUrl: u.profileImageUrl ?? null,
-          profileImage: u.profileImage ?? null,
-          specialization: u.specialization ?? null,
-          experienceYears: u.experienceYears ?? null,
-          consultationFee: u.consultationFee ?? null,
-          avgRating: u.avgRating ?? null,
-          status: u.status ?? 'Removed',
-          requestedAt: u.requestedAt ?? u.createdAt ?? '',
-          approvedAt: u.approvedAt ?? null,
-          rejectedAt: u.rejectedAt ?? null,
-          leftAt: u.leftAt ?? u.updatedAt ?? null,
-        }));
-        this.leftPractitioners.set(mapped);
-      }
+      await this.fetchRemovedClinicUsers(id, branchId);
     } catch {
       // Keep existing list on error
     } finally {
-      this.isLoading.set(false);
+      if (this.selectedBranchId() === branchId && this.activeRoleFilter() === LEFT_PRACTITIONERS_FILTER) {
+        this.isLoading.set(false);
+      }
     }
   }
 
-  onBranchFilterChange(value: string | number | null): void {
+  async onBranchFilterChange(value: string | number | null): Promise<void> {
     const parsed = value ? Number(value) : null;
-    this.selectedBranchId.set(parsed && parsed > 0 ? parsed : null);
+    const nextBranchId = parsed && parsed > 0 ? parsed : null;
+    if (this.selectedBranchId() === nextBranchId) {
+      return;
+    }
+    this.selectedBranchId.set(nextBranchId);
+
+    const id = this.clinicId();
+    if (id <= 0) return;
+
+    if (!this.isLeftPractitionersTab()) {
+      await this.loadStaff();
+      return;
+    }
+
+    this.isLoading.set(true);
+    try {
+      await Promise.all([
+        this.loadStaff(false),
+        this.fetchRemovedClinicUsers(id, nextBranchId),
+      ]);
+    } catch {
+      // Keep existing list on error
+    } finally {
+      if (this.selectedBranchId() === nextBranchId) {
+        this.isLoading.set(false);
+      }
+    }
   }
 
   editMember(member: ClinicUserDto): void {
