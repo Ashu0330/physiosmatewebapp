@@ -486,7 +486,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
 
   private reloadListing(): void {
     if (this.isClinic()) {
-      void this.GetAllClinics(false);
+      void this.GetAllClinics();
     } else {
       void this.GetAllDoctors();
     }
@@ -499,7 +499,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     }
     this.searchDebounceTimer = setTimeout(() => {
       if (this.isClinic()) {
-        this.GetAllClinics(false);
+        this.GetAllClinics();
       } else {
         this.GetAllDoctors();
       }
@@ -511,7 +511,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
       clearTimeout(this.searchDebounceTimer);
     }
     if (this.isClinic()) {
-      this.GetAllClinics(false);
+      this.GetAllClinics();
     } else {
       this.GetAllDoctors();
     }
@@ -575,7 +575,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     this.sortBy.set(val);
     this.closeDropdown();
     if (this.isClinic()) {
-      this.GetAllClinics(false);
+      this.GetAllClinics();
     } else {
       this.GetAllDoctors();
     }
@@ -598,7 +598,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
-      this.GetAllClinics(false);
+      this.GetAllClinics();
     } else {
       void this.router.navigate([], {
         relativeTo: this.route,
@@ -620,12 +620,19 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
-      this.GetAllClinics(false);
+      this.GetAllClinics();
     }
   }
 
   getBranchId(branch: ClinicBranchDto | any): number {
-    return Number(branch?.branchId ?? branch?.clinicBranchId ?? branch?.id ?? 0);
+    const candidates = [branch?.branchId, branch?.clinicBranchId, branch?.id];
+    for (const raw of candidates) {
+      const parsed = Number(raw ?? 0);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+    return 0;
   }
 
   getBranchQueryParams(branch: ClinicBranchDto | any): Record<string, number> {
@@ -653,7 +660,7 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
     }
   }
 
-  async GetAllClinics(allowAllCitiesFallback = true): Promise<void> {
+  async GetAllClinics(): Promise<void> {
     this.isLoading.set(true);
     try {
       const rawCity = this.selectedCity()?.trim() || '';
@@ -674,12 +681,6 @@ export class Doctors extends BaseComponent implements OnInit, OnDestroy {
 
       const res = await this.apiService.Post<any>(ApiEndPoints.GetClinics, payload, { skipLoader: true });
       const rawList = res?.isSuccess && Array.isArray(res?.data) ? res.data : [];
-
-      if (allowAllCitiesFallback && rawCity === 'Gumanpura, Kota' && !search && rawList.length === 0) {
-        this.selectedCity.set('All Cities');
-        await this.GetAllClinics(false);
-        return;
-      }
 
       const mapped: ClinicItem[] = rawList
         .map((c: any) => {

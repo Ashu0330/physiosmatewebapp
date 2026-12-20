@@ -79,6 +79,18 @@ export const serverRoutes: ServerRoute[] = [
 
   // Clinics
   {
+    path: 'clinics',
+    renderMode: RenderMode.Server,
+  },
+  {
+    path: 'find-clinics',
+    renderMode: RenderMode.Server,
+  },
+  {
+    path: 'clinics-near-you',
+    renderMode: RenderMode.Server,
+  },
+  {
     path: 'clinics/:specialty',
     renderMode: RenderMode.Server,
   },
@@ -87,11 +99,19 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server,
   },
   {
+    path: 'clinic-detail',
+    renderMode: RenderMode.Server,
+  },
+  {
     path: 'clinic-detail/:id',
     renderMode: RenderMode.Server,
   },
 
   // Doctors / Providers
+  {
+    path: 'doctors',
+    renderMode: RenderMode.Server,
+  },
   {
     path: 'doctors/:specialty',
     renderMode: RenderMode.Server,

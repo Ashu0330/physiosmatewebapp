@@ -1,6 +1,5 @@
 import { Component, OnInit, signal, computed, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { SeoService } from '../../../services/seo.service';
 import {
@@ -30,7 +29,7 @@ export interface DetailDoctor {
 @Component({
   selector: 'app-condition-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './condition-detail.html',
   styleUrl: './condition-detail.css',
 })
@@ -46,25 +45,8 @@ export class ConditionDetail implements OnInit {
   // Active navigation tab
   readonly activeTab = signal<'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention' | 'doctors'>('overview');
 
-  // Search & City context
-  readonly selectedCity = signal<string>('Mumbai');
-  readonly isCityOpen = signal<boolean>(false);
-  readonly searchQuery = signal<string>('');
-
-  readonly popularCities = [
-    'Mumbai',
-    'Delhi NCR',
-    'Bangalore',
-    'Hyderabad',
-    'Chennai',
-    'Pune',
-    'Kolkata',
-    'Ahmedabad',
-    'Gumanpura, Kota',
-  ];
-
   // Verified Physiotherapist Doctors list (commented out while dummy data is disabled)
-  readonly recommendedDoctors = signal<DetailDoctor[]>([
+  readonly recommetherandedDoctors = signal<DetailDoctor[]>([
     /*
     {
       id: 'doc-1',
@@ -198,25 +180,6 @@ export class ConditionDetail implements OnInit {
     }
   }
 
-  // City dropdown
-  toggleCity(): void {
-    this.isCityOpen.update((v) => !v);
-  }
-
-  selectCity(city: string): void {
-    this.selectedCity.set(city);
-    this.isCityOpen.set(false);
-  }
-
-  // Search input
-  onSearchInput(val: string): void {
-    this.searchQuery.set(val);
-  }
-
-  clearSearch(): void {
-    this.searchQuery.set('');
-  }
-
   onImgError(event: Event): void {
     const img = event.target as HTMLImageElement;
     if (img) {
@@ -237,7 +200,6 @@ export class ConditionDetail implements OnInit {
     this.router.navigate(['/find-doctors'], {
       queryParams: {
         condition: this.currentCondition().title,
-        city: this.selectedCity(),
       },
     });
   }
@@ -246,7 +208,6 @@ export class ConditionDetail implements OnInit {
     this.router.navigate(['/find-doctors'], {
       queryParams: {
         condition: this.currentCondition().title,
-        city: this.selectedCity(),
       },
     });
   }
