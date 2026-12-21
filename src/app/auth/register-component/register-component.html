@@ -246,7 +246,7 @@
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
           <input id="reg-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-            placeholder="Min. 6 characters" class="form-input"
+            placeholder="Min. 8 chars (e.g. Pass@123)" class="form-input"
             [class.is-invalid]="basicForm.get('password')?.invalid && basicForm.get('password')?.touched" />
           <button type="button" class="toggle-pwd-btn" (click)="togglePassword()" tabindex="-1"
             aria-label="Toggle password visibility">
@@ -266,7 +266,13 @@
           </button>
         </div>
         @if (basicForm.get('password')?.invalid && basicForm.get('password')?.touched) {
-        <span class="field-error">Password must be at least 6 characters</span>
+        <span class="field-error">
+          @if (basicForm.get('password')?.hasError('required')) {
+          Password is required
+          } @else {
+          Password must be at least 8 characters and include 1 uppercase letter, 1 number, and 1 special character
+          }
+        </span>
         }
       </div>
 

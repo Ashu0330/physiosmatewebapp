@@ -421,9 +421,10 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
   initForms(): void {
     const defaultEmail = this.verifiedEmail || this.authService.getPendingVerification()?.email || '';
     const defaultUserType = this.isSoloSetup() ? 'doctor' : 'user';
+    const passwordPattern = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/;
     const passwordValidators = this.isSoloSetup()
-      ? [Validators.minLength(6)]
-      : [Validators.required, Validators.minLength(6)];
+      ? [Validators.minLength(8), Validators.pattern(passwordPattern)]
+      : [Validators.required, Validators.minLength(8), Validators.pattern(passwordPattern)];
     const confirmValidators = this.isSoloSetup() ? [] : [Validators.required];
 
     this.basicForm = this.fb.group({
