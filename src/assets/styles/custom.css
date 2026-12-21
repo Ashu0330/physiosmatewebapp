@@ -663,9 +663,20 @@ a {
 
 .physios-input-box {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.physios-input-slot {
+  flex: 1;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.physios-input-scale {
+  width: 100%;
 }
 
 .physios-lens-svg {
@@ -681,6 +692,19 @@ a {
   font-family: var(--font-body);
   font-size: 14px;
   color: #414146;
+}
+
+/* Prevent iOS Safari auto-zoom on focus while keeping 14px visual size (16px * 0.875) */
+@supports (-webkit-touch-callout: none) {
+  .physios-input-scale {
+    width: 114.2857%;
+    transform: scale(0.875);
+    transform-origin: left center;
+  }
+
+  .physios-search-field {
+    font-size: 16px;
+  }
 }
 
 .physios-search-field::placeholder {
