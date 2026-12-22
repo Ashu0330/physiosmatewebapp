@@ -617,6 +617,7 @@ export interface ProviderSubscriptionPlanItem {
 export interface WeeklyAppointmentSelectionViewModel {
   appointmentSlotId: number;
   appointmentDate: string;
+  AssignedPractitionerId?: number | null;
 }
 
 export interface CreateWeeklyAppointmentsViewModel {

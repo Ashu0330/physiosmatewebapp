@@ -648,9 +648,11 @@
                   </select>
 
                   @if (canAssignPractitioner) {
-                  <select class="form-select doc-col" [disabled]="!canWriteSchedule()" [(ngModel)]="sess.therapist">
+                  <select class="form-select doc-col" [disabled]="!canWriteSchedule()"
+                    [ngModel]="sess.practitionerId ?? null"
+                    (ngModelChange)="onDraftPractitionerChange(sess, $event)">
                     @for (doc of practitioners(); track doc.id) {
-                    <option [value]="doc.name">{{ doc.name }}</option>
+                    <option [ngValue]="doc.id">{{ doc.name }}</option>
                     }
                   </select>
                   }

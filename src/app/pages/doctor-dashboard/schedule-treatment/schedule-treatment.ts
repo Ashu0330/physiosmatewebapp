@@ -454,6 +454,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       this.practitioners.set(selfId > 0 ? [{ id: selfId, name: selfName }] : []);
       this.selectedPractitionerId.set(selfId > 0 ? selfId : null);
       this.selectedConsultancyPractitionerId.set(selfId > 0 ? selfId : null);
+      this.backfillWeeklyDraftPractitioners();
       this.isLoadingPractitioners.set(false);
       await Promise.all([
         this.loadAvailableSlots(),
@@ -488,6 +489,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
       if (!this.selectedConsultancyPractitionerId() && loaded.length > 0) {
         this.selectedConsultancyPractitionerId.set(loaded[0].id);
       }
+      this.backfillWeeklyDraftPractitioners();
 
       this.isLoadingPractitioners.set(false);
       await Promise.all([
@@ -1306,10 +1308,41 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     }
   }
 
+  private getDefaultWeeklyPractitionerId(): number | null {
+    const selected = this.selectedPractitionerId();
+    if (selected && selected > 0) return selected;
+    if (!this.canAssignPractitioner) {
+      return this.practitionerId > 0 ? this.practitionerId : null;
+    }
+    return this.practitioners()[0]?.id ?? null;
+  }
+
+  private backfillWeeklyDraftPractitioners(): void {
+    const defaultPid = this.getDefaultWeeklyPractitionerId();
+    if (!defaultPid) return;
+    const available = this.practitioners();
+    const defaultName = available.find(p => p.id === defaultPid)?.name || this.getSelectedPractitionerName();
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => {
+        const hasValidId = Boolean(
+          row.practitionerId &&
+          row.practitionerId > 0 &&
+          (available.length === 0 || available.some(p => p.id === row.practitionerId))
+        );
+        return hasValidId
+          ? row
+          : { ...row, practitionerId: defaultPid, therapist: defaultName };
+      })
+    );
+  }
+
   initWeeklyDraft(): void {
     const today = new Date();
     const draft: WeeklyDraftSession[] = [];
-    const therapistName = this.getSelectedPractitionerName();
+    const defaultPid = this.getDefaultWeeklyPractitionerId();
+    const therapistName = defaultPid
+      ? (this.practitioners().find(p => p.id === defaultPid)?.name || this.getSelectedPractitionerName())
+      : this.getSelectedPractitionerName();
     const batchTs = Date.now();
 
     for (let i = 1; i <= 3; i++) {
@@ -1322,6 +1355,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         date: dateStr,
         timeSlot: '',
         therapist: therapistName,
+        practitionerId: defaultPid ?? undefined,
         slotId: undefined,
         availableSlots: [],
         isLoadingSlots: true
@@ -1350,6 +1384,10 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
     const dateStr = this.formatLocalDate(nextDate);
     const id = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const defaultPid = this.getDefaultWeeklyPractitionerId();
+    const therapistName = defaultPid
+      ? (this.practitioners().find(p => p.id === defaultPid)?.name || this.getSelectedPractitionerName())
+      : this.getSelectedPractitionerName();
 
     this.weeklyDraftSessions.update(list => [
       ...list,
@@ -1357,7 +1395,8 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         id,
         date: dateStr,
         timeSlot: '',
-        therapist: this.getSelectedPractitionerName(),
+        therapist: therapistName,
+        practitionerId: defaultPid ?? undefined,
         slotId: undefined,
         availableSlots: [],
         isLoadingSlots: true
@@ -1459,6 +1498,19 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     );
   }
 
+  onDraftPractitionerChange(sess: WeeklyDraftSession, practitionerId: number | string | null): void {
+    const numericId = practitionerId !== null && practitionerId !== '' ? Number(practitionerId) : null;
+    const validId = numericId && !isNaN(numericId) && numericId > 0 ? numericId : undefined;
+    const docName = validId
+      ? (this.practitioners().find(p => p.id === validId)?.name || '')
+      : '';
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => row.id === sess.id
+        ? { ...row, practitionerId: validId, therapist: docName || row.therapist }
+        : row)
+    );
+  }
+
   async submitWeeklySchedule(plan: DoctorTreatmentPlan): Promise<void> {
     if (!this.canWriteSchedule()) {
       this.alertService.toastError('You have read-only permission. You cannot save weekly schedules.');
@@ -1515,9 +1567,14 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         return;
       }
 
+      const rowPractitionerId = Number(s.practitionerId ?? 0) > 0
+        ? Number(s.practitionerId)
+        : (this.getDefaultWeeklyPractitionerId() ?? 0);
+
       appointments.push({
         appointmentSlotId: slotId,
-        appointmentDate: `${s.date}T12:00:00`
+        appointmentDate: `${s.date}T12:00:00`,
+        AssignedPractitionerId: rowPractitionerId > 0 ? rowPractitionerId : null
       });
     }
 
