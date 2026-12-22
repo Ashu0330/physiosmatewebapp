@@ -121,10 +121,7 @@
 
           <!-- Date Presets -->
           <div class="cl-date-pills">
-            <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'all'"
-              (click)="setDatePreset('all')">
-              All Time
-            </button>
+
             <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'today'"
               (click)="setDatePreset('today')">
               Today
@@ -136,6 +133,10 @@
             <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'month'"
               (click)="setDatePreset('month')">
               This Month
+            </button>
+            <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'all'"
+              (click)="setDatePreset('all')">
+              All Time
             </button>
           </div>
 
@@ -364,8 +365,7 @@
                       @if (item.paymentId) { &bull; Payment #{{ item.paymentId }} }
                     </span>
                   </div>
-                  <span class="payment-patient-status"
-                    [class.is-due]="(item.paymentStatus || 'Due') !== 'Paid'">
+                  <span class="payment-patient-status" [class.is-due]="(item.paymentStatus || 'Due') !== 'Paid'">
                     {{ item.paymentStatus || 'Due' }}
                   </span>
                 </div>
@@ -378,7 +378,8 @@
 
                 <div class="payment-details-form">
                   <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted" for="clPaymentMethod">PAYMENT METHOD <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-bold text-muted" for="clPaymentMethod">PAYMENT METHOD <span
+                        class="text-danger">*</span></label>
                     <select id="clPaymentMethod" class="form-select form-select-sm" required [ngModel]="paymentMode()"
                       (ngModelChange)="paymentMode.set($event)" name="paymentMethod" [disabled]="isUpdatingPayment()"
                       [class.is-invalid]="!paymentMode().trim()">
@@ -392,7 +393,8 @@
                   </div>
 
                   <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted" for="clPaymentStatus">PAYMENT STATUS <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-bold text-muted" for="clPaymentStatus">PAYMENT STATUS <span
+                        class="text-danger">*</span></label>
                     <select id="clPaymentStatus" class="form-select form-select-sm" required
                       [ngModel]="paymentStatusInput()" (ngModelChange)="paymentStatusInput.set($event)"
                       name="paymentStatus" [disabled]="isUpdatingPayment()"
@@ -407,16 +409,17 @@
                   </div>
 
                   <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted" for="clPaymentAmount">CONSULTATION AMOUNT (&#8377;)</label>
+                    <label class="form-label small fw-bold text-muted" for="clPaymentAmount">CONSULTATION AMOUNT
+                      (&#8377;)</label>
                     <input id="clPaymentAmount" type="number" class="form-control form-control-sm payment-amount-input"
-                      [ngModel]="paymentAmount()" (ngModelChange)="onPaymentAmountChange($event)"
-                      name="paymentAmount" min="0" max="10000" step="0.01" [disabled]="isUpdatingPayment()"
+                      [ngModel]="paymentAmount()" (ngModelChange)="onPaymentAmountChange($event)" name="paymentAmount"
+                      min="0" max="10000" step="0.01" [disabled]="isUpdatingPayment()"
                       [class.is-invalid]="paymentAmount() < 0 || paymentAmount() > 10000" />
-                    @if (paymentAmount() < 0) {
-                    <span class="text-danger small d-block mt-1">Amount cannot be negative.</span>
-                    } @else if (paymentAmount() > 10000) {
-                    <span class="text-danger small d-block mt-1">Amount cannot exceed ₹10,000.</span>
-                    }
+                    @if (paymentAmount() < 0) { <span class="text-danger small d-block mt-1">Amount cannot be
+                      negative.</span>
+                      } @else if (paymentAmount() > 10000) {
+                      <span class="text-danger small d-block mt-1">Amount cannot exceed ₹10,000.</span>
+                      }
                   </div>
                 </div>
               </div>

@@ -78,7 +78,7 @@ export class Appointmentlist implements OnInit {
   searchQuery = signal<string>('');
   statusFilter = signal<string>('all');
   paymentFilter = signal<string>('all');
-  dateRangePreset = signal<'today' | 'week' | 'month' | 'all'>('all');
+  dateRangePreset = signal<'today' | 'week' | 'month' | 'all'>('today');
 
   // Selected item for payment modal
   selectedPaymentItem = signal<TodayAppointmentScheduleItem | null>(null);

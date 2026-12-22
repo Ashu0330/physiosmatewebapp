@@ -71,7 +71,7 @@ export class ConsultancyList implements OnInit {
   searchQuery = signal<string>('');
   statusFilter = signal<string>('all');
   paymentFilter = signal<string>('all');
-  dateRangePreset = signal<'today' | 'week' | 'month' | 'all'>('all');
+  dateRangePreset = signal<'today' | 'week' | 'month' | 'all'>('today');
   customFromDate = signal<string>('');
   customToDate = signal<string>('');
 

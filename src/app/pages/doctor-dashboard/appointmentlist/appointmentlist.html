@@ -121,10 +121,7 @@
 
           <!-- Date Presets -->
           <div class="cl-date-pills">
-            <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'all'"
-              (click)="setDatePreset('all')">
-              All Time
-            </button>
+
             <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'today'"
               (click)="setDatePreset('today')">
               Today
@@ -136,6 +133,10 @@
             <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'month'"
               (click)="setDatePreset('month')">
               This Month
+            </button>
+            <button type="button" class="date-pill" [class.active]="dateRangePreset() === 'all'"
+              (click)="setDatePreset('all')">
+              All Time
             </button>
           </div>
 
