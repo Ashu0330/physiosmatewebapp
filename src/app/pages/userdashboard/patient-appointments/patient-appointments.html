@@ -12,23 +12,63 @@
   <div class="tab-body-wrap">
     @if (filteredBookings.length > 0) {
     <div class="minimal-list">
-      @for (booking of filteredBookings; track booking.bookingId || $index) {
+      @for (booking of filteredBookings; track booking.id || booking.bookingId || $index) {
       <div class="minimal-list-item">
         <div class="item-left">
           <div class="item-date-square">
-            <span class="d-day">{{ booking.slotDate | date:'dd' }}</span>
-            <span class="d-month">{{ booking.slotDate | date:'MMM' }}</span>
+            <span class="d-day">{{ (booking.appointmentDate || booking.slotDate) | date:'dd' }}</span>
+            <span class="d-month">{{ (booking.appointmentDate || booking.slotDate) | date:'MMM' }}</span>
           </div>
           <div class="item-info">
-            <h3 class="item-title">{{ booking.practitionerName || 'Physiotherapy Specialist' }}</h3>
-            <p class="item-sub">{{ booking.clinicName || 'Physiosmate Clinic' }} • {{ booking.visitType || 'In-Clinic
-              Visit' }}</p>
-            <p class="item-time">{{ booking.startTime }} - {{ booking.endTime }}</p>
+            <h3 class="item-title">
+              {{ booking.assignedPractitionerName || booking.practitionerName || booking.clinicName || 'Physiotherapy Appointment' }}
+              @if (booking.sessionNumber) {
+              <span class="session-chip">Session #{{ booking.sessionNumber }}</span>
+              }
+            </h3>
+            <p class="item-sub">
+              @if (booking.clinicName && (booking.assignedPractitionerName || booking.practitionerName)) {
+              {{ booking.clinicName }} &bull;
+              }
+              {{ booking.providerType || 'Clinic' }}
+              @if (booking.visitType) { &bull; {{ booking.visitType }} }
+              @if ((booking.appointmentDate || booking.slotDate)) {
+              &bull; {{ (booking.appointmentDate || booking.slotDate) | date:'dd MMM yyyy' }}
+              }
+            </p>
+            @if (booking.appointmentTime || booking.timeSlot || booking.startTime || booking.endTime) {
+            <p class="item-time">
+              {{ booking.appointmentTime || booking.timeSlot || (booking.startTime + (booking.endTime ? ' - ' + booking.endTime : '')) }}
+            </p>
+            }
+            @if (booking.notes) {
+            <p class="item-notes">Note: {{ booking.notes }}</p>
+            }
+            <div class="item-meta-row">
+              @if (booking.amount > 0) {
+              <span class="meta-badge">&#8377;{{ booking.amount | number:'1.0-2' }}</span>
+              } @else if (booking.userSubscriptionId) {
+              <span class="meta-badge meta-plan">Subscription Plan</span>
+              }
+              @if (booking.paymentStatus) {
+              <span class="meta-badge" [class.meta-paid]="booking.paymentStatus.toLowerCase() === 'paid'">
+                {{ booking.paymentStatus }}@if (booking.paymentMethod) { ({{ booking.paymentMethod }}) }
+              </span>
+              }
+              @if (booking.homeVisitAddress) {
+              <span class="meta-text">{{ booking.homeVisitAddress }}</span>
+              }
+            </div>
           </div>
         </div>
         <div class="item-right">
-          <span class="status-pill">{{ booking.status || 'Confirmed' }}</span>
-          <a routerLink="/find-doctors" class="link-action">Reschedule</a>
+          <span class="status-pill"
+            [class.upcoming]="booking.status === 'Scheduled' || booking.status === 'Confirmed'"
+            [class.completed]="booking.status === 'Completed'"
+            [class.cancelled]="booking.status === 'Cancelled' || booking.status === 'Rejected'">
+            {{ booking.status || 'Scheduled' }}
+          </span>
+          <!-- <a routerLink="/find-doctors" class="link-action">Reschedule</a> -->
         </div>
       </div>
       }

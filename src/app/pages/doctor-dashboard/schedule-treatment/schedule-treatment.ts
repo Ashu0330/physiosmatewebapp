@@ -608,6 +608,11 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     this.selectedConsultancySlot.set(null);
     void this.loadPractitioners();
     void this.loadSlotTemplates();
+    for (const s of this.weeklyDraftSessions()) {
+      if (s.date) {
+        void this.loadDraftRowAvailableSlots(s.id, s.date);
+      }
+    }
   }
 
   get practitionerId(): number {
@@ -646,19 +651,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
 
     this.isLoadingSlots.set(true);
     try {
-      let query: string;
-      if (this.isClinic) {
-        const cid = this.clinicId;
-        const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
-        query = `clinicId=${cid}${branchQuery}&date=${encodeURIComponent(date)}`;
-      } else {
-        const pid = this.selectedPractitionerId() || this.practitionerId;
-        query = pid && pid > 0
-          ? `practitionerId=${pid}&date=${encodeURIComponent(date)}`
-          : `date=${encodeURIComponent(date)}`;
-      }
-
-      const slots = await this.fetchSlotsByQuery(query);
+      const slots = await this.fetchSlotsByQuery(this.buildAvailableSlotsQuery(date));
 
       if (seq !== this.slotsRequestSeq) return;
 
@@ -680,6 +673,19 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         this.isLoadingSlots.set(false);
       }
     }
+  }
+
+  private buildAvailableSlotsQuery(date: string): string {
+    const branchId = this.clinicBranchId;
+    if (this.isClinic) {
+      const cid = this.clinicId;
+      const branchQuery = branchId && branchId > 0 ? `&branchId=${branchId}` : '';
+      return `clinicId=${cid}${branchQuery}&date=${encodeURIComponent(date)}`;
+    }
+    const pid = this.selectedPractitionerId() || this.practitionerId;
+    return pid && pid > 0
+      ? `practitionerId=${pid}&date=${encodeURIComponent(date)}`
+      : `date=${encodeURIComponent(date)}`;
   }
 
   private async fetchSlotsByQuery(query: string): Promise<TreatmentSlot[]> {
@@ -1303,35 +1309,28 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   initWeeklyDraft(): void {
     const today = new Date();
     const draft: WeeklyDraftSession[] = [];
-    const templates = this.slotTemplates();
     const therapistName = this.getSelectedPractitionerName();
+    const batchTs = Date.now();
 
     for (let i = 1; i <= 3; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() + (i * 2 - 1));
       const dateStr = this.formatLocalDate(d);
-      const dow = d.getDay();
-      const daySlots = templates.filter(s => s.dayOfWeek === dow && s.isActive);
-
-      const chosenSlot = i === 1
-        ? (daySlots.find(s => s.startTime.startsWith('10:')) || daySlots[0] || templates[0])
-        : (daySlots.find(s => s.startTime.startsWith('14:')) || daySlots[0] || templates[0]);
-
-      const slotId = chosenSlot?.id;
-      const timeSlot = chosenSlot
-        ? `${this.formatSlotTime(chosenSlot.startTime)} - ${this.formatSlotTime(chosenSlot.endTime)}`
-        : '';
 
       draft.push({
-        id: `draft-${Date.now()}-${i}`,
+        id: `draft-${batchTs}-${i}`,
         date: dateStr,
-        timeSlot: timeSlot,
+        timeSlot: '',
         therapist: therapistName,
-        slotId: slotId,
-        daySlots: daySlots.length > 0 ? daySlots : templates
+        slotId: undefined,
+        availableSlots: [],
+        isLoadingSlots: true
       });
     }
     this.weeklyDraftSessions.set(draft);
+    for (const row of draft) {
+      void this.loadDraftRowAvailableSlots(row.id, row.date);
+    }
   }
 
   addWeeklySession(): void {
@@ -1344,32 +1343,82 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
     if (current.length > 0) {
       const last = current[current.length - 1];
       nextDate = new Date(last.date + 'T00:00:00');
-      nextDate.setDate(nextDate.getDate() + 2);
+      nextDate.setDate(nextDate.getDate() + 1);
     } else {
       nextDate.setDate(nextDate.getDate() + 1);
     }
 
     const dateStr = this.formatLocalDate(nextDate);
-    const dow = nextDate.getDay();
-    const templates = this.slotTemplates();
-    const daySlots = templates.filter(s => s.dayOfWeek === dow && s.isActive);
-    const chosenSlot = daySlots.find(s => s.startTime.startsWith('10:')) || daySlots[0] || templates[0];
-    const slotId = chosenSlot?.id;
-    const timeSlot = chosenSlot
-      ? `${this.formatSlotTime(chosenSlot.startTime)} - ${this.formatSlotTime(chosenSlot.endTime)}`
-      : '';
+    const id = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     this.weeklyDraftSessions.update(list => [
       ...list,
       {
-        id: `draft-${Date.now()}`,
+        id,
         date: dateStr,
-        timeSlot: timeSlot,
+        timeSlot: '',
         therapist: this.getSelectedPractitionerName(),
-        slotId: slotId,
-        daySlots: daySlots.length > 0 ? daySlots : templates
+        slotId: undefined,
+        availableSlots: [],
+        isLoadingSlots: true
       }
     ]);
+    void this.loadDraftRowAvailableSlots(id, dateStr);
+  }
+
+  private async loadDraftRowAvailableSlots(sessId: string, date: string): Promise<void> {
+    if (!date) {
+      this.weeklyDraftSessions.update(list =>
+        list.map(row => row.id === sessId
+          ? { ...row, availableSlots: [], slotId: undefined, timeSlot: '', isLoadingSlots: false }
+          : row)
+      );
+      return;
+    }
+
+    if (
+      this.auth.isReceptionistWorkspace() &&
+      !this.auth.hasClinicWideReceptionistAccess() &&
+      !this.clinicBranchId
+    ) {
+      this.weeklyDraftSessions.update(list =>
+        list.map(row => row.id === sessId
+          ? { ...row, availableSlots: [], slotId: undefined, timeSlot: '', isLoadingSlots: false }
+          : row)
+      );
+      return;
+    }
+
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => row.id === sessId
+        ? { ...row, isLoadingSlots: true, availableSlots: [], slotId: undefined, timeSlot: '' }
+        : row)
+    );
+
+    let slots: TreatmentSlot[] = [];
+    try {
+      slots = await this.fetchSlotsByQuery(this.buildAvailableSlotsQuery(date));
+    } catch {
+      slots = [];
+    }
+
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => {
+        if (row.id !== sessId || row.date !== date) {
+          return row;
+        }
+        const first = slots[0];
+        return {
+          ...row,
+          availableSlots: slots,
+          slotId: first?.slotId,
+          timeSlot: first
+            ? `${this.formatSlotTime(first.startTime)} - ${this.formatSlotTime(first.endTime)}`
+            : '',
+          isLoadingSlots: false
+        };
+      })
+    );
   }
 
   removeWeeklySession(idx: number): void {
@@ -1381,29 +1430,33 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
   }
 
   onDraftDateChange(sess: WeeklyDraftSession, newDate: string): void {
-    sess.date = newDate;
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => row.id === sess.id
+        ? { ...row, date: newDate, availableSlots: [], slotId: undefined, timeSlot: '', isLoadingSlots: Boolean(newDate) }
+        : row)
+    );
     if (!newDate) return;
     const d = new Date(newDate + 'T00:00:00');
     if (isNaN(d.getTime())) return;
-    const dow = d.getDay();
-    const daySlots = this.slotTemplates().filter(s => s.dayOfWeek === dow && s.isActive);
-    sess.daySlots = daySlots;
-    if (daySlots.length > 0) {
-      const match = daySlots.find(s => s.id === sess.slotId) || daySlots[0];
-      sess.slotId = match.id;
-      sess.timeSlot = `${this.formatSlotTime(match.startTime)} - ${this.formatSlotTime(match.endTime)}`;
-    }
+    void this.loadDraftRowAvailableSlots(sess.id, newDate);
   }
 
   onDraftSlotChange(sess: WeeklyDraftSession, slotIdOrTime: any): void {
     const numericId = Number(slotIdOrTime);
-    const found = (sess.daySlots || this.slotTemplates()).find(s => s.id === numericId);
-    if (found) {
-      sess.slotId = found.id;
-      sess.timeSlot = `${this.formatSlotTime(found.startTime)} - ${this.formatSlotTime(found.endTime)}`;
-    } else {
-      sess.timeSlot = String(slotIdOrTime);
-    }
+    const found = (sess.availableSlots || []).find(s => s.slotId === numericId);
+    this.weeklyDraftSessions.update(list =>
+      list.map(row => {
+        if (row.id !== sess.id) return row;
+        if (found) {
+          return {
+            ...row,
+            slotId: found.slotId,
+            timeSlot: `${this.formatSlotTime(found.startTime)} - ${this.formatSlotTime(found.endTime)}`
+          };
+        }
+        return { ...row, slotId: undefined, timeSlot: '' };
+      })
+    );
   }
 
   async submitWeeklySchedule(plan: DoctorTreatmentPlan): Promise<void> {
@@ -1455,13 +1508,7 @@ export class ScheduleTreatment implements OnInit, OnDestroy {
         this.alertService.toastError(`Invalid date for Day ${idx + 1}.`);
         return;
       }
-      const dow = d.getDay();
-
-      let slotId = s.slotId;
-      if (!slotId) {
-        const match = this.slotTemplates().find(t => t.dayOfWeek === dow && t.isActive);
-        slotId = match ? match.id : 0;
-      }
+      const slotId = s.slotId ?? 0;
 
       if (!slotId || slotId <= 0) {
         this.alertService.toastError(`No available slot found for Day ${idx + 1} (${s.date}).`);

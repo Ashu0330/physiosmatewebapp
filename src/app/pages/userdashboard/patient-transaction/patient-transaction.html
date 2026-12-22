@@ -4,7 +4,8 @@
     <div class="subtabs-right-action">
       @if (PatientPayments().length > 0) {
       <span class="payment-total-pill">
-        Total Paid / Billed ({{ totalPaymentCount() }}): <strong>&#8377;{{ totalPaymentAmount() | number:'1.0-2' }}</strong>
+        Total Paid / Billed ({{ totalPaymentCount() }}): <strong>&#8377;{{ totalPaymentAmount() | number:'1.0-2'
+          }}</strong>
       </span>
       }
       <button type="button" class="btn-refresh-payments" [disabled]="isLoading()" (click)="GetPayment()">
@@ -64,20 +65,20 @@
           <table class="minimal-table">
             <thead>
               <tr>
-                <th>Payment #</th>
+                <th>Sr. No.</th>
                 <th>Service Date</th>
                 <th>Service / Reference</th>
                 <th>Provider</th>
                 <th>Amount</th>
                 <th>Payment Mode</th>
                 <th>Status</th>
-                <th class="text-right">Action</th>
+                <!-- <th class="text-right">Action</th> -->
               </tr>
             </thead>
             <tbody>
-              @for (inv of getGroupPayments(group); track inv.id || $index) {
+              @for (inv of getGroupPayments(group); track inv.id || $index; let i = $index) {
               <tr>
-                <td><span class="txt-code">#{{ inv.id }}</span></td>
+                <td><span class="txt-code">{{ i + 1 }}</span></td>
                 <td>
                   <span class="txt-main">
                     {{ (inv.serviceDate || inv.paidAt || group.date) | date:'dd/MM/yyyy' }}
@@ -102,9 +103,9 @@
                     {{ formatStatusLabel(inv.paymentStatus) }}
                   </span>
                 </td>
-                <td class="text-right">
+                <!-- <td class="text-right">
                   <button type="button" class="link-btn-sm" (click)="openInvoice(inv, group)">Receipt</button>
-                </td>
+                </td> -->
               </tr>
               }
             </tbody>
@@ -118,7 +119,7 @@
 </section>
 
 <!-- MODAL: PAYMENT RECEIPT -->
-@if (showInvoiceModal() && selectedPayment(); as inv) {
+<!-- @if (showInvoiceModal() && selectedPayment(); as inv) {
 <div class="minimal-modal-overlay" role="dialog" aria-modal="true" (click)="closeInvoice()">
   <div class="minimal-modal-box" (click)="$event.stopPropagation()">
     <div class="modal-top">
@@ -154,4 +155,4 @@
     </div>
   </div>
 </div>
-}
+} -->

@@ -631,20 +631,19 @@
                   <input type="date" class="form-input date-col" [ngModel]="sess.date" [disabled]="!canWriteSchedule()"
                     (ngModelChange)="onDraftDateChange(sess, $event)" />
 
-                  <select class="form-select slot-col" [ngModel]="sess.slotId" [disabled]="!canWriteSchedule()"
+                  <select class="form-select slot-col" [ngModel]="sess.slotId ?? null"
+                    [disabled]="!canWriteSchedule() || sess.isLoadingSlots || !sess.availableSlots?.length"
                     (ngModelChange)="onDraftSlotChange(sess, $event)">
-                    @if (sess.daySlots && sess.daySlots.length > 0) {
-                    @for (slot of sess.daySlots; track slot.id) {
-                    <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}
-                    </option>
-                    }
-                    } @else if (slotTemplates().length > 0) {
-                    @for (slot of slotTemplates(); track slot.id) {
-                    <option [value]="slot.id">{{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }}
+                    @if (sess.isLoadingSlots) {
+                    <option [ngValue]="null">Loading slots...</option>
+                    } @else if (sess.availableSlots && sess.availableSlots.length > 0) {
+                    @for (slot of sess.availableSlots; track slot.slotId) {
+                    <option [ngValue]="slot.slotId">
+                      {{ formatSlotTime(slot.startTime) }} - {{ formatSlotTime(slot.endTime) }} ({{ slot.remainingSpots }} left)
                     </option>
                     }
                     } @else {
-                    <option [ngValue]="null" disabled>No slots configured</option>
+                    <option [ngValue]="null">No slots available</option>
                     }
                   </select>
 

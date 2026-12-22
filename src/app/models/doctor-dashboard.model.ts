@@ -751,4 +751,6 @@ export interface WeeklyDraftSession {
   slotId?: number;
   practitionerId?: number;
   daySlots?: SlotTemplateDto[];
+  availableSlots?: TreatmentSlot[];
+  isLoadingSlots?: boolean;
 }

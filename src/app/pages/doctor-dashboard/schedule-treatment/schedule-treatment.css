@@ -656,6 +656,7 @@
 
 .form-input, .form-select {
   width: 100%;
+  min-width: 0;
   height: 36px;
   padding: 0 10px;
   border: 1px solid #D1D5DB;
@@ -666,6 +667,13 @@
   background-color: #FFFFFF;
   box-sizing: border-box;
   transition: border-color 0.15s ease;
+}
+
+.form-select {
+  padding-right: 36px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .form-input:focus, .form-select:focus {
@@ -1056,6 +1064,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -1069,6 +1079,8 @@
   color: #374151;
   padding: 5px 10px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 

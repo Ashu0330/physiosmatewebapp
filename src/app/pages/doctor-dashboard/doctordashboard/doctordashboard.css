@@ -102,6 +102,7 @@
 /* Right Content Area */
 .physios-content {
   flex: 1;
+  min-width: 0;
   padding: 0px;
   /* padding:  0 28px 24px; */
   /* background-color: var(--bg-card, #FFFFFF); */
@@ -1180,7 +1181,8 @@
   }
 
   .physios-content {
-    padding: 16px;
+    padding: 0;
+    min-width: 0;
   }
 
   .metric-top {

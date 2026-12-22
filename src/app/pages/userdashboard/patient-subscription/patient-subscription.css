@@ -74,6 +74,7 @@
     align-items: center;
     gap: 14px;
     flex: 1;
+    min-width: 0;
 }
 
 .plan-icon-box {
@@ -99,6 +100,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
+    min-width: 0;
 }
 
 .plan-card-title {
@@ -113,6 +115,7 @@
     font-size: 12px;
     color: #64748B;
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .plan-provider-sub span {
@@ -729,6 +732,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .sub-meta-icon {
@@ -748,6 +752,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
 }
 
 .meta-label {
@@ -762,7 +767,9 @@
     font-size: 12px;
     font-weight: 600;
     color: #1E293B;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .meta-val.text-amber {
@@ -852,6 +859,8 @@
 .billing-stats-trio {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .billing-col {
@@ -1060,6 +1069,8 @@
     .sub-header-metrics {
         width: 100%;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
         padding: 0;
     }
 
@@ -1117,5 +1128,11 @@
     .btn-plan-action {
         width: 100%;
         justify-content: center;
+    }
+}
+
+@media (max-width: 576px) {
+    .sub-meta-grid {
+        grid-template-columns: 1fr;
     }
 }

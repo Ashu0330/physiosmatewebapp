@@ -131,6 +131,11 @@ export class Patients implements OnInit {
   consultationDetailModal = signal<PatientConsultancyBooking | null>(null);
   PatientPayments = signal<Payment[]>([]);
 
+  // ─── Patient Subscriptions State ─────────────────────────────────────────
+  patientSubscriptions = signal<any[]>([]);
+  isLoadingSubscriptions = signal<boolean>(false);
+  private latestSubscriptionsSeq = 0;
+
   // ─── Patient Appointments State ──────────────────────────────────────────
   patientAppointments = signal<PatientAppointmentHistoryItem[]>([]);
   isLoadingAppointments = signal<boolean>(false);
@@ -359,6 +364,7 @@ export class Patients implements OnInit {
     this.activeSubTab.set('profile');
     this.viewMode.set('emr');
     this.patientHealthReports.set([]);
+    this.patientSubscriptions.set([]);
     const pid = patient.patientId ?? (Number(String(patient.id).replace(/\D/g, '')) || 1);
     this.loadPatientBookingHistory(pid);
     this.loadPatientAppointmentHistory(pid);
@@ -384,6 +390,8 @@ export class Patients implements OnInit {
         this.loadPatientAppointmentHistory(pid);
       } else if (tab === 'files') {
         void this.loadPatientHealthReports(this.getPatientReportPatientId(p));
+      } else if (tab === 'subscription') {
+        void this.loadPatientSubscriptions(pid);
       }
     }
   }
@@ -876,6 +884,56 @@ export class Patients implements OnInit {
     return;
   }
 
+
+  async loadPatientSubscriptions(patientId?: number | null): Promise<void> {
+    const pid = Number(patientId ?? this.selectedPatient()?.patientId ?? 0);
+    const seq = ++this.latestSubscriptionsSeq;
+    if (!pid || pid <= 0) {
+      this.patientSubscriptions.set([]);
+      this.isLoadingSubscriptions.set(false);
+      return;
+    }
+
+    this.isLoadingSubscriptions.set(true);
+    try {
+      const res = await this.apiService.Get<any>(
+        `${ApiEndPoints.GetSubscriptions}?userId=${pid}`,
+        { showLoader: true }
+      );
+      if (seq !== this.latestSubscriptionsSeq) return;
+      const raw = res?.isSuccess ? res.data : null;
+      const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+      this.patientSubscriptions.set(list);
+    } catch {
+      if (seq === this.latestSubscriptionsSeq) {
+        this.patientSubscriptions.set([]);
+        this.showError('Error loading subscriptions.');
+      }
+    } finally {
+      if (seq === this.latestSubscriptionsSeq) {
+        this.isLoadingSubscriptions.set(false);
+      }
+    }
+  }
+
+  getPlanRemainingSessions(plan: any): number {
+    const total = Number(plan?.totalSessions ?? 0);
+    const completed = Number(plan?.completedSessions ?? 0);
+    return plan?.remainingSessions !== undefined && plan?.remainingSessions !== null
+      ? Math.max(0, Number(plan.remainingSessions))
+      : Math.max(0, total - completed);
+  }
+
+  getPlanProgress(plan: any): number {
+    const total = Number(plan?.totalSessions ?? 0);
+    if (total <= 0) return 0;
+    return Math.min(100, Math.round((Number(plan?.completedSessions ?? 0) / total) * 100));
+  }
+
+  isPlanActive(status?: string | null): boolean {
+    const s = String(status ?? '').trim().toLowerCase();
+    return s === 'active' || s === 'in progress' || s === 'inprogress' || s === 'current';
+  }
 
   enableEdit() {
     this.edit.set(!this.edit());
