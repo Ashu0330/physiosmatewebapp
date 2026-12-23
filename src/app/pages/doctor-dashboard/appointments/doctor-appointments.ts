@@ -241,7 +241,8 @@ export class DoctorAppointments implements OnInit, OnDestroy {
           {
             search: trimmed,
             page: 1,
-            pageSize: 10
+            pageSize: 1,
+            status: 'Scheduled'
           },
           { routeBranchId }
         );
@@ -419,7 +420,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
     this.selectedAddOns.set([]);
     this.isAddonDropdownOpen.set(false);
 
-    this.formData = { 
+    this.formData = {
       patientCode: '',
       fullName: '',
       phone: '',

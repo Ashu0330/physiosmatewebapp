@@ -898,7 +898,7 @@
                 <div class="pm-plan-price-label">per package</div>
               </div>
               <div style="text-align: right; font-size: 12px; color: var(--text-muted, #64748b);">
-                ≈ ₹{{ (plan.price / plan.totalSessions) | number:'1.0-0' }}<br />
+                 ₹{{ (plan.price / plan.totalSessions) | number:'1.0-0' }}<br />
                 <span>per session</span>
               </div>
             </div>
@@ -923,7 +923,6 @@
 
             <!-- Footer / Edit -->
             <div class="pm-plan-footer">
-              <span style="font-size: 12px; color: var(--text-muted, #64748b);">#{{ plan.id }}</span>
               @if (canEditPractice()) {
               <button type="button" class="pm-plan-edit-btn" (click)="onEditPlan(plan)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">

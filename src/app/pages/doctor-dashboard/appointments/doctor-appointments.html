@@ -101,12 +101,12 @@
             <div class="pt-info">
               <div class="pt-name-row">
                 <h4 class="pt-name">{{ pt.fullName }}</h4>
-                <span class="pt-code">{{ pt.patientCode || pt.id }}</span>
-                @if (selectedAppointment(); as apt) {
+                <!-- <span class="pt-code">{{ pt.patientCode || pt.id }}</span> -->
+                <!-- @if (selectedAppointment(); as apt) {
                 <span class="pt-apt-badge" [class.done]="apt.status === 'Completed'">
                   Treatment #{{ apt.id }} &bull; {{ apt.status || 'Scheduled' }}
                 </span>
-                }
+                } -->
               </div>
               <div class="pt-meta-row">
                 <span>{{ pt.phone || pt.mobile }}</span>
@@ -126,13 +126,13 @@
             </div>
           </div>
 
-          @if (canAddAppointment()) {
+          <!-- @if (canAddAppointment()) {
           <div class="pt-actions-block">
             <button type="button" class="btn-new-pt-link" (click)="clearForNewEntry()">
               + Enter New / Walk-in Patient
             </button>
           </div>
-          }
+          } -->
         </div>
         }
       </div>
