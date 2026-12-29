@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, SimpleChanges, effect, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, OnDestroy, SimpleChanges, PLATFORM_ID, effect, signal, computed, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -28,12 +28,14 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   private auth = inject(Authservice);
   private permissionService = inject(ClinicPermissionService);
   private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
 
   readonly canAddConsultation = computed(() => this.permissionService.canAdd('consultations'));
   readonly canEditConsultation = computed(() => this.permissionService.canEdit('consultations'));
   readonly canWriteConsultation = computed(() => this.canAddConsultation() || this.canEditConsultation());
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private searchRequestSeq = 0;
+  private todayPatientsSeq = 0;
 
   private lastWorkspaceKey = '';
   private readonly workspaceReloadEffect = effect(() => {
@@ -45,6 +47,9 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
     if (this.lastWorkspaceKey === key) return;
     this.lastWorkspaceKey = key;
     this.patientSearchResults.set([]);
+    if (isPlatformBrowser(this.platformId)) {
+      void this.loadTodayScheduledPatients();
+    }
     const q = this.patientSearchQuery().trim();
     if (q) {
       void this.onPatientSearchChange(q);
@@ -66,6 +71,11 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
   patientSearchResults = signal<PatientSearchItem[]>([]);
   isSearchingPatients = signal<boolean>(false);
   selectedPatientItem = signal<PatientSearchItem | null>(null);
+  todayPatients = signal<PatientSearchItem[]>([]);
+  isLoadingTodayPatients = signal<boolean>(false);
+  readonly displayedPatientList = computed<PatientSearchItem[]>(() =>
+    this.patientSearchQuery().trim() ? this.patientSearchResults() : this.todayPatients()
+  );
 
   // ─── Patient Booking History ───────────────────────────────────────────────
   patientBookingHistory = signal<PatientConsultancyBooking[]>([]);
@@ -236,10 +246,59 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
     };
 
   ngOnInit(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      void this.loadTodayScheduledPatients();
+    }
     if (this.preSelectedPatientId) {
       const match = this.patients.find(p => p.id === this.preSelectedPatientId || p.patientCode === this.preSelectedPatientId);
       if (match) {
         this.selectPatient(match);
+      }
+    }
+  }
+
+  private getTodayDateRange(): { fromDate: string; toDate: string } {
+    const now = new Date();
+    return {
+      fromDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString(),
+      toDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString(),
+    };
+  }
+
+  async loadTodayScheduledPatients(): Promise<void> {
+    const currentSeq = ++this.todayPatientsSeq;
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.todayPatients.set([]);
+      this.isLoadingTodayPatients.set(false);
+      return;
+    }
+
+    this.isLoadingTodayPatients.set(true);
+    try {
+      const { fromDate, toDate } = this.getTodayDateRange();
+      const payload = this.auth.buildWorkspaceFilterPayload(
+        {
+          status: 'Scheduled',
+          fromDate,
+          toDate
+        },
+        { routeBranchId }
+      );
+      const res = await this.apiService.Post<any>(ApiEndPoints.ConsultancyPatient, payload, { skipLoader: true });
+      if (currentSeq !== this.todayPatientsSeq) return;
+      if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
+        this.todayPatients.set(res.data as PatientSearchItem[]);
+      } else {
+        this.todayPatients.set([]);
+      }
+    } catch (e) {
+      if (currentSeq !== this.todayPatientsSeq) return;
+      console.error('Today scheduled consultations load error', e);
+      this.todayPatients.set([]);
+    } finally {
+      if (currentSeq === this.todayPatientsSeq) {
+        this.isLoadingTodayPatients.set(false);
       }
     }
   }
@@ -250,6 +309,7 @@ export class Consultations implements OnInit, OnChanges, OnDestroy {
       this.searchDebounceTimer = null;
     }
     this.searchRequestSeq++;
+    this.todayPatientsSeq++;
   }
 
   ngOnChanges(changes: SimpleChanges): void {

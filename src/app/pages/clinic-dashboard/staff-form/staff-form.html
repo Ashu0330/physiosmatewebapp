@@ -174,7 +174,11 @@
           <div class="form-group">
             <label class="form-label">EMAIL ADDRESS</label>
             <input type="email" class="form-input" placeholder="e.g., staff@physiosmate.com" name="email"
-              [ngModel]="staffModel().email" (ngModelChange)="updateField('email', $event)" />
+              #staffEmail="ngModel" [ngModel]="staffModel().email" (ngModelChange)="updateField('email', $event)"
+              [class.is-invalid]="staffEmail.touched && !!staffModel().email?.trim() && !isValidEmail(staffModel().email)" />
+            @if (staffEmail.touched && !!staffModel().email?.trim() && !isValidEmail(staffModel().email)) {
+            <span class="text-danger small d-block mt-1">Please enter a valid email address (e.g. name@gmail.com)</span>
+            }
           </div>
         </div>
 

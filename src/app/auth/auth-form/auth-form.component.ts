@@ -8,6 +8,7 @@ import { ApiEndPoints } from '../../helper/api-endpoints';
 import { AppMessage } from '../../helper/app-message';
 import { SharedModule } from '../../shared/shared-module';
 import { BaseComponent } from '../../helper/base-component';
+import { isValidEmailAddress, strictEmailValidator } from '../../helper/utilities';
 
 @Component({
   selector: 'app-auth-form',
@@ -75,7 +76,7 @@ export class AuthFormComponent extends BaseComponent implements OnInit, OnDestro
 
   initForms(): void {
     this.signupForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, strictEmailValidator()]],
       otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
       terms: [true, [Validators.requiredTrue]]
     });
@@ -87,7 +88,7 @@ export class AuthFormComponent extends BaseComponent implements OnInit, OnDestro
     if (this.isSignupOtpSending() || this.signupOtpCountdown() > 0) return;
     const emailCtrl = this.signupForm.get('email');
     const email = String(emailCtrl?.value ?? '').trim();
-    if (!emailCtrl || !email || (!emailCtrl.disabled && emailCtrl.invalid)) {
+    if (!emailCtrl || !isValidEmailAddress(email) || (!emailCtrl.disabled && emailCtrl.invalid)) {
       emailCtrl?.markAsTouched();
       this.alert.toastError('Please enter a valid email address.');
       return;

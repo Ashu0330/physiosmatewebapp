@@ -307,27 +307,12 @@
 
         <!-- Pagination Footer -->
         @if (!isLoading() && filteredConsultancies().length > 0) {
-        <div class="cl-pagination-footer">
-          <div class="pagination-info">
-            Showing <strong>{{ (currentPage() - 1) * pageSize() + 1 }}</strong> &ndash;
-            <strong>{{ Math.min(currentPage() * pageSize(), filteredConsultancies().length) }}</strong> of
-            <strong>{{ filteredConsultancies().length }}</strong> consultations
-          </div>
-
-          <div class="pagination-controls">
-            <button type="button" class="btn-page" [disabled]="currentPage() === 1"
-              (click)="onPageChange(currentPage() - 1)">
-              Prev
-            </button>
-
-            <span class="page-current">Page {{ currentPage() }} of {{ totalPages() }}</span>
-
-            <button type="button" class="btn-page" [disabled]="currentPage() === totalPages()"
-              (click)="onPageChange(currentPage() + 1)">
-              Next
-            </button>
-          </div>
-        </div>
+        <app-pagination
+          [currentPage]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredConsultancies().length"
+          itemLabel="consultations"
+          (pageChange)="onPageChange($event)" />
         }
       </div>
 

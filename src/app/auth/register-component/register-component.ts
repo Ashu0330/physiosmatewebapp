@@ -6,7 +6,7 @@ import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn,
 import { Authservice } from '../../services/authservice';
 import { ClinicRelationshipService } from '../../services/clinic-relationship.service';
 import { mastermodel, qualification, ServiceItem } from '../../models/mastermodel';
-import { DateHelper, role } from '../../helper/utilities';
+import { DateHelper, role, strictEmailValidator } from '../../helper/utilities';
 import { ApiEndPoints } from '../../helper/api-endpoints';
 import { AppMessage } from '../../helper/app-message';
 import { BaseComponent } from '../../helper/base-component';
@@ -430,7 +430,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
     this.basicForm = this.fb.group({
       fullName: ['', [Validators.required, Validators.minLength(2)]],
       mobile: [this.verifiedMobile || '', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
-      email: [defaultEmail, [Validators.required, Validators.email]],
+      email: [defaultEmail, [Validators.required, strictEmailValidator()]],
       userType: [defaultUserType, [Validators.required]],
       gender: ['male', [Validators.required]],
       dob: ['', [Validators.required, this.dobAgeValidator()]],
@@ -454,7 +454,7 @@ export class RegisterComponent extends BaseComponent implements OnInit, OnChange
       establishedYear: [null, [Validators.required, Validators.min(1900), Validators.max(new Date().getFullYear())]],
       consultancyFees: [null, [Validators.required, Validators.min(0), Validators.max(10000)]],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
-      email: [defaultEmail, [Validators.required, Validators.email]],
+      email: [defaultEmail, [Validators.required, strictEmailValidator()]],
       state: [null, [Validators.required]],
       city: [null, [Validators.required]],
       pincode: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],

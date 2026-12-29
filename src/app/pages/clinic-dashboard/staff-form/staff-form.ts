@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
+import { isValidEmailAddress } from '../../../helper/utilities';
 import {
   AddClinicUserViewModel,
   ClinicBranchDto,
@@ -42,6 +43,8 @@ export class StaffFormComponent implements OnInit, OnDestroy {
   private alert = inject(SweetAlertService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  readonly isValidEmail = isValidEmailAddress;
 
   readonly canSaveStaff = computed(() =>
     this.isEditMode() ? this.permissionService.canEdit('staff') : this.permissionService.canAdd('staff')
@@ -356,6 +359,10 @@ export class StaffFormComponent implements OnInit, OnDestroy {
       return;
     }
     const current = this.staffModel();
+    if (current.email?.trim() && !isValidEmailAddress(current.email)) {
+      this.alert.toastError('Please enter a valid email address (e.g. name@gmail.com).');
+      return;
+    }
     const matchedRole =
       (current.clinicRoleId && current.clinicRoleId > 0
         ? this.clinicRoles().find(r => r.id === current.clinicRoleId)

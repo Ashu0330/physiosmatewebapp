@@ -189,7 +189,11 @@
               <div class="form-group">
                 <label class="form-label" for="pat-email">EMAIL ADDRESS</label>
                 <input id="pat-email" type="email" class="form-input" placeholder="you@example.com"
-                  formControlName="email" />
+                  formControlName="email"
+                  [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched" />
+                @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                <span class="text-danger small d-block mt-1">Please enter a valid email address (e.g. name@gmail.com)</span>
+                }
               </div>
               <div class="form-group">
                 <label class="form-label" for="pat-dob">DATE OF BIRTH</label>
@@ -631,7 +635,11 @@
                 <label class="form-label" for="clinic-email">CLINIC EMAIL ADDRESS</label>
                 <input id="clinic-email" type="email" class="form-input" placeholder="e.g. info@myclinic.com"
                   formControlName="clinicEmail" (keydown)="preventSpaceKey($event)"
-                  (input)="stripSpaces('clinicEmail', $event)" />
+                  (input)="stripSpaces('clinicEmail', $event)"
+                  [class.is-invalid]="form.get('clinicEmail')?.invalid && form.get('clinicEmail')?.touched" />
+                @if (form.get('clinicEmail')?.invalid && form.get('clinicEmail')?.touched) {
+                <span class="text-danger small d-block mt-1">Please enter a valid email address (e.g. name@gmail.com)</span>
+                }
               </div>
             </div>
 

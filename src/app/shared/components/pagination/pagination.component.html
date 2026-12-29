@@ -1,0 +1,30 @@
+@if (visibleCount() > 0) {
+<div class="pm-pagination-footer">
+  <div class="pm-pagination-info">
+    Showing <strong>{{ rangeStart() }}</strong> &ndash;
+    <strong>{{ rangeEnd() }}</strong>
+    @if (hasKnownTotal()) {
+    of <strong>{{ resolvedTotal() }}</strong>
+    }
+    {{ itemLabel() }}
+  </div>
+
+  <div class="pm-pagination-controls">
+    <button type="button" class="pm-btn-page" [disabled]="isPrevDisabled()" (click)="onPrev()">
+      Prev
+    </button>
+
+    <span class="pm-page-current">
+      @if (hasKnownTotal()) {
+      Page {{ currentPage() }} of {{ totalPages() }}
+      } @else {
+      Page {{ currentPage() }}
+      }
+    </span>
+
+    <button type="button" class="pm-btn-page" [disabled]="isNextDisabled()" (click)="onNext()">
+      Next
+    </button>
+  </div>
+</div>
+}

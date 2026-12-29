@@ -335,27 +335,12 @@
 
         <!-- Pagination Footer -->
         @if (!isLoading() && filteredAppointments().length > 0) {
-        <div class="cl-pagination-footer">
-          <div class="pagination-info">
-            Showing <strong>{{ (currentPage() - 1) * pageSize() + 1 }}</strong> &ndash;
-            <strong>{{ Math.min(currentPage() * pageSize(), filteredAppointments().length) }}</strong> of
-            <strong>{{ filteredAppointments().length }}</strong> treatments
-          </div>
-
-          <div class="pagination-controls">
-            <button type="button" class="btn-page" [disabled]="currentPage() === 1"
-              (click)="onPageChange(currentPage() - 1)">
-              Prev
-            </button>
-
-            <span class="page-current">Page {{ currentPage() }} of {{ totalPages() }}</span>
-
-            <button type="button" class="btn-page" [disabled]="currentPage() === totalPages()"
-              (click)="onPageChange(currentPage() + 1)">
-              Next
-            </button>
-          </div>
-        </div>
+        <app-pagination
+          [currentPage]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="filteredAppointments().length"
+          itemLabel="treatments"
+          (pageChange)="onPageChange($event)" />
         }
       </div>
 

@@ -139,33 +139,12 @@
     </div>
 
     <!-- Pagination Controls -->
-    @if (totalPages() > 1) {
-    <div class="cond-pagination">
-      <button type="button" class="cond-page-arrow" [disabled]="currentPage() === 1"
-        (click)="setPage(currentPage() - 1)" aria-label="Previous page">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
-      @for (page of [1, 2, 3, 4]; track page) {
-      @if (page <= totalPages()) { <button type="button" class="cond-page-num" [class.active]="currentPage() === page"
-        (click)="setPage(page)">
-        {{ page }}
-        </button>
-        }
-        }
-
-        <button type="button" class="cond-page-arrow" [disabled]="currentPage() === totalPages()"
-          (click)="setPage(currentPage() + 1)" aria-label="Next page">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </button>
-    </div>
-    }
+    <app-pagination
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize"
+      [totalItems]="filteredConditions().length"
+      itemLabel="conditions"
+      (pageChange)="setPage($event)" />
     } @else {
     <!-- Empty State when filter yields 0 results -->
     <div class="cond-empty-state">

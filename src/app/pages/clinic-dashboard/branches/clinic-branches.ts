@@ -8,11 +8,12 @@ import { ClinicPermissionService } from '../../../services/clinic-permission.ser
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ClinicBranchDto } from '../../../models/clinic.model';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-clinic-branches',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent, PaginationComponent],
   templateUrl: './clinic-branches.html',
   styleUrl: './clinic-branches.css'
 })
@@ -29,6 +30,8 @@ export class ClinicBranches implements OnInit {
   isLoading = signal<boolean>(false);
   searchTerm = signal<string>('');
   activeStatusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  readonly currentPage = signal<number>(1);
+  readonly pageSize = signal<number>(10);
 
   readonly isReceptionist = computed(() => this.authService.isReceptionistWorkspace());
   readonly canAddBranch = computed(() => this.permissionService.canAdd('branches'));
@@ -61,6 +64,23 @@ export class ClinicBranches implements OnInit {
 
     return list;
   });
+
+  readonly paginatedBranches = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredBranches().slice(start, start + this.pageSize());
+  });
+
+  onSearchTermChange(term: string): void {
+    this.searchTerm.set(term);
+    this.currentPage.set(1);
+  }
+
+  onPageChange(page: number): void {
+    const maxPages = Math.max(1, Math.ceil(this.filteredBranches().length / this.pageSize()));
+    if (page >= 1 && page <= maxPages) {
+      this.currentPage.set(page);
+    }
+  }
 
   async ngOnInit(): Promise<void> {
     await this.resolveClinicInfo();
@@ -157,6 +177,7 @@ export class ClinicBranches implements OnInit {
 
   setFilter(filter: 'all' | 'active' | 'inactive'): void {
     this.activeStatusFilter.set(filter);
+    this.currentPage.set(1);
   }
 
   async toggleStatus(branch: ClinicBranchDto, event: Event): Promise<void> {

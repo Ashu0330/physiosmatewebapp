@@ -31,9 +31,9 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input type="text" class="cards-search-input" placeholder="Search Patient Name / Id / Phone / Condition..."
-            [ngModel]="cardSearchQuery()" (ngModelChange)="cardSearchQuery.set($event)" />
+            [ngModel]="cardSearchQuery()" (ngModelChange)="onCardSearchChange($event)" />
           @if (cardSearchQuery()) {
-          <button type="button" class="btn-clear-search" (click)="cardSearchQuery.set('')">&times;</button>
+          <button type="button" class="btn-clear-search" (click)="clearCardFilters()">&times;</button>
           }
         </div>
       </div>
@@ -42,7 +42,7 @@
         <div class="top-bar-group-filter">
           <select class="cards-filter-select" [ngModel]="selectedGroupFilter()" (ngModelChange)="setGroupFilter($event)"
             aria-label="Filter patients by category">
-            <option value="all">All Patients ({{ allEMRPatients().length }})</option>
+            <option value="all">All Patients ({{ totalPatients() ?? allEMRPatients().length }})</option>
             <option value="recent-visited">Recently Visited</option>
             <option value="recent-added">Recently Added</option>
           </select>
@@ -145,12 +145,11 @@
 
         <div class="cards-summary-strip">
           <span class="summary-text">
-            Showing <strong>{{ filteredPatientCards().length }}</strong> patient records Click any card to open complete
-            EMR Profile
+            Showing <strong>{{ filteredPatientCards().length }}</strong> patient records. Click any card to open complete
+            EMR Profile.
           </span>
           @if (selectedGroupFilter() !== 'all' || cardSearchQuery()) {
-          <button type="button" class="btn-reset-filters"
-            (click)="selectedGroupFilter.set('all'); cardSearchQuery.set('')">
+          <button type="button" class="btn-reset-filters" (click)="clearCardFilters()">
             Reset Filter
           </button>
           }
@@ -217,13 +216,24 @@
           } @empty {
           <div class="empty-cards-state">
             <p>No patient cards found matching your search.</p>
-            <button type="button" class="btn-reset-filters"
-              (click)="selectedGroupFilter.set('all'); cardSearchQuery.set('')">
+            <button type="button" class="btn-reset-filters" (click)="clearCardFilters()">
               Show All Patients
             </button>
           </div>
           }
         </div>
+
+        @if (!isLoadingPatients() && filteredPatientCards().length > 0) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [pageSize]="pageSize()"
+          [totalItems]="totalPatients()"
+          [itemCount]="filteredPatientCards().length"
+          [hasMore]="hasMorePatients()"
+          [disabled]="isLoadingPatients()"
+          itemLabel="patients"
+          (pageChange)="onPatientPageChange($event)" />
+        }
 
       </main>
 

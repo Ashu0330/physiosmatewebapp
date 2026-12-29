@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { SeoService } from '../../../services/seo.service';
 import { ALL_CONDITIONS, ConditionCardData } from '../conditions.data';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 export type ConditionItem = ConditionCardData;
 
 @Component({
   selector: 'app-condition',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent],
   templateUrl: './condition.html',
   styleUrl: './condition.css',
 })

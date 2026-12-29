@@ -11,6 +11,7 @@ import {
   revokeBlobUrl,
 } from '../../shared/components/image-cropper-modal/image-cropper-modal.types';
 import { ApiEndPoints } from '../../helper/api-endpoints';
+import { isValidEmailAddress, strictEmailValidator } from '../../helper/utilities';
 import {
   UserProfileModel,
   PractitionerProfileModel,
@@ -663,10 +664,16 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       this.alert.toastError('You have read-only permission. You cannot edit profile settings.');
       return;
     }
+    const data = this.form.value;
+    const personalEmail = String(data.email || '').trim();
+    if (personalEmail && !isValidEmailAddress(personalEmail)) {
+      this.form.get('email')?.markAsTouched();
+      this.alert.toastError('Please enter a valid email address (e.g. name@gmail.com).');
+      return;
+    }
     this.isSavingPersonal.set(true);
     try {
       const form = new FormData();
-      const data = this.form.value;
       form.append('fullName', data.fullName);
       form.append('email', data.email);
       form.append('mobile', data.mobile);
@@ -782,6 +789,12 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
         }
       } else if (this.roleId === 3) {
         const v = this.form.value;
+        const clinicEmail = String(v.clinicEmail || '').trim();
+        if (clinicEmail && !isValidEmailAddress(clinicEmail)) {
+          this.form.get('clinicEmail')?.markAsTouched();
+          this.alert.toastError('Please enter a valid clinic email address (e.g. info@myclinic.com).');
+          return;
+        }
         const clinicName = String(v.clinicName || '').trim();
         if (clinicName.length < 2) {
           this.alert.toastWarning('Please enter a valid clinic name (at least 2 characters).');
@@ -1122,7 +1135,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       // ── Shared ─────────────────────────────────────────
       id: [0],
       fullName: [''],
-      email: [''],
+      email: ['', [strictEmailValidator()]],
       mobile: [''],
       gender: [null],
       dob: [''],
@@ -1149,7 +1162,7 @@ export class Settings extends BaseComponent implements OnInit, OnDestroy {
       bannerImageUrl: [''],
       address: [''],
       phone: [''],
-      clinicEmail: [''],
+      clinicEmail: ['', [strictEmailValidator()]],
       establishedYear: [null],
       consultancyFees: [null, [Validators.min(0), Validators.max(10000)]],
       pincode: [''],

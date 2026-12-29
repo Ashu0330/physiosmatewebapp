@@ -1,3 +1,5 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+
 // ─── User Roles ──────────────────────────────────────────────────────────────
 
 export const role = {
@@ -446,4 +448,37 @@ export class SlugHelper {
         const match = slug.match(/-(\d+)$/);
         return match ? parseInt(match[1], 10) : null;
     }
+}
+
+// ─── Strict Email Validation ──────────────────────────────────────────────────
+// Allows any valid domain (e.g. gmail.com, outlook.com, company.co.in) while
+// rejecting missing TLDs (user@gmail), 1-char TLDs (user@a.b), spaces,
+// leading/trailing/consecutive dots, and invalid domain labels.
+export const STRICT_EMAIL_REGEX =
+    /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+
+export function isValidEmailAddress(value: string | null | undefined): boolean {
+    const email = String(value ?? '').trim();
+    if (!email || email.length > 254) {
+        return false;
+    }
+    const atIndex = email.indexOf('@');
+    if (atIndex <= 0 || atIndex > 64) {
+        return false;
+    }
+    const local = email.slice(0, atIndex);
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+        return false;
+    }
+    return STRICT_EMAIL_REGEX.test(email);
+}
+
+export function strictEmailValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+        const value = String(control.value ?? '').trim();
+        if (!value) {
+            return null;
+        }
+        return isValidEmailAddress(value) ? null : { email: true };
+    };
 }

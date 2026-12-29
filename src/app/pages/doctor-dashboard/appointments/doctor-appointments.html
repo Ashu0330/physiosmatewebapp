@@ -34,23 +34,31 @@
 
             @if (patientSearchQuery()) {
             <button type="button" class="btn-clear-search"
-              (click)="patientSearchQuery.set(''); patientSearchResults.set([])">&times;</button>
+              (click)="onPatientSearchChange(''); isSearchDropdownOpen.set(false)">&times;</button>
             }
           </div>
 
           <!-- Live Search Autocomplete Dropdown -->
-          @if (isSearchDropdownOpen() && patientSearchQuery().trim()) {
+          @if (isSearchDropdownOpen()) {
           <div class="search-dropdown">
             <div class="dropdown-header">
+              @if (patientSearchQuery().trim()) {
               @if (isSearchingPatients()) {
               <span>Searching...</span>
               } @else {
               <span>{{ patientSearchResults().length }} Patients Matched</span>
               }
+              } @else {
+              @if (isLoadingTodayPatients()) {
+              <span>Loading today's scheduled patients...</span>
+              } @else {
+              <span>Today's Scheduled Patients ({{ todayPatients().length }})</span>
+              }
+              }
               <button type="button" class="btn-close-dd" (click)="isSearchDropdownOpen.set(false)">&times;</button>
             </div>
             <div class="dropdown-scroll-list">
-              @for (p of patientSearchResults(); track p.patientId) {
+              @for (p of displayedPatientList(); track p.patientId) {
               <div class="dropdown-item" (click)="selectPatientFromSearch(p)">
                 <div class="item-avatar">{{ getInitials(p.fullName) }}</div>
                 <div class="item-info">
@@ -81,10 +89,14 @@
                 }
               </div>
               } @empty {
-              @if (!isSearchingPatients()) {
+              @if (patientSearchQuery().trim() && !isSearchingPatients()) {
               <div class="dropdown-empty">
                 No patients match "{{ patientSearchQuery() }}".
                 <button type="button" class="btn-link" (click)="clearForNewEntry()">+ Enter New Walk-in Patient</button>
+              </div>
+              } @else if (!patientSearchQuery().trim() && !isLoadingTodayPatients()) {
+              <div class="dropdown-empty">
+                No scheduled treatments found for today.
               </div>
               }
               }
@@ -92,6 +104,48 @@
           </div>
           }
         </div>
+
+        <!-- Today's Scheduled Treatments Listing (visible without search when no patient is selected) -->
+        @if (!selectedPatient()) {
+        <div class="bg-white border rounded-3 overflow-hidden mt-2">
+          <div class="dropdown-header">
+            @if (isLoadingTodayPatients()) {
+            <span>Loading today's scheduled patients...</span>
+            } @else {
+            <span>Today's Scheduled Treatments ({{ todayPatients().length }})</span>
+            }
+          </div>
+          @if (!isLoadingTodayPatients() && todayPatients().length > 0) {
+          <div>
+            @for (p of todayPatients(); track p.patientId) {
+            <div class="dropdown-item" (click)="selectPatientFromSearch(p)">
+              <div class="item-avatar">{{ getInitials(p.fullName) }}</div>
+              <div class="item-info">
+                <div class="item-name">
+                  {{ p.fullName }}
+                  <span class="item-code">(PT-{{ p.patientId }})</span>
+                </div>
+                <div class="item-sub">
+                  {{ p.age }} yrs • {{ p.gender }} • {{ p.mobile }}
+                  @if (p.city) {
+                  • {{ p.city }}
+                  }
+                  @if (p.appointmentDate) {
+                  • {{ p.appointmentDate | date:'mediumDate' }}
+                  }
+                </div>
+              </div>
+              @if (p.appointmentStatus) {
+              <span class="appointment-status-badge">{{ p.appointmentStatus }}</span>
+              }
+            </div>
+            }
+          </div>
+          } @else if (!isLoadingTodayPatients()) {
+          <div class="dropdown-empty">No scheduled treatments found for today.</div>
+          }
+        </div>
+        }
 
         <!-- Selected Patient Horizontal Summary Bar -->
         @if (selectedPatient(); as pt) {
@@ -120,7 +174,8 @@
               </div>
               @if (pt.notes || selectedAppointment()?.notes || selectedPatientItem()?.notes) {
               <div class="pt-notes-sub">
-                <span class="pt-notes-label">Notes:</span> {{ pt.notes || selectedAppointment()?.notes || selectedPatientItem()?.notes }}
+                <span class="pt-notes-label">Notes:</span> {{ pt.notes || selectedAppointment()?.notes ||
+                selectedPatientItem()?.notes }}
               </div>
               }
             </div>
@@ -168,12 +223,6 @@
               <input id="apt-phone" name="aptPhone" type="tel" class="form-input" placeholder="Enter phone number"
                 [disabled]="!canEditAppointment()" [(ngModel)]="formData.phone" required />
             </div>
-
-            <div class="form-group">
-              <label class="form-label" for="apt-email">Email Address</label>
-              <input id="apt-email" name="aptEmail" type="email" class="form-input" placeholder="Enter email address"
-                [disabled]="!canEditAppointment()" [(ngModel)]="formData.email" />
-            </div>
           </div>
 
           <div class="form-grid-3">
@@ -183,22 +232,12 @@
                 [disabled]="!canEditAppointment()" [(ngModel)]="formData.age" />
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="apt-gender">Gender</label>
-              <select id="apt-gender" name="aptGender" class="form-select" [disabled]="!canEditAppointment()"
-                [(ngModel)]="formData.gender">
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
             <div class="form-group addon-multiselect-wrap" [class.is-open]="isAddonDropdownOpen()">
               <label class="form-label" for="apt-service">Addon service</label>
               <div class="addon-select-anchor">
                 <div class="addon-trigger-box" [class.is-open]="isAddonDropdownOpen()">
-                  <button type="button" id="apt-service" class="addon-trigger-btn"
-                    [disabled]="!canEditAppointment()" [attr.aria-expanded]="isAddonDropdownOpen()"
-                    (click)="toggleAddonDropdown($event)">
+                  <button type="button" id="apt-service" class="addon-trigger-btn" [disabled]="!canEditAppointment()"
+                    [attr.aria-expanded]="isAddonDropdownOpen()" (click)="toggleAddonDropdown($event)">
                     <span class="addon-trigger-text" [class.is-placeholder]="selectedAddOns().length === 0">
                       @if (isLoadingAddons() && addons().length === 0) {
                       Loading add-ons...
@@ -213,8 +252,8 @@
                   </button>
                   @if (selectedAddOns().length > 0 && canEditAppointment()) {
                   <span class="addon-count-badge">{{ selectedAddOns().length }}</span>
-                  <button type="button" class="addon-clear-btn" (click)="clearAddOns($event)"
-                    title="Clear all" aria-label="Clear selected add-ons">&times;</button>
+                  <button type="button" class="addon-clear-btn" (click)="clearAddOns($event)" title="Clear all"
+                    aria-label="Clear selected add-ons">&times;</button>
                   }
                   <button type="button" class="addon-chevron-btn" [disabled]="!canEditAppointment()"
                     (click)="toggleAddonDropdown($event)" aria-label="Toggle add-on services">
@@ -284,8 +323,8 @@
           <div class="form-group">
             <label class="form-label" for="apt-notes">Treatment Notes & Precautions</label>
             <textarea id="apt-notes" name="aptNotes" rows="2" class="form-textarea"
-              placeholder="Specific clinical goals or reminders for this session..."
-              [disabled]="!canEditAppointment()" [(ngModel)]="formData.appointmentNotes"></textarea>
+              placeholder="Specific clinical goals or reminders for this session..." [disabled]="!canEditAppointment()"
+              [(ngModel)]="formData.appointmentNotes"></textarea>
           </div>
         </div>
 
@@ -358,9 +397,7 @@
                 @if (apt.appointmentTime) {
                 <span class="hi-time">{{ apt.appointmentTime }}</span>
                 }
-                @if (apt.sessionNumber) {
-                <span class="hi-session">S#{{ apt.sessionNumber }}</span>
-                }
+ 
                 @if (apt.amount || apt.billing?.amount) {
                 <span class="hi-fee">₹{{ apt.amount || apt.billing?.amount }}</span>
                 }
@@ -453,7 +490,7 @@
           @if (appointmentDetailModal()!.sessionNumber) {
           <div class="bk-detail-row">
             <span class="bk-detail-label">Session Number</span>
-            <span class="bk-detail-value">#{{ appointmentDetailModal()!.sessionNumber }}</span>
+            <span class="bk-detail-value">{{ appointmentDetailModal()!.sessionNumber }}</span>
           </div>
           }
 

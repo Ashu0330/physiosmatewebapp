@@ -233,7 +233,7 @@
           class="search-input"
           placeholder="Search roles by name or permitted menu..."
           [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)" />
+          (ngModelChange)="onSearchTermChange($event)" />
       </div>
 
       <div class="filter-pills-wrap">
@@ -241,21 +241,21 @@
           type="button"
           class="filter-pill"
           [class.active]="activeStatusFilter() === 'all'"
-          (click)="activeStatusFilter.set('all')">
+          (click)="setStatusFilter('all')">
           All Roles ({{ totalCount() }})
         </button>
         <button
           type="button"
           class="filter-pill"
           [class.active]="activeStatusFilter() === 'active'"
-          (click)="activeStatusFilter.set('active')">
+          (click)="setStatusFilter('active')">
           Active ({{ activeCount() }})
         </button>
         <button
           type="button"
           class="filter-pill"
           [class.active]="activeStatusFilter() === 'inactive'"
-          (click)="activeStatusFilter.set('inactive')">
+          (click)="setStatusFilter('inactive')">
           Inactive ({{ inactiveCount() }})
         </button>
       </div>
@@ -298,7 +298,7 @@
     <!-- Roles Grid -->
     @if (!isLoading() && filteredRoles().length > 0) {
       <div class="roles-grid">
-        @for (role of filteredRoles(); track role.id) {
+        @for (role of paginatedRoles(); track role.id) {
           <div class="role-card" [class.role-card-inactive]="!role.isActive">
             <div class="card-header-row">
               <div class="role-title-wrap">
@@ -361,6 +361,12 @@
           </div>
         }
       </div>
+      <app-pagination
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalItems]="filteredRoles().length"
+        itemLabel="roles"
+        (pageChange)="onPageChange($event)" />
     }
 
   </div>

@@ -118,7 +118,11 @@
         <div class="form-group">
           <label class="form-label" for="doc-email">Email Address</label>
           <input id="doc-email" formControlName="email" type="email" class="form-input"
-            placeholder="ananya.iyer@example.com" />
+            placeholder="ananya.iyer@example.com"
+            [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched" />
+          @if (form.get('email')?.invalid && form.get('email')?.touched) {
+          <span class="text-danger small d-block mt-1">Please enter a valid email address (e.g. name@gmail.com)</span>
+          }
         </div>
 
         <!-- Col 4: Gender -->

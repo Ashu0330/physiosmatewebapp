@@ -6,6 +6,7 @@ import { NewPatientFormData, DoctorPatient } from '../../../models/doctor-dashbo
 import { ApiService } from '../../../services/api.service';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { isValidEmailAddress, strictEmailValidator } from '../../../helper/utilities';
 import { SharedModule } from '../../../shared/shared-module';
 import { Authservice } from '../../../services/authservice';
 import { ClinicRelationshipService } from '../../../services/clinic-relationship.service';
@@ -311,7 +312,7 @@ export class Addpatient implements OnInit {
       photoPreview: [''],
       fullName: ['', [Validators.required]],
       mobile: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
-      email: ['', [Validators.email]],
+      email: ['', [strictEmailValidator()]],
       gender: ['Male'],
       dob: [''],
       age: [null],
@@ -883,6 +884,11 @@ export class Addpatient implements OnInit {
     }
     if (!/^[0-9]{10}$/.test(mobile)) {
       this.alert.error('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    const email = String(formVal.email || '').trim();
+    if (email && !isValidEmailAddress(email)) {
+      this.alert.error('Please enter a valid email address (e.g. name@gmail.com).');
       return;
     }
     if (

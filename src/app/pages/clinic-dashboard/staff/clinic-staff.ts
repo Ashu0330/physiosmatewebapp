@@ -16,13 +16,14 @@ import {
   RemoveClinicUserViewModel
 } from '../../../models/clinic.model';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 const LEFT_PRACTITIONERS_FILTER = 'left-practitioners';
 
 @Component({
   selector: 'app-clinic-staff',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SkeletonLoaderComponent, PaginationComponent],
   templateUrl: './clinic-staff.html',
   styleUrl: './clinic-staff.css'
 })
@@ -65,6 +66,8 @@ export class ClinicStaff implements OnInit {
   readonly searchTerm = signal<string>('');
   readonly activeRoleFilter = signal<string>('all');
   readonly selectedBranchId = signal<number | null>(null);
+  readonly currentPage = signal<number>(1);
+  readonly pageSize = signal<number>(10);
 
   readonly isLeftPractitionersTab = computed(() => this.activeRoleFilter() === LEFT_PRACTITIONERS_FILTER);
   readonly totalCount = computed(() => this.branchScopedStaff().length);
@@ -158,6 +161,31 @@ export class ClinicStaff implements OnInit {
     }
     return list;
   });
+
+  readonly paginatedStaff = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredStaff().slice(start, start + this.pageSize());
+  });
+
+  readonly paginatedLeftPractitioners = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredLeftPractitioners().slice(start, start + this.pageSize());
+  });
+
+  onSearchTermChange(term: string): void {
+    this.searchTerm.set(term);
+    this.currentPage.set(1);
+  }
+
+  onPageChange(page: number): void {
+    const total = this.isLeftPractitionersTab()
+      ? this.filteredLeftPractitioners().length
+      : this.filteredStaff().length;
+    const maxPages = Math.max(1, Math.ceil(total / this.pageSize()));
+    if (page >= 1 && page <= maxPages) {
+      this.currentPage.set(page);
+    }
+  }
 
   async ngOnInit(): Promise<void> {
     await this.initScopeAndLoad();
@@ -303,6 +331,7 @@ debugger
 
   async setRoleFilter(role: string): Promise<void> {
     this.activeRoleFilter.set(role);
+    this.currentPage.set(1);
     if (role !== LEFT_PRACTITIONERS_FILTER) {
       return;
     }
@@ -330,6 +359,7 @@ debugger
       return;
     }
     this.selectedBranchId.set(nextBranchId);
+    this.currentPage.set(1);
 
     const id = this.clinicId();
     if (id <= 0) return;

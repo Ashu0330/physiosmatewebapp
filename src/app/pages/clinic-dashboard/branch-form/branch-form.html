@@ -69,7 +69,11 @@
           <div class="form-group">
             <label class="form-label">BRANCH EMAIL</label>
             <input type="email" class="form-input" placeholder="e.g., kota@physiosmate.com" name="email"
-              [(ngModel)]="branch.email" />
+              #branchEmail="ngModel" [(ngModel)]="branch.email"
+              [class.is-invalid]="branchEmail.touched && !!branch.email?.trim() && !isValidEmail(branch.email)" />
+            @if (branchEmail.touched && !!branch.email?.trim() && !isValidEmail(branch.email)) {
+            <span class="text-danger small d-block mt-1">Please enter a valid email address (e.g. name@gmail.com)</span>
+            }
           </div>
         </div>
       </div>

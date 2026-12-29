@@ -37,7 +37,7 @@
           class="search-input"
           placeholder="Search branch by name, city, or phone..."
           [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)" />
+          (ngModelChange)="onSearchTermChange($event)" />
       </div>
 
       <!-- Filter Buttons Group -->
@@ -109,7 +109,7 @@
     <!-- Branches Cards Grid (matching screenshot 2) -->
     @if (!isLoading() && filteredBranches().length > 0) {
       <div class="branches-grid">
-        @for (branch of filteredBranches(); track branch.id; let idx = $index) {
+        @for (branch of paginatedBranches(); track branch.id; let idx = $index) {
           <div class="branch-card">
             <!-- Top Row: Branch Name & Status Badge -->
             <div class="card-header-row">
@@ -166,6 +166,12 @@
           </div>
         }
       </div>
+      <app-pagination
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalItems]="filteredBranches().length"
+        itemLabel="branches"
+        (pageChange)="onPageChange($event)" />
     }
 
   </div>

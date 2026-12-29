@@ -8,6 +8,7 @@ import { ClinicPermissionService } from '../../../services/clinic-permission.ser
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
+import { isValidEmailAddress } from '../../../helper/utilities';
 import { ClinicBranchScheduleItem, ClinicBranchViewModel } from '../../../models/clinic.model';
 import { mastermodel, ProviderAddon, ServiceItem } from '../../../models/mastermodel';
 import { ClinicGalleryItem } from '../../../models/practitioner.model';
@@ -31,6 +32,8 @@ export class BranchFormComponent implements OnInit, OnDestroy {
   private permissionService = inject(ClinicPermissionService);
   private apiService = inject(ApiService);
   private cdr = inject(ChangeDetectorRef);
+
+  readonly isValidEmail = isValidEmailAddress;
 
   readonly canSaveBranch = computed(() =>
     this.isEditMode()
@@ -922,6 +925,10 @@ export class BranchFormComponent implements OnInit, OnDestroy {
     }
     if (!this.branch.phone || this.branch.phone.trim() === '') {
       this.alert.toastWarning('Please enter primary phone number.');
+      return false;
+    }
+    if (this.branch.email?.trim() && !isValidEmailAddress(this.branch.email)) {
+      this.alert.toastWarning('Please enter a valid branch email address (e.g. name@gmail.com).');
       return false;
     }
     if (!this.branch.address || this.branch.address.trim() === '') {

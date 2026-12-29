@@ -6,9 +6,10 @@ import { RouterModule, RouterOutlet } from '@angular/router';
 import { SearchBarComponent } from './components/search-bar/search-bar.component';
 import { LoaderComponent } from './components/loader/loader.component';
 import { SkeletonLoaderComponent } from './components/skeleton-loader/skeleton-loader.component';
+import { PaginationComponent } from './components/pagination/pagination.component';
 
 const modules = [CommonModule, FormsModule, ReactiveFormsModule, RouterOutlet, RouterModule];
-const sharedComponents = [SearchBarComponent, LoaderComponent, SkeletonLoaderComponent];
+const sharedComponents = [SearchBarComponent, LoaderComponent, SkeletonLoaderComponent, PaginationComponent];
 
 @NgModule({
   declarations: [],

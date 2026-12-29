@@ -13,6 +13,7 @@ import {
 import { ProviderAddon } from '../../../models/mastermodel';
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiService } from '../../../services/api.service';
+import { isValidEmailAddress } from '../../../helper/utilities';
 import { Authservice } from '../../../services/authservice';
 import { ClinicPermissionService } from '../../../services/clinic-permission.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
@@ -39,6 +40,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private searchRequestSeq = 0;
+  private todayPatientsSeq = 0;
 
   private lastWorkspaceKey = '';
   private readonly workspaceReloadEffect = effect(() => {
@@ -50,6 +52,9 @@ export class DoctorAppointments implements OnInit, OnDestroy {
     if (this.lastWorkspaceKey === key) return;
     this.lastWorkspaceKey = key;
     this.patientSearchResults.set([]);
+    if (isPlatformBrowser(this.platformId)) {
+      void this.loadTodayScheduledPatients();
+    }
     const q = this.patientSearchQuery().trim();
     if (q) {
       void this.onPatientSearchChange(q);
@@ -68,6 +73,11 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   patientSearchResults = signal<AppointmentPatientSearchItem[]>([]);
   isSearchingPatients = signal<boolean>(false);
   selectedPatientItem = signal<AppointmentPatientSearchItem | null>(null);
+  todayPatients = signal<AppointmentPatientSearchItem[]>([]);
+  isLoadingTodayPatients = signal<boolean>(false);
+  readonly displayedPatientList = computed<AppointmentPatientSearchItem[]>(() =>
+    this.patientSearchQuery().trim() ? this.patientSearchResults() : this.todayPatients()
+  );
 
   ngOnDestroy(): void {
     if (this.searchDebounceTimer) {
@@ -75,6 +85,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
       this.searchDebounceTimer = null;
     }
     this.searchRequestSeq++;
+    this.todayPatientsSeq++;
   }
 
   // ─── Add-on Services (Multiselect via GetAllAddOns) ────────────────────────
@@ -95,6 +106,7 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   selectedAppointment = signal<PatientAppointmentHistoryItem | null>(null);
   appointmentDetailModal = signal<PatientAppointmentHistoryItem | null>(null);
   isSubmitting = signal<boolean>(false);
+  readonly isValidEmail = isValidEmailAddress;
 
   // ─── Time Slot Presets ─────────────────────────────────────────────────────
   availableSlots = [
@@ -133,6 +145,55 @@ export class DoctorAppointments implements OnInit, OnDestroy {
 
     if (isPlatformBrowser(this.platformId)) {
       this.loadAddons();
+      void this.loadTodayScheduledPatients();
+    }
+  }
+
+  private getTodayDateRange(): { fromDate: string; toDate: string } {
+    const now = new Date();
+    return {
+      fromDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString(),
+      toDate: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString(),
+    };
+  }
+
+  async loadTodayScheduledPatients(): Promise<void> {
+    const currentSeq = ++this.todayPatientsSeq;
+    const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
+    if (this.auth.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
+      this.todayPatients.set([]);
+      this.isLoadingTodayPatients.set(false);
+      return;
+    }
+
+    this.isLoadingTodayPatients.set(true);
+    try {
+      const { fromDate, toDate } = this.getTodayDateRange();
+      const payload = this.auth.buildWorkspaceFilterPayload(
+        {
+          page: 1,
+          pageSize: 100,
+          status: 'Scheduled',
+          fromDate,
+          toDate
+        },
+        { routeBranchId }
+      );
+      const res = await this.apiService.Post<any>(ApiEndPoints.GetPractitionerAppointments, payload, { skipLoader: true });
+      if (currentSeq !== this.todayPatientsSeq) return;
+      if (res?.isSuccess && Array.isArray(res.data) && res.data.length > 0) {
+        this.todayPatients.set(res.data as AppointmentPatientSearchItem[]);
+      } else {
+        this.todayPatients.set([]);
+      }
+    } catch (e) {
+      if (currentSeq !== this.todayPatientsSeq) return;
+      console.error('Today scheduled treatments load error', e);
+      this.todayPatients.set([]);
+    } finally {
+      if (currentSeq === this.todayPatientsSeq) {
+        this.isLoadingTodayPatients.set(false);
+      }
     }
   }
 
@@ -463,6 +524,10 @@ export class DoctorAppointments implements OnInit, OnDestroy {
 
     if (apt.status === 'Completed') {
       this.alertService.warning('Already Completed', 'This appointment has already been completed.');
+      return;
+    }
+    if (this.formData.email?.trim() && !isValidEmailAddress(this.formData.email)) {
+      this.alertService.toastError('Please enter a valid email address (e.g. name@gmail.com).');
       return;
     }
 

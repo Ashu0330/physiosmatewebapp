@@ -1,5 +1,5 @@
-import { Component, input, output, signal, computed, effect, inject, OnInit, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, signal, computed, effect, inject, OnInit, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -13,6 +13,7 @@ import { ClinicPermissionService } from '../../../services/clinic-permission.ser
 import { SweetAlertService } from '../../../services/sweet-alert.service';
 import { ApiEndPoints } from '../../../helper/api-endpoints';
 import { environment } from '../../../environment/environment';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 
 export interface EMRPatient {
   id: string;
@@ -52,12 +53,13 @@ export interface EMRPatient {
 @Component({
   selector: 'app-patients',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, PaginationComponent],
   templateUrl: './patients.html',
   styleUrl: './patients.css',
 })
-export class Patients implements OnInit {
+export class Patients implements OnInit, OnDestroy {
   private http = inject(HttpClient);
+  private platformId = inject(PLATFORM_ID);
   private apiService = inject(ApiService);
   private authService = inject(Authservice);
   private relationshipService = inject(ClinicRelationshipService);
@@ -88,6 +90,8 @@ export class Patients implements OnInit {
     this.selectedPractitionerId.set(null);
     void this.loadPractitionerFilterOptions();
     this.allEMRPatients.set([]);
+    this.currentPage.set(1);
+    this.totalPatients.set(null);
     this.loadPatients(1);
   });
 
@@ -144,11 +148,13 @@ export class Patients implements OnInit {
   edit = signal<boolean>(false);
   isSavingConsultation = signal<boolean>(false);
   isSavingAppointment = signal<boolean>(false);
-  // ─── Infinite Scroll / API State ─────────────────────────────────────────
-  private readonly PAGE_SIZE = 20;
-  private currentPage = 1;
+  // ─── Pagination / API State ──────────────────────────────────────────────
+  readonly pageSize = signal<number>(10);
+  readonly currentPage = signal<number>(1);
+  readonly totalPatients = signal<number | null>(null);
   isLoadingPatients = signal<boolean>(false);
-  hasMorePatients = signal<boolean>(true);
+  hasMorePatients = signal<boolean>(false);
+  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   formData: any = {
     fullName: '',
@@ -204,7 +210,14 @@ export class Patients implements OnInit {
   // ─── Lifecycle ───────────────────────────────────────────────────────────
   ngOnInit(): void {
     void this.loadPractitionerFilterOptions();
-    this.loadPatients();
+    this.loadPatients(1);
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
   }
 
   async loadPractitionerFilterOptions(): Promise<void> {
@@ -227,23 +240,54 @@ export class Patients implements OnInit {
     const parsed = value !== null && value !== undefined && Number(value) > 0 ? Number(value) : null;
     this.selectedPractitionerId.set(parsed);
     this.allEMRPatients.set([]);
+    this.currentPage.set(1);
+    this.totalPatients.set(null);
     void this.loadPatients(1);
   }
 
-  // ─── Window Scroll for Infinite Scrolling ─────────────────────────────────
-  @HostListener('window:scroll')
-  onWindowScroll(): void {
-    if (this.viewMode() !== 'cards') return;
-    const windowHeight = window.innerHeight;
-    const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop;
-    const documentHeight = document.documentElement.scrollHeight || document.body.scrollHeight;
-
-    // Load next page when user scrolls near bottom (300px threshold)
-    if (windowHeight + scrollY >= documentHeight - 300) {
-      if (this.hasMorePatients() && !this.isLoadingPatients()) {
-        this.loadMorePatients();
-      }
+  onCardSearchChange(value: string): void {
+    this.cardSearchQuery.set(value);
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
     }
+    this.searchDebounceTimer = setTimeout(() => {
+      this.currentPage.set(1);
+      this.totalPatients.set(null);
+      void this.loadPatients(1);
+    }, 350);
+  }
+
+  clearCardFilters(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
+    const hadSearch = !!this.cardSearchQuery().trim();
+    this.selectedGroupFilter.set('all');
+    this.cardSearchQuery.set('');
+    this.currentPage.set(1);
+    if (hadSearch) {
+      this.totalPatients.set(null);
+      void this.loadPatients(1);
+    }
+  }
+
+  onPatientPageChange(page: number): void {
+    if (this.isLoadingPatients() || page < 1 || page === this.currentPage()) return;
+    const total = this.totalPatients();
+    if (total !== null) {
+      const maxPages = Math.max(1, Math.ceil(total / this.pageSize()));
+      if (page > maxPages) return;
+    } else if (page > this.currentPage() && !this.hasMorePatients()) {
+      return;
+    }
+
+    void this.loadPatients(page).then(() => {
+      if (isPlatformBrowser(this.platformId)) {
+        const panel = document.querySelector('.cards-view-panel');
+        panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 
   // ─── API: Load patients with pagination ──────────────────────────────────
@@ -252,16 +296,18 @@ export class Patients implements OnInit {
     const routeBranchId = this.route.snapshot.queryParamMap.get('branchId');
     if (this.authService.hasUnauthorizedBranchlessReceptionistScope(routeBranchId)) {
       this.allEMRPatients.set([]);
+      this.totalPatients.set(0);
       this.hasMorePatients.set(false);
       return;
     }
     this.isLoadingPatients.set(true);
     try {
       const query = this.cardSearchQuery()?.trim();
+      const size = this.pageSize();
       const request = this.authService.buildWorkspaceFilterPayload(
         {
           page,
-          pageSize: this.PAGE_SIZE,
+          pageSize: size,
           ...(query ? { search: query } : {})
         },
         {
@@ -272,21 +318,49 @@ export class Patients implements OnInit {
       const response = await this.apiService.Post<any>(
         ApiEndPoints.GetMyPatients,
         request,
-        { showLoader: page === 1 && !query }
+        { showLoader: !query }
       );
-      if (response?.isSuccess && response.data?.items?.length > 0) {
-        const items: EMRPatient[] = response.data.items.map((p: any) => this.mapToEMRPatient(p));
-        if (page === 1) {
-          this.allEMRPatients.set(items);
+      const rawData = response?.data;
+      const rawItems = Array.isArray(rawData?.items)
+        ? rawData.items
+        : Array.isArray(rawData)
+          ? rawData
+          : [];
+
+      if (response?.isSuccess && rawItems.length > 0) {
+        const items: EMRPatient[] = rawItems.map((p: any) => this.mapToEMRPatient(p));
+        this.allEMRPatients.set(items);
+        this.currentPage.set(page);
+
+        const apiTotalRaw =
+          rawData?.totalCount ??
+          rawData?.TotalCount ??
+          rawData?.totalItems ??
+          rawData?.TotalItems ??
+          rawData?.totalRecords ??
+          rawData?.TotalRecords ??
+          rawData?.total ??
+          rawData?.Total ??
+          rawData?.count ??
+          rawData?.Count;
+        const apiTotal = Number(apiTotalRaw);
+
+        if (apiTotalRaw !== undefined && apiTotalRaw !== null && Number.isFinite(apiTotal) && apiTotal >= 0) {
+          this.totalPatients.set(apiTotal);
+          this.hasMorePatients.set(page * size < apiTotal);
+        } else if (items.length < size) {
+          const computedTotal = (page - 1) * size + items.length;
+          this.totalPatients.set(computedTotal);
+          this.hasMorePatients.set(false);
         } else {
-          this.allEMRPatients.update(existing => [...existing, ...items]);
+          this.totalPatients.set(null);
+          this.hasMorePatients.set(true);
         }
-        this.currentPage = page;
-        // If fewer items returned than page size, no more pages
-        this.hasMorePatients.set(items.length === this.PAGE_SIZE);
       } else {
+        this.allEMRPatients.set([]);
+        this.currentPage.set(page);
         if (page === 1) {
-          this.allEMRPatients.set([]);
+          this.totalPatients.set(0);
         }
         this.hasMorePatients.set(false);
       }
@@ -296,11 +370,6 @@ export class Patients implements OnInit {
     } finally {
       this.isLoadingPatients.set(false);
     }
-  }
-
-  async loadMorePatients(): Promise<void> {
-    if (!this.hasMorePatients() || this.isLoadingPatients()) return;
-    await this.loadPatients(this.currentPage + 1);
   }
 
   // ─── Map API patient object to EMRPatient ─────────────────────────────────

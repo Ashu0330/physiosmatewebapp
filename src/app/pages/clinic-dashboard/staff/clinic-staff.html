@@ -40,7 +40,7 @@
             </svg>
           </span>
           <input type="text" class="search-input" placeholder="Search by name, phone, email, or branch..."
-            [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+            [ngModel]="searchTerm()" (ngModelChange)="onSearchTermChange($event)" />
         </div>
 
         @if (branches().length > 0) {
@@ -110,7 +110,7 @@
     <!-- Active Staff Cards Grid -->
     @if (!isLoading() && !isLeftPractitionersTab() && filteredStaff().length > 0) {
     <div class="staff-grid">
-      @for (member of filteredStaff(); track member.id) {
+      @for (member of paginatedStaff(); track member.id) {
       <div class="staff-card">
         <!-- Header: Avatar + Name + Role Badge -->
         <div class="card-header-row">
@@ -177,12 +177,18 @@
       </div>
       }
     </div>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      [totalItems]="filteredStaff().length"
+      itemLabel="team members"
+      (pageChange)="onPageChange($event)" />
     }
 
     <!-- Left Practitioners Cards Grid -->
     @if (!isLoading() && isLeftPractitionersTab() && filteredLeftPractitioners().length > 0) {
     <div class="staff-grid">
-      @for (prac of filteredLeftPractitioners(); track prac.id) {
+      @for (prac of paginatedLeftPractitioners(); track prac.id) {
       <div class="staff-card left-practitioner-card">
         <div class="card-header-row">
           <div class="member-identity">
@@ -245,6 +251,12 @@
       </div>
       }
     </div>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [pageSize]="pageSize()"
+      [totalItems]="filteredLeftPractitioners().length"
+      itemLabel="practitioners"
+      (pageChange)="onPageChange($event)" />
     }
 
   </div>
