@@ -45,3 +45,8 @@ Thumbs.db
 environment.ts
 environment.*.ts
 src/app/environment/environment.ts
+
+# Cloudflare / Wrangler
+/.wrangler
+.dev.vars
+.dev.vars.*

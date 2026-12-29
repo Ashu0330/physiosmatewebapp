@@ -1,53 +1,33 @@
-import {
-  AngularNodeAppEngine,
-  createNodeRequestHandler,
-  isMainModule,
-  writeResponseToNodeResponse,
-} from '@angular/ssr/node';
-import express from 'express';
-import { join } from 'node:path';
+import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 import { environment } from './app/environment/environment';
 import { PRIVATE_NOINDEX_PREFIXES } from './app/helper/seo-constants';
 
-const browserDistFolder = join(import.meta.dirname, '../browser');
-
-const app = express();
-const vercelHosts = [
-  process.env['VERCEL_URL'],
-  process.env['VERCEL_BRANCH_URL'],
-  process.env['VERCEL_PROJECT_PRODUCTION_URL'],
-]
-  .map((host) => (host || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, ''))
-  .filter(Boolean);
-
-const configuredHosts = [
-  ...(process.env['NG_ALLOWED_HOSTS'] || '').split(','),
-  ...vercelHosts,
-]
-  .map((host) => host.trim())
-  .filter(Boolean);
-
-const angularApp = new AngularNodeAppEngine({
-  allowedHosts: [
-    'physiosmate.com',
-    '*.physiosmate.com',
-    'localhost',
-    '127.0.0.1',
-    ...configuredHosts,
-  ],
-  trustProxyHeaders: [
-    'x-forwarded-for',
-    'x-forwarded-host',
-    'x-forwarded-port',
-    'x-forwarded-proto',
-  ],
-});
+interface WorkerEnv {
+  ASSETS?: { fetch(request: Request): Promise<Response> };
+  SITE_URL?: string;
+  NG_ALLOWED_HOSTS?: string;
+}
 
 interface SitemapEntry {
   loc: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
 }
+
+const DEFAULT_ALLOWED_HOSTS = [
+  'physiosmate.com',
+  '*.physiosmate.com',
+  '*.workers.dev',
+  'localhost',
+  '127.0.0.1',
+];
+
+const TRUSTED_PROXY_HEADERS = [
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-port',
+  'x-forwarded-proto',
+];
 
 const STATIC_SITEMAP_ROUTES: ReadonlyArray<SitemapEntry> = [
   { loc: '/', changefreq: 'daily', priority: '1.0' },
@@ -77,6 +57,24 @@ const STATIC_SITEMAP_ROUTES: ReadonlyArray<SitemapEntry> = [
 
 const SITEMAP_CACHE_TTL_MS = 60 * 60 * 1000;
 let sitemapCache: { xml: string; expiresAt: number } | null = null;
+let cachedAllowedHostsKey = '';
+let cachedEngine: AngularAppEngine | null = null;
+
+function getAngularApp(extraAllowedHosts?: string): AngularAppEngine {
+  const extras = (extraAllowedHosts || '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+  const key = extras.join(',');
+  if (!cachedEngine || cachedAllowedHostsKey !== key) {
+    cachedAllowedHostsKey = key;
+    cachedEngine = new AngularAppEngine({
+      allowedHosts: [...DEFAULT_ALLOWED_HOSTS, ...extras],
+      trustProxyHeaders: TRUSTED_PROXY_HEADERS,
+    });
+  }
+  return cachedEngine;
+}
 
 function escapeXml(value: string): string {
   return value
@@ -178,78 +176,66 @@ async function buildDynamicSitemapXml(siteUrl: string): Promise<{ xml: string; h
   };
 }
 
-/**
- * Dynamic XML sitemap combining static routes with active doctors and clinics.
- */
-app.get('/sitemap.xml', async (_req, res) => {
-  const siteUrl = (process.env['SITE_URL'] || environment.siteUrl).replace(/\/+$/, '');
-  if (sitemapCache && Date.now() < sitemapCache.expiresAt) {
-    res.type('application/xml').send(sitemapCache.xml);
-    return;
-  }
+function shouldNoIndex(pathname: string): boolean {
+  const path = pathname.toLowerCase();
+  return PRIVATE_NOINDEX_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
-  const { xml, hasLiveData } = await buildDynamicSitemapXml(siteUrl);
-  const ttlMs = hasLiveData ? SITEMAP_CACHE_TTL_MS : 5 * 60 * 1000;
-  sitemapCache = { xml, expiresAt: Date.now() + ttlMs };
-  res.type('application/xml').send(xml);
-});
+async function handleRequest(request: Request, env?: WorkerEnv): Promise<Response> {
+  const url = new URL(request.url);
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
-
-/**
- * Serve static files from /browser
- */
-app.use(
-  express.static(browserDistFolder, {
-    maxAge: '1y',
-    index: false,
-    redirect: false,
-  }),
-);
-
-/**
- * Handle all other requests by rendering the Angular application.
- */
-app.use((req, res, next) => {
-  const path = req.path.toLowerCase();
-  if (PRIVATE_NOINDEX_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  }
-
-  angularApp
-    .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
-    .catch(next);
-});
-
-/**
- * Start the server if this module is the main entry point.
- * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
- */
-if (isMainModule(import.meta.url)) {
-  const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
-    if (error) {
-      throw error;
+  if (url.pathname === '/sitemap.xml') {
+    const siteUrl = (env?.SITE_URL || environment.siteUrl).replace(/\/+$/, '');
+    if (sitemapCache && Date.now() < sitemapCache.expiresAt) {
+      return new Response(sitemapCache.xml, {
+        status: 200,
+        headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+      });
     }
 
-    console.log(`Node Express server listening on http://localhost:${port}`);
-  });
+    const { xml, hasLiveData } = await buildDynamicSitemapXml(siteUrl);
+    const ttlMs = hasLiveData ? SITEMAP_CACHE_TTL_MS : 5 * 60 * 1000;
+    sitemapCache = { xml, expiresAt: Date.now() + ttlMs };
+    return new Response(xml, {
+      status: 200,
+      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+    });
+  }
+
+  const angularApp = getAngularApp(env?.NG_ALLOWED_HOSTS);
+  const response = await angularApp.handle(request);
+  if (response) {
+    if (shouldNoIndex(url.pathname)) {
+      const headers = new Headers(response.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+    return response;
+  }
+
+  if (env?.ASSETS) {
+    return env.ASSETS.fetch(request);
+  }
+
+  return new Response('Not found', { status: 404 });
 }
 
 /**
- * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
+ * Request handler used by the Angular CLI dev-server and build pipeline.
  */
-export const reqHandler = createNodeRequestHandler(app);
+export const reqHandler = createRequestHandler(async (request: Request) => {
+  return handleRequest(request);
+});
+
+/**
+ * Cloudflare Workers module entry point.
+ */
+export default {
+  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    return handleRequest(request, env);
+  },
+};

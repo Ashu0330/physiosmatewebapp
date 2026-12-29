@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:physiosmateweb": "node dist/physiosmateweb/server/server.mjs"
+    "cf:dev": "ng build && wrangler dev",
+    "cf:deploy": "ng build && wrangler deploy",
+    "cf:dry-run": "ng build && wrangler deploy --dry-run"
   },
   "prettier": {
     "overrides": [
@@ -52,6 +54,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~5.8.2"
+    "typescript": "~5.8.2",
+    "wrangler": "^4.177.0"
   }
 }
