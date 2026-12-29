@@ -57,7 +57,6 @@
             <div class="doctor-title-row">
               <h1 class="doctor-name">
                 {{ doctorDetail()?.fullName }}
-                <sub class="doctor-spec-title">({{ doctorDetail()?.specialization}})</sub>
               </h1>
             </div>
             <div class="doctor-degree">
@@ -77,9 +76,7 @@
               {{ doctorDetail()?.specialization }}
             </p>
             <p class="doctor-experience">
-              {{ doctorDetail()?.experienceYears }} Years Experience Overall ({{ doctorDetail()?.specialization
-              }}
-              years as specialist)
+              {{ doctorDetail()?.experienceYears }} Years Experience years as specialist
             </p>
 
             <!-- Thumbs up rating badge -->
@@ -255,9 +252,8 @@
       <section id="stories" class="physios-detail-section">
         <div class="section-card reviews-card">
           <h3 class="section-header-title">
-            {{ doctorDetail()?.totalReviews }} Patient Stories for {{ doctorDetail()?.fullName }} {{
-            doctorDetail()?.specialization }}
-          </h3>
+            {{ doctorDetail()?.totalReviews }} Patient Stories for {{ doctorDetail()?.fullName }}
+          </h3> 
 
           <!-- Add Review Section -->
           <div class="add-review-card" [formGroup]="reviewForm">
@@ -571,8 +567,8 @@
                       @if (doc.photo) {
                       <img [src]="doc.photo" [alt]="doc.name" class="associated-doc-photo" (error)="doc.photo = ''" />
                       } @else {
-                      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true"
-                        role="img" width="64" height="64" viewBox="0 0 24 24"
+                      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+                        aria-hidden="true" role="img" width="64" height="64" viewBox="0 0 24 24"
                         style="color: rgb(74, 85, 101); opacity: 1; transform: rotate(0deg);">
                         <g fill="none" stroke="currentColor" stroke-width="1.5">
                           <path stroke-linecap="round" stroke-linejoin="round"
@@ -618,13 +614,13 @@
                       </div>
 
                       <!-- Specialties Tags -->
-                      @if (doc.specialties?.length) {
+                      <!-- @if (doc.specialties?.length) {
                       <div class="associated-doc-tags">
                         @for (tag of doc.specialties; track tag) {
                         <span class="doc-tag-pill">{{ tag }}</span>
                         }
                       </div>
-                      }
+                      } -->
                     </div>
 
                     <!-- Col 3: Availability, Fee & Action -->
