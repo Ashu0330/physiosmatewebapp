@@ -2,6 +2,28 @@ import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 import { environment } from './app/environment/environment';
 import { PRIVATE_NOINDEX_PREFIXES } from './app/helper/seo-constants';
 
+// Cloudflare Workers (workerd) defines URL.createObjectURL as a throwing stub
+// ("URL.createObjectURL() is not implemented"). Third-party packages bundled
+// into the SSR chunk (e.g. ngx-image-cropper's testAutoOrientationImageURL)
+// call it at module top-level before any route runs.
+function ensureObjectUrlSafeInWorker(): void {
+  if (typeof URL === 'undefined') {
+    return;
+  }
+  try {
+    if (typeof URL.createObjectURL !== 'function' || typeof URL.revokeObjectURL !== 'function') {
+      throw new Error('URL.createObjectURL is unavailable');
+    }
+    const probe = URL.createObjectURL(new Blob([]));
+    URL.revokeObjectURL(probe);
+  } catch {
+    URL.createObjectURL = () => '';
+    URL.revokeObjectURL = () => {};
+  }
+}
+
+ensureObjectUrlSafeInWorker();
+
 interface WorkerEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   SITE_URL?: string;
