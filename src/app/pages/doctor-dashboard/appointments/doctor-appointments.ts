@@ -108,17 +108,6 @@ export class DoctorAppointments implements OnInit, OnDestroy {
   isSubmitting = signal<boolean>(false);
   readonly isValidEmail = isValidEmailAddress;
 
-  // ─── Time Slot Presets ─────────────────────────────────────────────────────
-  availableSlots = [
-    '09:30 AM - 10:15 AM',
-    '10:30 AM - 11:15 AM',
-    '11:15 AM - 12:00 PM',
-    '02:00 PM - 02:45 PM',
-    '03:15 PM - 04:00 PM',
-    '04:30 PM - 05:15 PM',
-    '05:30 PM - 06:15 PM'
-  ];
-
   // ─── Active Form Model ─────────────────────────────────────────────────────
   formData = {
     patientCode: '',

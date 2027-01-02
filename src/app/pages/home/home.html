@@ -81,8 +81,8 @@
         <h2 class="physios-main-heading">Consult top doctors for any health concern</h2>
         <p class="physios-sub-heading">Private consultations with verified doctors in all specialists</p>
       </div>
-      <a routerLink="/specialties" class="btn_3">
-        View All Specialities
+      <a routerLink="/find-doctors" class="btn_3">
+        Find doctors by speciality
       </a>
     </div>
 
@@ -186,14 +186,14 @@
 
     <!-- Right Columns: Article Cards -->
     <div class="physios-articles-cards">
-      @for (art of articles; track art.title) {
-      <a [routerLink]="art.route" class="physios-article-card">
+      @for (art of articles(); track art.title) {
+      <a [routerLink]="['/article-detail', art.id]" class="physios-article-card">
         <div class="physios-article-img-wrap">
           <img [src]="art.image" [alt]="art.title" class="physios-article-img" loading="lazy" />
         </div>
         <div class="physios-article-category">{{ art.category }}</div>
         <div class="physios-article-headline">{{ art.title }}</div>
-        <div class="physios-article-author">{{ art.author }}</div>
+        <div class="physios-article-author">{{ art.author.name }}</div>
       </a>
       }
     </div>

@@ -50,26 +50,11 @@
           </svg>
         </button>
         <div class="physios-dropdown-menu">
-          <a routerLink="/providers/join" class="physios-dropdown-item">Practitioner Portal</a>
-          <a routerLink="/providers/clinics" class="physios-dropdown-item">List Your Clinic</a>
+          <a routerLink="/login" class="physios-dropdown-item">Practitioner Portal</a>
+          <a routerLink="/signup" class="physios-dropdown-item">List Your Clinic</a>
         </div>
       </div>
 
-      <!-- Security & Help Dropdown (Desktop) -->
-      <div class="physios-dropdown-wrapper">
-        <button type="button" class="physios-dropdown-trigger">
-          <span>Security & help</span>
-          <svg class="physios-chevron-svg" width="9" height="6" viewBox="0 0 9 6" fill="none">
-            <path d="M1 1.25L4.5 4.75L8 1.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-              stroke-linejoin="round" />
-          </svg>
-        </button>
-        <div class="physios-dropdown-menu">
-          <a routerLink="/help/security" class="physios-dropdown-item">Data Security</a>
-          <a routerLink="/help/support" class="physios-dropdown-item">Help Center & FAQs</a>
-          <a routerLink="/help/contact" class="physios-dropdown-item">Contact Us</a>
-        </div>
-      </div>
 
       <!-- Auth Section: Profile avatar (logged in) OR Login button (Desktop) -->
       <ng-container *ngIf="isLoggedIn; else loginBtn">
@@ -295,15 +280,6 @@
                   </svg>
                   <span>View / Update Profile</span>
                 </a>
-                <a routerLink="/help/support" class="physios-mobile-sublink" (click)="closeMobileMenu()">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                  </svg>
-                  <span>Help Center</span>
-                </a>
                 <a routerLink="/user-dashboard" class="physios-mobile-sublink" (click)="closeMobileMenu()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -391,7 +367,7 @@
         </nav>
       </div>
 
-      <!-- 2. Accordions: For Providers, Security & Help -->
+      <!-- 2. Accordions: For Providers -->
       <div class="physios-mobile-section">
         <div class="physios-mobile-accordion-group">
           <!-- For Providers Accordion -->
@@ -414,50 +390,17 @@
               </svg>
             </button>
             <div class="physios-mobile-accordion-panel" *ngIf="mobileProvidersOpen">
-              <a routerLink="/providers/join" class="physios-mobile-sublink" (click)="closeMobileMenu()">
+              <a routerLink="/login" class="physios-mobile-sublink" (click)="closeMobileMenu()">
                 <span class="physios-sublink-bullet"></span>
                 <span>Practitioner Portal</span>
               </a>
-              <a routerLink="/providers/clinics" class="physios-mobile-sublink" (click)="closeMobileMenu()">
+              <a routerLink="/signup" class="physios-mobile-sublink" (click)="closeMobileMenu()">
                 <span class="physios-sublink-bullet"></span>
                 <span>List Your Clinic</span>
               </a>
             </div>
           </div>
 
-          <!-- Security & Help Accordion -->
-          <div class="physios-mobile-accordion" [class.open]="mobileHelpOpen">
-            <button type="button" class="physios-mobile-accordion-toggle" (click)="toggleMobileHelp($event)"
-              [attr.aria-expanded]="mobileHelpOpen">
-              <span class="physios-mobile-link-content">
-                <span class="physios-mobile-icon-box">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                </span>
-                <span class="physios-mobile-link-text">Security & Help</span>
-              </span>
-              <svg class="physios-accordion-arrow" [class.rotated]="mobileHelpOpen" width="16" height="16"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            <div class="physios-mobile-accordion-panel" *ngIf="mobileHelpOpen">
-              <a routerLink="/help/security" class="physios-mobile-sublink" (click)="closeMobileMenu()">
-                <span class="physios-sublink-bullet"></span>
-                <span>Data Security</span>
-              </a>
-              <a routerLink="/help/support" class="physios-mobile-sublink" (click)="closeMobileMenu()">
-                <span class="physios-sublink-bullet"></span>
-                <span>Help Center & FAQs</span>
-              </a>
-              <a routerLink="/help/contact" class="physios-mobile-sublink" (click)="closeMobileMenu()">
-                <span class="physios-sublink-bullet"></span>
-                <span>Contact Us</span>
-              </a>
-            </div>
-          </div>
         </div>
       </div>
       <!-- Mobile Logout Button -->

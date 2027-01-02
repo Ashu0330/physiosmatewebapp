@@ -14,18 +14,6 @@ import {
 
 export type { AudienceItem, CauseItem, ClinicalInfoItem, ConditionDetailData, FactItem };
 
-export interface DetailDoctor {
-  id: string;
-  name: string;
-  specialist: string;
-  rating: number;
-  reviewCount: number;
-  experienceYears: number;
-  location: string;
-  photo: string;
-  tags: string[];
-}
-
 @Component({
   selector: 'app-condition-detail',
   standalone: true,
@@ -43,57 +31,7 @@ export class ConditionDetail implements OnInit {
   readonly conditionId = signal<string>('back-pain');
 
   // Active navigation tab
-  readonly activeTab = signal<'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention' | 'doctors'>('overview');
-
-  // Verified Physiotherapist Doctors list (commented out while dummy data is disabled)
-  readonly recommetherandedDoctors = signal<DetailDoctor[]>([
-    /*
-    {
-      id: 'doc-1',
-      name: 'Dr. Rohan Mehta',
-      specialist: 'Sports Physiotherapist',
-      rating: 4.8,
-      reviewCount: 120,
-      experienceYears: 8,
-      location: 'Gumanpura, Kota',
-      photo: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=400&q=80',
-      tags: ['Back Pain', 'Posture Correction'],
-    },
-    {
-      id: 'doc-2',
-      name: 'Dr. Priya Sharma',
-      specialist: 'Orthopedic Physiotherapist',
-      rating: 4.9,
-      reviewCount: 95,
-      experienceYears: 6,
-      location: 'Vigyan Nagar, Kota',
-      photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80',
-      tags: ['Back Pain', 'Core Strength'],
-    },
-    {
-      id: 'doc-3',
-      name: 'Dr. Amit Verma',
-      specialist: 'Neuro Physiotherapist',
-      rating: 4.7,
-      reviewCount: 110,
-      experienceYears: 7,
-      location: 'Talwandi, Kota',
-      photo: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=400&q=80',
-      tags: ['Chronic Pain', 'Spine Rehab'],
-    },
-    {
-      id: 'doc-4',
-      name: 'Dr. Sneha Kapoor',
-      specialist: "Women's Health Physiotherapist",
-      rating: 4.9,
-      reviewCount: 140,
-      experienceYears: 8,
-      location: 'Gumanpura, Kota',
-      photo: 'assets/images/physio_book_consultation.jpg',
-      tags: ['Back Pain', "Women's Health"],
-    },
-    */
-  ]);
+  readonly activeTab = signal<'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention'>('overview');
 
   // Clinical condition database (all 16 conditions from Explore Conditions)
   private readonly conditionsData: Record<string, ConditionDetailData> = CONDITIONS_DETAIL_DATA;
@@ -168,7 +106,7 @@ export class ConditionDetail implements OnInit {
   }
 
   // Navigation Tabs Action
-  setActiveTab(tab: 'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention' | 'doctors'): void {
+  setActiveTab(tab: 'overview' | 'causes' | 'symptoms' | 'treatment' | 'prevention'): void {
     this.activeTab.set(tab);
     if (!isPlatformBrowser(this.platformId)) {
       return;
@@ -185,23 +123,6 @@ export class ConditionDetail implements OnInit {
     if (img) {
       img.src = 'assets/images/physio_easy_consult.jpg';
     }
-  }
-
-  // Doctor Action Navigation
-  viewDoctorProfile(doc: DetailDoctor): void {
-    this.router.navigate(['/doctor-detail', doc.id]);
-  }
-
-  bookAppointment(doc: DetailDoctor): void {
-    this.router.navigate(['/booking/consultancy', doc.id]);
-  }
-
-  viewAllDoctors(): void {
-    this.router.navigate(['/find-doctors'], {
-      queryParams: {
-        condition: this.currentCondition().title,
-      },
-    });
   }
 
   consultNow(): void {

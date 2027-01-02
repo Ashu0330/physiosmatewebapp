@@ -83,15 +83,6 @@ export class UserDashboard implements OnInit {
     'payments': 'payments',
   };
 
-  /** Map each tab → the URL path segment it should navigate to */
-  private readonly tabToPath: Record<DashboardTab, string> = {
-    'appointments': 'appointments',
-    'medical-reports': 'medical-records',
-    'consultancies': 'consultations',
-    'subscriptions': 'subscriptions',
-    'payments': 'payments',
-  };
-
   resolveTabFromRoute(): void {
     this.updateTabFromUrl(this.router.url);
 

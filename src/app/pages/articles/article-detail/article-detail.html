@@ -1,3 +1,4 @@
+@if (article(); as current) {
 <div class="article-detail-page">
   <!-- Toast notification for link share or save -->
   @if (shareNotification()) {
@@ -19,32 +20,32 @@
           <span class="breadcrumb-separator">&rsaquo;</span>
         </li>
         <li class="breadcrumb-item active" aria-current="page">
-          {{ article().categoryBreadcrumb }}
+          {{ current.categoryBreadcrumb }}
         </li>
       </ol>
     </nav>
 
     <!-- Header Section -->
     <header class="article-main-header">
-      <span class="article-category-tag">{{ article().tag }}</span>
-      <h1 class="article-title">{{ article().title }}</h1>
-      <p class="article-subtitle-lead">{{ article().subtitle }}</p>
+      <span class="article-category-tag">{{ current.tag }}</span>
+      <h1 class="article-title">{{ current.title }}</h1>
+      <p class="article-subtitle-lead">{{ current.subtitle }}</p>
 
       <!-- Author & Actions Strip -->
       <div class="article-author-action-bar">
         <div class="author-profile-group">
           <img
-            [src]="article().author.avatar"
-            [alt]="article().author.name"
+            [src]="current.author.avatar"
+            [alt]="current.author.name"
             class="author-avatar"
             (error)="onAvatarError($event)"
           />
           <div class="author-meta-info">
-            <span class="author-name">{{ article().author.name }}</span>
-            <span class="author-specialty">{{ article().author.role }}</span>
+            <span class="author-name">{{ current.author.name }}</span>
+            <span class="author-specialty">{{ current.author.role }}</span>
           </div>
           <span class="meta-dot">&bull;</span>
-          <span class="article-publish-date">{{ article().date }} &bull; {{ article().readTime }}</span>
+          <span class="article-publish-date">{{ current.date }} &bull; {{ current.readTime }}</span>
         </div>
 
         <div class="article-actions-group">
@@ -103,8 +104,8 @@
     <!-- Main Hero Banner Image -->
     <div class="hero-image-wrapper">
       <img
-        [src]="article().heroImage"
-        [alt]="article().title"
+        [src]="current.heroImage"
+        [alt]="current.title"
         class="hero-banner-image"
         (error)="onImgError($event)"
       />
@@ -114,10 +115,11 @@
     <div class="article-content-layout">
       <!-- Left Column: Rich Article Body -->
       <main class="article-main-body">
+        @if (current.detail; as detail) {
         <!-- 1. Introduction -->
         <section id="introduction" class="content-section">
           <h2 class="content-heading">Introduction</h2>
-          <p class="content-paragraph">{{ article().introduction }}</p>
+          <p class="content-paragraph">{{ detail.introduction }}</p>
 
           <!-- Expert Tip Callout -->
           <div class="expert-tip-box">
@@ -140,9 +142,9 @@
               </svg>
             </div>
             <div class="expert-tip-body">
-              <h4 class="expert-tip-title">{{ article().expertTip.heading }}</h4>
-              <p class="expert-tip-quote">{{ article().expertTip.quote }}</p>
-              <span class="expert-tip-author">— {{ article().expertTip.author }}</span>
+              <h4 class="expert-tip-title">{{ detail.expertTip.heading }}</h4>
+              <p class="expert-tip-quote">{{ detail.expertTip.quote }}</p>
+              <span class="expert-tip-author">— {{ detail.expertTip.author }}</span>
             </div>
           </div>
         </section>
@@ -150,9 +152,9 @@
         <!-- 2. Common Causes -->
         <section id="common-causes" class="content-section">
           <h2 class="content-heading">Common Causes of Knee Pain</h2>
-          <p class="content-paragraph">{{ article().causesIntro }}</p>
+          <p class="content-paragraph">{{ detail.causesIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (cause of article().causesList; track cause) {
+            @for (cause of detail.causesList; track cause) {
               <li>{{ cause }}</li>
             }
           </ul>
@@ -161,9 +163,9 @@
         <!-- 3. Symptoms to Watch For -->
         <section id="symptoms" class="content-section">
           <h2 class="content-heading">Symptoms to Watch For</h2>
-          <p class="content-paragraph">{{ article().symptomsIntro }}</p>
+          <p class="content-paragraph">{{ detail.symptomsIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (symptom of article().symptomsList; track symptom) {
+            @for (symptom of detail.symptomsList; track symptom) {
               <li>{{ symptom }}</li>
             }
           </ul>
@@ -172,9 +174,9 @@
         <!-- 4. Treatment Options -->
         <section id="treatment-options" class="content-section">
           <h2 class="content-heading">Treatment Options</h2>
-          <p class="content-paragraph">{{ article().treatmentOptionsIntro }}</p>
+          <p class="content-paragraph">{{ detail.treatmentOptionsIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (treatment of article().treatmentOptionsList; track treatment) {
+            @for (treatment of detail.treatmentOptionsList; track treatment) {
               <li>{{ treatment }}</li>
             }
           </ul>
@@ -183,9 +185,9 @@
         <!-- 5. Exercises for Recovery -->
         <section id="exercises" class="content-section">
           <h2 class="content-heading">Exercises for Recovery</h2>
-          <p class="content-paragraph">{{ article().exercisesIntro }}</p>
+          <p class="content-paragraph">{{ detail.exercisesIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (exercise of article().exercisesList; track exercise) {
+            @for (exercise of detail.exercisesList; track exercise) {
               <li>{{ exercise }}</li>
             }
           </ul>
@@ -194,9 +196,9 @@
         <!-- 6. When to See a Physiotherapist -->
         <section id="when-to-see" class="content-section">
           <h2 class="content-heading">When to See a Physiotherapist</h2>
-          <p class="content-paragraph">{{ article().whenToSeeDoctorIntro }}</p>
+          <p class="content-paragraph">{{ detail.whenToSeeDoctorIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (item of article().whenToSeeDoctorList; track item) {
+            @for (item of detail.whenToSeeDoctorList; track item) {
               <li>{{ item }}</li>
             }
           </ul>
@@ -205,9 +207,9 @@
         <!-- 7. Expert Tips -->
         <section id="expert-tips" class="content-section">
           <h2 class="content-heading">Expert Tips</h2>
-          <p class="content-paragraph">{{ article().expertTipsIntro }}</p>
+          <p class="content-paragraph">{{ detail.expertTipsIntro }}</p>
           <ul class="custom-bullet-list">
-            @for (tip of article().expertTipsList; track tip) {
+            @for (tip of detail.expertTipsList; track tip) {
               <li>{{ tip }}</li>
             }
           </ul>
@@ -216,12 +218,18 @@
         <!-- 8. Conclusion -->
         <section id="conclusion" class="content-section">
           <h2 class="content-heading">Conclusion</h2>
-          <p class="content-paragraph">{{ article().conclusion }}</p>
+          <p class="content-paragraph">{{ detail.conclusion }}</p>
         </section>
+        } @else {
+          @for (paragraph of current.content; track $index) {
+            <p class="content-paragraph">{{ paragraph }}</p>
+          }
+        }
       </main>
 
       <!-- Right Column: Sticky Sidebar -->
       <aside class="article-sidebar">
+        @if (current.detail) {
         <!-- Widget 1: Table of Contents -->
         <div class="sidebar-widget toc-widget">
           <h3 class="widget-title">Table of Contents</h3>
@@ -242,6 +250,7 @@
           </nav>
         </div>
 
+        }
         <!-- Widget 2: Find a Physiotherapist CTA -->
         <div class="sidebar-widget cta-physio-widget">
           <div class="cta-physio-icon-circle">
@@ -288,7 +297,7 @@
         <div class="sidebar-widget related-articles-widget">
           <h3 class="widget-title">Related Articles</h3>
           <div class="related-list">
-            @for (related of article().relatedArticles; track related.id) {
+            @for (related of current.relatedArticles; track related.id) {
               <a
                 [routerLink]="['/article-detail', related.id]"
                 class="related-article-card"
@@ -328,3 +337,7 @@
     </div>
   </div>
 </div>
+
+} @else {
+  <main class="container py-5"><h1>Article not found</h1><a routerLink="/articles">Browse health articles</a></main>
+}

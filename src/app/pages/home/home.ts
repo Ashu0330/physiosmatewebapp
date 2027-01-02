@@ -1,3 +1,4 @@
+import { ArticleCatalog } from '../articles/article-catalog';
 import { Component, signal, computed, ViewChild, ElementRef, OnInit, AfterViewInit, OnDestroy, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -208,22 +209,8 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   // Articles from Health Experts
-  readonly articles = [
-    {
-      category: 'CORONAVIRUS',
-      title: '12 Coronavirus Myths and Facts That You Should Be Aware Of',
-      author: 'Dr. Diana Borgio',
-      image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=500&q=80',
-      route: '/articles/coronavirus-myths'
-    },
-    {
-      category: 'VITAMINS AND SUPPLEMENTS',
-      title: 'Eating Right to Build Immunity Against Cold and Viral Infections',
-      author: 'Dr. Diana Borgio',
-      image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=500&q=80',
-      route: '/articles/eating-right-immunity'
-    }
-  ];
+  private readonly catalog = inject(ArticleCatalog);
+  readonly articles = computed(() => this.catalog.items().slice(0, 2));
 
   ngAfterViewInit(): void {
     if (isPlatformBrowser(this.platformId)) {

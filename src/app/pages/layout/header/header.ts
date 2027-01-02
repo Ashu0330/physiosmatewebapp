@@ -27,7 +27,6 @@ export class Header extends BaseComponent implements OnInit {
   profileDropdownOpen = false;
   mobileMenuOpen = false;
   mobileProvidersOpen = false;
-  mobileHelpOpen = false;
   mobileProfileOpen = false;
   baseImageUrl = environment.baseImageUrl;
 
@@ -136,13 +135,6 @@ export class Header extends BaseComponent implements OnInit {
       event.stopPropagation();
     }
     this.mobileProvidersOpen = !this.mobileProvidersOpen;
-  }
-
-  toggleMobileHelp(event?: Event): void {
-    if (event) {
-      event.stopPropagation();
-    }
-    this.mobileHelpOpen = !this.mobileHelpOpen;
   }
 
   private syncBodyScrollLock(): void {

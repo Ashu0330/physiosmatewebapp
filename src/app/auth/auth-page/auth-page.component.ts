@@ -59,7 +59,7 @@ export class AuthPageComponent extends BaseComponent implements OnInit {
         this.router.navigate(['/login'], { replaceUrl: true });
         return;
       }
-      if (currentPath.includes('/signup') || this.router.url.includes('/signup')) {
+      if (this.route.snapshot.routeConfig?.path === 'signup') {
         this.authMode = 'signup';
       } else {
         this.authMode = 'login';

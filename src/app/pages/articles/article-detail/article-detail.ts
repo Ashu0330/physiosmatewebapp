@@ -1,4 +1,5 @@
-import { Component, signal, OnInit, inject, HostListener, PLATFORM_ID } from '@angular/core';
+import { ArticleCatalog } from '../article-catalog';
+import { Component, computed, effect, signal, OnInit, inject, HostListener, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { SeoService } from '../../../services/seo.service';
@@ -8,28 +9,8 @@ export interface TableOfContentItem {
   label: string;
 }
 
-export interface RelatedArticle {
-  id: string;
-  title: string;
-  date: string;
-  image: string;
-  category?: string;
-}
-
 export interface DetailedArticle {
   id: string;
-  tag: string;
-  categoryBreadcrumb: string;
-  title: string;
-  subtitle: string;
-  author: {
-    name: string;
-    role: string;
-    avatar: string;
-  };
-  date: string;
-  readTime: string;
-  heroImage: string;
   expertTip: {
     heading: string;
     quote: string;
@@ -49,7 +30,6 @@ export interface DetailedArticle {
   expertTipsIntro: string;
   expertTipsList: string[];
   conclusion: string;
-  relatedArticles: RelatedArticle[];
 }
 
 @Component({
@@ -81,120 +61,30 @@ export class ArticleDetail implements OnInit {
     { id: 'conclusion', label: 'Conclusion' },
   ];
 
-  // Default article: Understanding Knee Pain (matching the user's screenshot)
-  readonly defaultArticle: DetailedArticle = {
-    id: 'understanding-knee-pain',
-    tag: 'ORTHOPEDIC PHYSIOTHERAPY',
-    categoryBreadcrumb: 'Orthopedic Physiotherapy',
-    title: 'Understanding Knee Pain: Common Causes, Treatment and Recovery',
-    subtitle:
-      'Learn about the common causes of knee pain, effective treatment options and expert tips to help you recover and get back to your active life.',
-    author: {
-      name: 'Dr. Neha Kapoor',
-      role: 'Physiotherapist',
-      avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=200&q=80',
-    },
-    date: 'May 12, 2024',
-    readTime: '6 min read',
-    heroImage: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1200&q=80',
-    expertTip: {
-      heading: 'Expert Tip',
-      quote:
-        '“Early assessment and guided physiotherapy can prevent minor knee issues from becoming major problems.”',
-      author: 'Dr. Neha Kapoor, Physiotherapist',
-    },
-    introduction:
-      'Knee pain is a common problem that can affect people of all ages, from athletes to older adults. It can make everyday activities like walking, climbing stairs or even sitting uncomfortable. The good news is that in most cases, knee pain can be managed effectively with the right treatment, exercises and lifestyle changes.',
-    causesIntro: 'Knee pain can occur due to various reasons, including:',
-    causesList: [
-      'Osteoarthritis (wear and tear of the joint)',
-      'Ligament injuries (ACL, MCL tears)',
-      'Meniscus injuries',
-      'Overuse from sports or repetitive activities',
-      'Poor posture or muscle imbalances',
-      'Previous injuries or surgery',
-    ],
-    symptomsIntro: 'You should consult a physiotherapist if you experience:',
-    symptomsList: [
-      'Persistent pain or swelling',
-      'Stiffness, especially in the morning',
-      'Difficulty in walking, climbing stairs or squatting',
-      'A feeling of instability or the knee “giving way”',
-      'Reduced range of motion',
-    ],
-    treatmentOptionsIntro:
-      'Conservative physiotherapy care is the first-line treatment for non-emergency knee disorders. A tailored approach typically incorporates:',
-    treatmentOptionsList: [
-      'Targeted therapeutic exercise to build quadriceps and hamstring dynamic stability',
-      'Patellar taping and joint mobilization for alignment correction',
-      'Thermotherapy and cryotherapy to manage local inflammatory flare-ups',
-      'Ergonomic and gait re-training to distribute weight evenly across joints',
-      'Activity modification protocols preventing reinjury during recovery stages',
-    ],
-    exercisesIntro:
-      'Gentle rehabilitative movements help maintain synovial joint nutrition and avoid atrophy during pain episodes:',
-    exercisesList: [
-      'Straight Leg Raises: Strengthens the rectus femoris without bending the sensitive knee joint.',
-      'Hamstring Curls: Promotes balanced tension across posterior knee compartments.',
-      'Wall Squats (mini): Recruits hip gluteals and quadriceps under controlled bodyweight load.',
-      'Calf & Quad Stretching: Releases myofascial tension pulling upon the patellar tendon.',
-    ],
-    whenToSeeDoctorIntro:
-      'Seek prompt medical assessment from a certified physiotherapist or orthopedic specialist if you notice any of the following red-flag indications:',
-    whenToSeeDoctorList: [
-      'Inability to bear weight or step onto the affected leg without sharp buckling',
-      'Noticeable joint deformity or sudden prominent effusion / swelling',
-      'Audible popping sensation followed by instant weakness during physical activity',
-      'Fever, local redness, or warmth accompanied by severe throbbing at rest',
-    ],
-    expertTipsIntro:
-      'Long-term knee longevity is supported by daily protective practices:',
-    expertTipsList: [
-      'Maintain an optimal body weight to decrease mechanical stress across the joint line',
-      'Choose supportive, shock-absorbing footwear suited for your daily gait and arch type',
-      'Prioritize low-impact aerobic exercises such as stationary cycling and swimming',
-      'Always warm up major leg muscle groups prior to engaging in sports or strength training',
-    ],
-    conclusion:
-      'Knee pain does not have to restrict your mobility or force you into a sedentary lifestyle. With structured, personalized physical therapy, progressive muscle loading, and healthy daily habits, the vast majority of knee conditions resolve favorably. Taking action early empowers you to resume your favorite activities safely and without discomfort.',
-    relatedArticles: [
-      {
-        id: 'back-pain-exercises',
-        title: '5 Effective Exercises for Lower Back Pain Relief',
-        date: 'Apr 28, 2024',
-        image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=300&q=80',
-        category: 'Physiotherapy',
-      },
-      {
-        id: 'prevent-sports-injuries',
-        title: 'How to Prevent Sports Injuries',
-        date: 'Apr 20, 2024',
-        image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=300&q=80',
-        category: 'Sports',
-      },
-      {
-        id: 'hip-pain-athletes',
-        title: 'Understanding Hip Pain in Athletes',
-        date: 'Apr 15, 2024',
-        image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=300&q=80',
-        category: 'Sports',
-      },
-      {
-        id: 'knee-replacement-guide',
-        title: 'Physiotherapy After Knee Replacement',
-        date: 'Apr 05, 2024',
-        image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=300&q=80',
-        category: 'Post-Surgery',
-      },
-    ],
-  };
+  private readonly catalog = inject(ArticleCatalog);
+  private readonly routeId = signal<string | null>(null);
+  readonly article = computed(() => {
+    const items = this.catalog.items();
+    const id = this.routeId();
+    const entry = id ? items.find(item => item.id === id || item.detail?.id === id) : items[0];
+    if (!entry) return undefined;
+    return {
+      ...entry,
+      categoryBreadcrumb: entry.category,
+      subtitle: entry.description,
+      heroImage: entry.image,
+      relatedArticles: items.filter(item => item !== entry).slice(0, 3),
+    };
+  });
 
-  article = signal<DetailedArticle>(this.defaultArticle);
+  constructor() {
+    effect(() => this.updateArticleSeo(this.routeId()));
+  }
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
-      this.updateArticleSeo(id);
+      this.routeId.set(id);
       // Scroll to top on navigation in browser
       if (isPlatformBrowser(this.platformId)) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -204,8 +94,16 @@ export class ArticleDetail implements OnInit {
 
   private updateArticleSeo(routeId?: string | null): void {
     const a = this.article();
+    if (!a) {
+      this.seoService.updateSeo({
+        title: 'Article not found | PhysiosMate',
+        description: 'Browse the available health articles.',
+        canonicalPath: '/articles',
+      });
+      return;
+    }
     const siteUrl = this.seoService.siteUrl;
-    const rawDesc = a.subtitle || a.introduction || a.title;
+    const rawDesc = a.subtitle || a.title;
     const description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
     const canonicalPath = `/article-detail/${routeId || a.id}`;
 
@@ -275,8 +173,8 @@ export class ArticleDetail implements OnInit {
     if (navigator.share) {
       navigator
         .share({
-          title: this.article().title,
-          text: this.article().subtitle,
+          title: this.article()!.title,
+          text: this.article()!.subtitle,
           url: window.location.href,
         })
         .catch(() => {});

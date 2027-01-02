@@ -65,12 +65,6 @@
         (click)="setActiveTab('prevention')" role="tab">
         Prevention
       </button>
-      <!--
-      <button type="button" class="cd-tab-item" [class.active]="activeTab() === 'doctors'"
-        (click)="setActiveTab('doctors')" role="tab">
-        Recommended Physiotherapists
-      </button>
-      -->
     </div>
   </div>
 </div>
@@ -467,96 +461,6 @@
         }
       </div>
     </section>
-
-    <!-- Section: Recommended Physiotherapists (hidden for now while dummy data is disabled)
-    <section id="sec-doctors" class="cd-section cd-doctors-section">
-      <div class="cd-doctors-header">
-        <div class="cd-doctors-titles">
-          <h2 class="cd-section-heading">Find the Best Physiotherapists for {{ currentCondition().title }}</h2>
-          <p class="cd-section-subtitle">
-            Consult our verified physiotherapists who specialize in {{ currentCondition().title.toLowerCase() }} treatment.
-          </p>
-        </div>
-
-        <button type="button" class="cd-view-all-btn" (click)="viewAllDoctors()">
-          <span>View All</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </button>
-      </div>
-
-      <div class="cd-doctors-grid">
-        @for (doc of recommendedDoctors(); track doc.id) {
-        <div class="cd-doc-card">
-          <div class="cd-doc-avatar-wrap">
-            <img [src]="doc.photo" [alt]="doc.name" class="cd-doc-avatar" (error)="onImgError($event)" />
-            <div class="cd-doc-verified-dot" title="Verified Specialist">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </div>
-          </div>
-
-          <h3 class="cd-doc-name">{{ doc.name }}</h3>
-          <p class="cd-doc-spec">{{ doc.specialist }}</p>
-
-          <div class="cd-doc-rating-row">
-            <div class="cd-stars">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-            </div>
-            <span class="cd-rating-val">{{ doc.rating }}</span>
-            <span class="cd-review-count">({{ doc.reviewCount }} reviews)</span>
-          </div>
-
-          <div class="cd-doc-info-list">
-            <div class="cd-info-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-              <span>{{ doc.experienceYears }}+ years exp</span>
-            </div>
-            <div class="cd-info-row">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                <circle cx="12" cy="10" r="3"></circle>
-              </svg>
-              <span>{{ doc.location }}</span>
-            </div>
-          </div>
-
-          <div class="cd-doc-tags">
-            @for (t of doc.tags; track t) {
-            <span class="physios-badge-condition">{{ t }}</span>
-            }
-          </div>
-
-          <div class="cd-doc-actions">
-            <button type="button" class="physios-btn-primary physios-btn-sm cd-btn-full"
-              (click)="viewDoctorProfile(doc)">
-              View Profile
-            </button>
-            <button type="button" class="physios-btn-outline physios-btn-sm cd-btn-full"
-              (click)="bookAppointment(doc)">
-              Book Appointment
-            </button>
-          </div>
-        </div>
-        }
-      </div>
-    </section>
-    -->
 
     <!-- =======================================================
          Section: Bottom CTA Consultation Banner (Matching Mockup)

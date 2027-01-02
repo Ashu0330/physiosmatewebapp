@@ -25,6 +25,11 @@ export const routes: Routes = [
     component: Layoutwithheaderfooter,
     children: [
       { path: '', component: Home },
+      { path: 'providers/join', redirectTo: '/login', pathMatch: 'full' },
+      { path: 'providers/clinics', redirectTo: '/signup', pathMatch: 'full' },
+      { path: 'doctors/profile', redirectTo: '/login', pathMatch: 'full' },
+      { path: 'specialties', redirectTo: '/find-doctors', pathMatch: 'full' },
+      { path: 'blog', redirectTo: '/articles', pathMatch: 'full' },
       { path: 'articles', component: Articles },
       { path: 'health-articles', component: Articles },
       { path: 'article', component: ArticleDetail },
