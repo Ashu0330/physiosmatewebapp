@@ -19,7 +19,7 @@
       @for (card of cards; track card.title) {
       <a [routerLink]="card.route" class="physios-card">
         <div class="physios-card-img-wrap">
-          <img [src]="card.image" [alt]="card.title" class="physios-card-img" />
+          <img [src]="card.image" [alt]="card.title" class="physios-card-img" decoding="async" [attr.fetchpriority]="$first ? 'high' : 'auto'" />
         </div>
         <div class="physios-card-body">
           <div class="physios-card-icon-box">

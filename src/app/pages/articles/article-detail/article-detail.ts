@@ -78,7 +78,7 @@ export class ArticleDetail implements OnInit {
   });
 
   constructor() {
-    effect(() => this.updateArticleSeo(this.routeId()));
+    effect(() => this.updateArticleSeo());
   }
 
   ngOnInit(): void {
@@ -92,7 +92,7 @@ export class ArticleDetail implements OnInit {
     });
   }
 
-  private updateArticleSeo(routeId?: string | null): void {
+  private updateArticleSeo(): void {
     const a = this.article();
     if (!a) {
       this.seoService.updateSeo({
@@ -105,7 +105,7 @@ export class ArticleDetail implements OnInit {
     const siteUrl = this.seoService.siteUrl;
     const rawDesc = a.subtitle || a.title;
     const description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
-    const canonicalPath = `/article-detail/${routeId || a.id}`;
+    const canonicalPath = `/article-detail/${a.id}`;
 
     this.seoService.updateSeo({
       title: `${a.title} | PhysiosMate Health Articles`,

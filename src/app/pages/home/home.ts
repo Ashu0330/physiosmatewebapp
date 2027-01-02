@@ -30,7 +30,7 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
       description: 'Find verified physiotherapists and rehabilitation clinics near you. Book home visits or in-clinic consultations for orthopedic, neurological, sports, and pediatric care.',
       canonicalPath: '/',
       keywords: 'physiotherapy, physiotherapist near me, home physiotherapy, physiotherapy clinic, rehabilitation, orthopedic physiotherapy, PhysiosMate',
-      image: 'assets/images/physio_find_doctor.jpg',
+      image: 'assets/images/physio_find_doctor.webp',
       jsonLd: [
         {
           '@context': 'https://schema.org',
@@ -90,28 +90,28 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
     {
       title: 'Home Physiotherapy',
       subtitle: 'Get expert physiotherapy at your doorstep',
-      image: 'assets/images/physio_home_care.jpg',
+      image: 'assets/images/physio_home_care.webp',
       icon: 'home',
       route: '/find-doctors'
     },
     {
       title: 'Clinic Near You',
       subtitle: 'Discover trusted physiotherapy clinics near you',
-      image: 'assets/images/physio_clinic_near_you.jpg',
+      image: 'assets/images/physio_clinic_near_you.webp',
       icon: 'clinic',
       route: '/find-clinics'
     },
     {
       title: 'Find a Physiotherapist',
       subtitle: 'Explore physiotherapists by expertise, experience and location',
-      image: 'assets/images/physio_find_doctor.jpg',
+      image: 'assets/images/physio_find_doctor.webp',
       icon: 'doctor',
       route: '/find-physiotherapist'
     },
     {
       title: 'Explore Conditions',
       subtitle: 'Understand your condition and find the right care',
-      image: 'assets/images/physio_explore_conditions.jpg',
+      image: 'assets/images/physio_explore_conditions.webp',
       icon: 'conditions',
       route: '/conditions'
     }

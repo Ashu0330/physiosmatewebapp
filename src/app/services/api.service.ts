@@ -6,6 +6,7 @@ import { Loader } from './loader';
 import { SweetAlertService } from './sweet-alert.service';
 import { AppMessage } from '../helper/app-message';
 import { ApiResponse } from '../models/apiresponse';
+import { ApiEndPoints } from '../helper/api-endpoints';
 
 export interface ApiRequestOptions {
     showLoader?: boolean;
@@ -19,6 +20,31 @@ export class ApiService {
     private http = inject(HttpClient);
     private loader = inject(Loader);
     private alert = inject(SweetAlertService);
+    // Only shared, read-only reference lists. Never cache patient or slot data.
+    private readonly referenceLists = new Map<string, {
+        expires: number;
+        request: Promise<ApiResponse<unknown>>;
+    }>();
+
+    private async getReferenceList<T>(path: string): Promise<ApiResponse<T>> {
+        const cached = this.referenceLists.get(path);
+        if (cached && cached.expires > Date.now()) {
+            return structuredClone(await cached.request) as ApiResponse<T>;
+        }
+        const request = firstValueFrom(this.http.get<ApiResponse<T>>(environment.baseUrl + path));
+        const entry = { request, expires: Date.now() + 300_000 };
+        this.referenceLists.set(path, entry);
+        try {
+            const response = await request;
+            if (!response.isSuccess || !Array.isArray(response.data)) {
+                this.referenceLists.delete(path);
+            }
+            return structuredClone(response);
+        } catch (error) {
+            if (this.referenceLists.get(path) === entry) this.referenceLists.delete(path);
+            throw error;
+        }
+    }
 
     private handleHttpError<T>(err: any): ApiResponse<T> {
         const status = Number(err?.status ?? 500) || 500;
@@ -46,6 +72,9 @@ export class ApiService {
         const useLoader = options?.showLoader === true;
         if (useLoader) this.loader.startLoader();
         try {
+            if (apiUrl === ApiEndPoints.GetAllState || apiUrl === ApiEndPoints.GetAllSpecialization) {
+                return await this.getReferenceList<T>(apiUrl);
+            }
             return await firstValueFrom(
                 this.http.get<ApiResponse<T>>(`${environment.baseUrl}${apiUrl}`)
             );

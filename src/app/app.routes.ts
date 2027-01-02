@@ -1,22 +1,22 @@
 import { Routes } from '@angular/router';
 import { Layoutwithheaderfooter } from './pages/layout/layoutwithheaderfooter/layoutwithheaderfooter';
 import { Home } from './pages/home/home';
-import { Doctors } from './pages/doctors/doctors';
-import { Doctordetail } from './pages/doctordetail/doctordetail';
-import { Findphysiotherapist } from './pages/findphysiotherapist/findphysiotherapist';
-import { AuthPageComponent } from './auth/auth-page/auth-page.component';
-import { RegisterComponent } from './auth/register-component/register-component';
-import { BookingAuthComponent } from './pages/booking/booking-auth/booking-auth.component';
-import { Condition } from './pages/specilization-condition/condition/condition';
-import { ConditionDetail } from './pages/specilization-condition/condition-detail/condition-detail';
-import { Articles } from './pages/articles/articles';
-import { ArticleDetail } from './pages/articles/article-detail/article-detail';
-import { Settings } from './pages/settings/settings';
-import { PracticeManagement } from './pages/doctor-dashboard/practice-management/practice-management';
-import { ScheduleTreatment } from './pages/doctor-dashboard/schedule-treatment/schedule-treatment';
-import { ConsultancyList } from './pages/doctor-dashboard/consultancy-list/consultancy-list';
 import { authChildGuard, authGuard } from './helper/auth.guard';
 import { clinicMenuAccessGuard } from './helper/clinic-practitioner.guard';
+
+const loadDoctors = () => import('./pages/doctors/doctors').then(m => m.Doctors);
+const loadDoctordetail = () => import('./pages/doctordetail/doctordetail').then(m => m.Doctordetail);
+const loadFindphysiotherapist = () => import('./pages/findphysiotherapist/findphysiotherapist').then(m => m.Findphysiotherapist);
+const loadAuthPageComponent = () => import('./auth/auth-page/auth-page.component').then(m => m.AuthPageComponent);
+const loadBookingAuthComponent = () => import('./pages/booking/booking-auth/booking-auth.component').then(m => m.BookingAuthComponent);
+const loadCondition = () => import('./pages/specilization-condition/condition/condition').then(m => m.Condition);
+const loadConditionDetail = () => import('./pages/specilization-condition/condition-detail/condition-detail').then(m => m.ConditionDetail);
+const loadArticles = () => import('./pages/articles/articles').then(m => m.Articles);
+const loadArticleDetail = () => import('./pages/articles/article-detail/article-detail').then(m => m.ArticleDetail);
+const loadSettings = () => import('./pages/settings/settings').then(m => m.Settings);
+const loadPracticeManagement = () => import('./pages/doctor-dashboard/practice-management/practice-management').then(m => m.PracticeManagement);
+const loadScheduleTreatment = () => import('./pages/doctor-dashboard/schedule-treatment/schedule-treatment').then(m => m.ScheduleTreatment);
+const loadConsultancyList = () => import('./pages/doctor-dashboard/consultancy-list/consultancy-list').then(m => m.ConsultancyList);
 
 export const routes: Routes = [
   // ─── Main Layout Routes (With Header & Footer) ───────────────────────────
@@ -30,35 +30,35 @@ export const routes: Routes = [
       { path: 'doctors/profile', redirectTo: '/login', pathMatch: 'full' },
       { path: 'specialties', redirectTo: '/find-doctors', pathMatch: 'full' },
       { path: 'blog', redirectTo: '/articles', pathMatch: 'full' },
-      { path: 'articles', component: Articles },
-      { path: 'health-articles', component: Articles },
-      { path: 'article', component: ArticleDetail },
-      { path: 'article-detail', component: ArticleDetail },
-      { path: 'article/:id', component: ArticleDetail },
-      { path: 'article-detail/:id', component: ArticleDetail },
-      { path: 'articles/:id', component: ArticleDetail },
-      { path: 'find-physiotherapist', component: Findphysiotherapist },
-      { path: 'findphysiotherapy', component: Findphysiotherapist },
-      { path: 'find-physiotherapy', component: Findphysiotherapist },
-      { path: 'conditions', component: Condition },
-      { path: 'condition', component: ConditionDetail },
-      { path: 'condition-detail', component: ConditionDetail },
-      { path: 'condition-detail/:id', component: ConditionDetail },
-      { path: 'condition/:id', component: ConditionDetail },
-      { path: 'find-doctors', component: Doctors, data: { isClinic: false } },
-      { path: 'doctors', component: Doctors, data: { isClinic: false } },
-      { path: 'doctors/:specialty', component: Doctors, data: { isClinic: false } },
-      { path: 'find-clinics', component: Doctors, data: { isClinic: true } },
-      { path: 'clinics', component: Doctors, data: { isClinic: true } },
-      { path: 'clinics/:specialty', component: Doctors, data: { isClinic: true } },
-      { path: 'clinics-near-you', component: Doctors, data: { isClinic: true } },
-      { path: 'clinic-detail/:id', component: Doctordetail, data: { isClinic: true } },
-      { path: 'clinic-detail', component: Doctordetail, data: { isClinic: true } },
-      { path: 'clinic/:id', component: Doctordetail, data: { isClinic: true } },
-      { path: 'doctor-detail', component: Doctordetail, data: { isClinic: false } },
-      { path: 'doctor-detail/:id', component: Doctordetail, data: { isClinic: false } },
-      { path: 'doctor/:id', component: Doctordetail, data: { isClinic: false } },
-      { path: 'providers/:id', component: Doctordetail, data: { isClinic: false } },
+      { path: 'articles', loadComponent: loadArticles },
+      { path: 'health-articles', loadComponent: loadArticles },
+      { path: 'article', loadComponent: loadArticleDetail },
+      { path: 'article-detail', loadComponent: loadArticleDetail },
+      { path: 'article/:id', loadComponent: loadArticleDetail },
+      { path: 'article-detail/:id', loadComponent: loadArticleDetail },
+      { path: 'articles/:id', loadComponent: loadArticleDetail },
+      { path: 'find-physiotherapist', loadComponent: loadFindphysiotherapist },
+      { path: 'findphysiotherapy', loadComponent: loadFindphysiotherapist },
+      { path: 'find-physiotherapy', loadComponent: loadFindphysiotherapist },
+      { path: 'conditions', loadComponent: loadCondition },
+      { path: 'condition', loadComponent: loadConditionDetail },
+      { path: 'condition-detail', loadComponent: loadConditionDetail },
+      { path: 'condition-detail/:id', loadComponent: loadConditionDetail },
+      { path: 'condition/:id', loadComponent: loadConditionDetail },
+      { path: 'find-doctors', loadComponent: loadDoctors, data: { isClinic: false } },
+      { path: 'doctors', loadComponent: loadDoctors, data: { isClinic: false } },
+      { path: 'doctors/:specialty', loadComponent: loadDoctors, data: { isClinic: false } },
+      { path: 'find-clinics', loadComponent: loadDoctors, data: { isClinic: true } },
+      { path: 'clinics', loadComponent: loadDoctors, data: { isClinic: true } },
+      { path: 'clinics/:specialty', loadComponent: loadDoctors, data: { isClinic: true } },
+      { path: 'clinics-near-you', loadComponent: loadDoctors, data: { isClinic: true } },
+      { path: 'clinic-detail/:id', loadComponent: loadDoctordetail, data: { isClinic: true } },
+      { path: 'clinic-detail', loadComponent: loadDoctordetail, data: { isClinic: true } },
+      { path: 'clinic/:id', loadComponent: loadDoctordetail, data: { isClinic: true } },
+      { path: 'doctor-detail', loadComponent: loadDoctordetail, data: { isClinic: false } },
+      { path: 'doctor-detail/:id', loadComponent: loadDoctordetail, data: { isClinic: false } },
+      { path: 'doctor/:id', loadComponent: loadDoctordetail, data: { isClinic: false } },
+      { path: 'providers/:id', loadComponent: loadDoctordetail, data: { isClinic: false } },
 
       // ─── Patient Dashboard — single entry, routes handled inside UserdashboardRoutingModule
       {
@@ -85,22 +85,21 @@ export const routes: Routes = [
       },
 
       // ─── Global Settings Page ───────────────────────────────────────────────
-      { path: 'settings', component: Settings, canActivate: [authGuard, clinicMenuAccessGuard] },
-      { path: 'practice-management', component: PracticeManagement, canActivate: [authGuard, clinicMenuAccessGuard] },
-      // { path: 'practice-management', component: PracticeManagement },
-      { path: 'schedule-treatment', component: ScheduleTreatment, canActivate: [authGuard, clinicMenuAccessGuard] },
-      { path: 'consultancy-list', component: ConsultancyList, canActivate: [authGuard, clinicMenuAccessGuard] },
+      { path: 'settings', loadComponent: loadSettings, canActivate: [authGuard, clinicMenuAccessGuard] },
+      { path: 'practice-management', loadComponent: loadPracticeManagement, canActivate: [authGuard, clinicMenuAccessGuard] },
+      { path: 'schedule-treatment', loadComponent: loadScheduleTreatment, canActivate: [authGuard, clinicMenuAccessGuard] },
+      { path: 'consultancy-list', loadComponent: loadConsultancyList, canActivate: [authGuard, clinicMenuAccessGuard] },
     ],
   },
 
   // ─── Standalone Authentication Routes ────────────────────────────────────
-  { path: 'login', component: AuthPageComponent },
-  { path: 'signup', component: AuthPageComponent },
-  { path: 'register', component: AuthPageComponent },
-  { path: 'complete-solo-profile', component: AuthPageComponent },
+  { path: 'login', loadComponent: loadAuthPageComponent },
+  { path: 'signup', loadComponent: loadAuthPageComponent },
+  { path: 'register', loadComponent: loadAuthPageComponent },
+  { path: 'complete-solo-profile', loadComponent: loadAuthPageComponent },
 
   // ─── Booking Route ────────────────────────────────────────────────────────
-  { path: 'booking/consultancy/:providerId', component: BookingAuthComponent },
+  { path: 'booking/consultancy/:providerId', loadComponent: loadBookingAuthComponent },
 
   // ─── Fallback ────────────────────────────────────────────────────────────
   { path: '**', redirectTo: '' },

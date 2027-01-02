@@ -1,3 +1,4 @@
+import articleCatalog from '../public/articles.json';
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 import { environment } from './app/environment/environment';
 import { PRIVATE_NOINDEX_PREFIXES } from './app/helper/seo-constants';
@@ -76,15 +77,11 @@ const STATIC_SITEMAP_ROUTES: ReadonlyArray<SitemapEntry> = [
   { loc: '/condition/back-pain', changefreq: 'monthly', priority: '0.7' },
   { loc: '/condition/neck-pain', changefreq: 'monthly', priority: '0.7' },
   { loc: '/condition/knee-pain', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/understanding-knee-pain', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/back-pain-exercises', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/prevent-sports-injuries', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/cervical-spondylosis', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/child-development-physio', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/eating-right-immunity', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/knee-replacement-guide', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/womens-pelvic-health', changefreq: 'monthly', priority: '0.7' },
-  { loc: '/article-detail/ergonomics-desk-posture', changefreq: 'monthly', priority: '0.7' },
+  ...articleCatalog.map(({ id }): SitemapEntry => ({
+    loc: '/article-detail/' + encodeURIComponent(id),
+    changefreq: 'monthly',
+    priority: '0.7',
+  })),
 ];
 
 const SITEMAP_CACHE_TTL_MS = 60 * 60 * 1000;
